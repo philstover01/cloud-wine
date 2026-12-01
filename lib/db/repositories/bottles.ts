@@ -1,0 +1,52 @@
+import { and, asc, eq } from "drizzle-orm";
+import type { Db } from "../client";
+import { type Clock, systemClock, timestamp } from "../clock";
+import { type Bottle, type BottleStatus, bottles } from "../schema";
+
+export type BottleInput = {
+  wineId: number;
+  status?: BottleStatus;
+  addedAt?: string;
+  consumedAt?: string | null;
+  rating?: number | null;
+  note?: string | null;
+};
+
+export type BottleFilter = {
+  wineId?: number;
+  status?: BottleStatus;
+};
+
+export function addBottle(db: Db, input: BottleInput, clock: Clock = systemClock): Bottle {
+  return db
+    .insert(bottles)
+    .values({ ...input, addedAt: input.addedAt ?? timestamp(clock) })
+    .returning()
+    .get();
+}
+
+export function getBottle(db: Db, id: number): Bottle | undefined {
+  return db.select().from(bottles).where(eq(bottles.id, id)).get();
+}
+
+/** Bottles in the order they were added, optionally for one wine or one status. */
+export function listBottles(db: Db, filter: BottleFilter = {}): Bottle[] {
+  const conditions = [
+    filter.wineId === undefined ? undefined : eq(bottles.wineId, filter.wineId),
+    filter.status === undefined ? undefined : eq(bottles.status, filter.status),
+  ];
+  return db
+    .select()
+    .from(bottles)
+    .where(and(...conditions))
+    .orderBy(asc(bottles.addedAt), asc(bottles.id))
+    .all();
+}
+
+export function updateBottle(
+  db: Db,
+  id: number,
+  changes: Partial<Omit<BottleInput, "wineId">>,
+): Bottle | undefined {
+  return db.update(bottles).set(changes).where(eq(bottles.id, id)).returning().get();
+}

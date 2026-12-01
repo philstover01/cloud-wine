@@ -23,7 +23,8 @@ All five must pass before a PR. `npm run dev` starts the app locally.
 - `app/globals.css` — Tailwind theme tokens copied from DESIGN.md (`bg-canvas`, `text-burgundy`, `font-display`, `text-status-ready`, …).
 - `tests/` — Vitest. Tests never touch the network or a real AI provider.
 - `scripts/generate-icons.mjs` — regenerates the app icons (see the header comment).
-- `lib/db/` and `lib/ai/` (arriving in CW-02 and CW-03) are the only places that may import a database driver or an AI SDK.
+- `lib/db/` — the only place that may import `better-sqlite3` or `drizzle-orm` (enforced by `tests/db/boundary.test.ts`). Import from `@/lib/db`: `getDb()` plus repository functions that take the database as their first argument. Schema is `lib/db/schema.ts`; after changing it run `npm run db:generate` and commit the new file in `drizzle/`. Migrations apply automatically when the database is opened (at server start via `instrumentation.ts`).
+- `lib/ai/` (arriving in CW-03) is the only place that may import an AI SDK.
 
 ## Rules worth repeating
 - Never commit secrets, personal data, or anything under `data/`.
