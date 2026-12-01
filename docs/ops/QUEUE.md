@@ -11,19 +11,19 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: all five verification commands pass locally and in CI; home page renders the wordmark in Parisienne on Canvas; one smoke test exists.
 
 ### CW-02 — Database layer
-- status: in-review (PR #2, stacked on PR #1, opened 2026-11-30 PT)
+- status: done (PR #2)
 - depends_on: CW-01
 - goal: `lib/db/` with better-sqlite3 + Drizzle; `DATA_DIR` config; migrations in `drizzle/` applied at start; tables: `wines` (producer, name, vintage nullable for non-vintage, appellation, region, country, grapes, colour, style, lat, lng), `bottles` (wine_id, status in_cellar/consumed, added_at, consumed_at, rating, note), `research` (wine_id, ready_from, peak, drink_by, rung 1–4, confidence, reason, sources JSON, overridden flag, created_at, created_by), `photos` (bottle_id, path), `events` and `event_bottles`.
 - acceptance: migration creates the schema in a temp DATA_DIR in tests; repository functions for create/list/update covered by tests; nothing outside `lib/db/` imports the driver.
 
 ### CW-03 — AI provider seam and stub
-- status: in-review (PR #3, from main, opened 2026-12-01 PT)
+- status: done (PR #3)
 - depends_on: CW-01
 - goal: `lib/ai/` interface with three operations: `readLabel(image)`, `researchWine(wine)`, `recommend(cellar, occasion)`; typed results (research result includes rung, confidence, reason, sources); `lib/ai/stub/` deterministic provider with original fixtures for at least 12 varied wines across all four rungs; provider chosen by `AI_PROVIDER` env (default `stub`).
 - acceptance: unit tests for each operation on the stub; no network in tests.
 
 ### CW-04 — API-key provider
-- status: in-review (PR #4, stacked on PR #3, opened 2026-12-01 PT)
+- status: done (PR #4)
 - depends_on: CW-03
 - goal: an OpenAI Responses API provider behind the seam using `OPENAI_API_KEY`, with image input for `readLabel` and web search for `researchWine`; prompts that require the confidence ladder from docs/ROADMAP.md and return strict JSON; request/response mapping fully unit-tested with mocked HTTP.
 - acceptance: mocked tests pass; missing key yields a clear configuration error, not a crash.
@@ -46,7 +46,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for allow-list accept/reject and per-user token selection.
 
 ### CW-08 — Run on the owner's machine
-- status: in-review (PR #5, from main, opened 2026-12-01 PT)
+- status: done (PR #5)
 - depends_on: CW-01
 - goal: `docs/SELF_HOST.md`: install, configure, `npm run build && npm start`, a launchd plist template to start on boot on macOS, backup of DATA_DIR (a dated copy script), and reaching the app from phones over Tailscale including HTTPS via `tailscale serve` so the camera and home-screen install work.
 - acceptance: document is complete and commands are copy-pasteable; backup script has a test.
@@ -59,7 +59,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 1 — Capture
 
 ### CW-10 — Photo capture
-- status: in-review (PR #6, stacked on PR #2, opened 2026-12-01 PT)
+- status: done (PR #6)
 - depends_on: CW-02
 - goal: "Add a bottle" from home in one tap; opens the phone camera via file input capture; photo downscaled client-side, uploaded, stored under DATA_DIR/photos; works one-handed per DESIGN.md.
 - acceptance: upload route tested; image size capped; photo served back only to signed-in users.
