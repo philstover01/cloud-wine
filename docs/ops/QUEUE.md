@@ -5,7 +5,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 0 — Foundations
 
 ### CW-01 — Scaffold the app
-- status: in-progress (claimed 2026-11-30 PT)
+- status: in-review (PR #1, opened 2026-11-30 PT)
 - depends_on: —
 - goal: Next.js (App Router) + TypeScript + Tailwind project at the repo root; Tailwind theme tokens and fonts (Parisienne, DM Sans) from DESIGN.md; a home page showing the wordmark; app icons (stacked icon, CW fallback) and web manifest; ESLint, Vitest, `typecheck` script; GitHub Actions workflow running the AGENT_OPS verification commands on PRs and `main`, with `paths-ignore` for `docs/**` and `*.md`, and `cancel-in-progress` for PR runs only; `.gitignore` covering `data/` and env files; `CLAUDE.md` pointing to DESIGN.md and docs/ops.
 - acceptance: all five verification commands pass locally and in CI; home page renders the wordmark in Parisienne on Canvas; one smoke test exists.
