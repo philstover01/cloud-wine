@@ -39,6 +39,14 @@ export function openDatabase(options: OpenDatabaseOptions = {}): OpenDatabase {
   return { db, path: file, close: () => sqlite.close() };
 }
 
+/**
+ * Runs `work` inside one transaction: everything it writes is kept, or, if it
+ * throws, nothing is. `work` gets a database to pass to repository functions.
+ */
+export function transaction<T>(db: Db, work: (tx: Db) => T): T {
+  return db.transaction((tx) => work(tx as unknown as Db));
+}
+
 // One connection per process. Kept on globalThis so the dev server's module
 // reloads reuse it instead of opening the file again.
 const globalForDb = globalThis as typeof globalThis & { __cloudWineDb?: OpenDatabase };

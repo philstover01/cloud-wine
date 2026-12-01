@@ -24,7 +24,8 @@ All five must pass before a PR. `npm run dev` starts the app locally.
 - `tests/` — Vitest. Tests never touch the network or a real AI provider.
 - `scripts/generate-icons.mjs` — regenerates the app icons (see the header comment).
 - `lib/db/` — the only place that may import `better-sqlite3` or `drizzle-orm` (enforced by `tests/db/boundary.test.ts`). Import from `@/lib/db`: `getDb()` plus repository functions that take the database as their first argument. Schema is `lib/db/schema.ts`; after changing it run `npm run db:generate` and commit the new file in `drizzle/`. Migrations apply automatically when the database is opened (at server start via `instrumentation.ts`).
-- `lib/ai/` (arriving in CW-03) is the only place that may import an AI SDK.
+- `lib/ai/` is the only place that may import an AI SDK. Get a provider with `getAiProvider()`; client components import types from `@/lib/ai/types` only.
+- Adding a bottle: `components/AddBottle.tsx` (photo) → `/add?photo=…` (`components/ConfirmBottle.tsx`) → `POST /api/labels/read` → `POST /api/bottles`. Matching a label to a wine already on the list is `lib/wines/identity.ts` and `lib/cellar/confirm.ts`; field checks are `lib/wines/details.ts`, shared by the form and the route.
 
 ## Rules worth repeating
 - Never commit secrets, personal data, or anything under `data/`.

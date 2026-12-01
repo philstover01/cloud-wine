@@ -1,10 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { downscalePhoto } from "@/lib/photos/downscale";
 
+/** What the upload route answers with. */
 type Captured = { id: string; url: string };
-type Status = "idle" | "saving" | "error";
+type Status = "idle" | "saving" | "opening" | "error";
 
 type AddBottleProps = {
   /** Replaced in tests. Shrinks the photo in the browser before upload. */
@@ -15,14 +17,14 @@ const GENERIC_ERROR = "That photo did not save. Try again.";
 
 /**
  * "Add a bottle": one tap opens the phone's camera. The photo is shrunk in the
- * browser, uploaded, and shown back. The button sits at the bottom of the
- * screen, within reach of a thumb.
+ * browser and uploaded, then the confirm screen opens to read the label. The
+ * button sits at the bottom of the screen, within reach of a thumb.
  */
 export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
   const inputId = useId();
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [captured, setCaptured] = useState<Captured[]>([]);
+  const router = useRouter();
 
   async function upload(file: File) {
     setStatus("saving");
@@ -37,42 +39,21 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
       if (!response.ok || !result?.id) {
         throw new Error(result?.error ?? GENERIC_ERROR);
       }
-      setCaptured((previous) => [{ id: result.id, url: result.url }, ...previous]);
-      setStatus("idle");
+      setStatus("opening");
+      router.push(`/add?photo=${result.id}`);
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : GENERIC_ERROR);
       setStatus("error");
     }
   }
 
-  const saving = status === "saving";
+  const saving = status === "saving" || status === "opening";
 
   return (
     <>
-      {captured.length > 0 && (
-        <section aria-label="Photos just added" className="w-full">
-          <p className="text-sm text-ink/80">
-            {captured.length === 1 ? "Photo saved." : `${captured.length} photos saved.`} Reading
-            the label comes next.
-          </p>
-          <ul className="mt-3 grid grid-cols-3 gap-3">
-            {captured.map((photo) => (
-              <li
-                key={photo.id}
-                className="aspect-[3/4] overflow-hidden rounded-card border border-mist bg-white"
-              >
-                {/* Served by our own signed-in-only route, so next/image is not used. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.url} alt="Label photo" className="h-full w-full object-cover" />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <p role="status" className="min-h-5 text-sm text-ink/80">
-          {saving ? "Saving the photo…" : error}
+          {status === "saving" ? "Saving the photo…" : status === "opening" ? "Reading the label…" : error}
         </p>
         <input
           id={inputId}
