@@ -29,21 +29,21 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: mocked tests pass; missing key yields a clear configuration error, not a crash.
 
 ### CW-05 — Sign in with ChatGPT provider (code)
-- status: blocked:human (2026-12-01 PT: Sign in with ChatGPT docs not reachable from the worker; see INBOX)
+- status: ready (2026-12-01 PT: unblocked; reference added at docs/reference/siwc/README.md)
 - depends_on: CW-04
-- goal: implement OpenAI's Sign in with ChatGPT for open-source, locally hosted apps per https://developers.openai.com/siwc/token-sharing-open-source : OAuth flow with client registration, stable host ID saved before first sign-in, token storage under DATA_DIR (never in the repo), plan-usage Responses requests through the same mapping as CW-04; sign-in and sign-out UI. If the docs cannot be fetched from the worker's network, mark `blocked:human` with the exact pages needed.
-- acceptance: flow unit-tested with mocked endpoints; provider selectable with `AI_PROVIDER=chatgpt`; a written checklist in `docs/SIWC_TEST.md` for the live test in CW-06.
+- goal: implement Sign in with ChatGPT plan usage exactly as described in `docs/reference/siwc/README.md` (do not fetch the live docs; that file is the source). Host ID created once under DATA_DIR; loopback sign-in on the host via `npm run signin` and a page served only to 127.0.0.1; dynamic registration then reuse of the issued client ID; ID token and scope validation; per-member credential files (0600, atomic) under DATA_DIR/credentials; serialized rotating refresh; sign-out with revocation; a plan-usage Responses request builder of its own (stream true, store false, input array, instructions not system role, none of the rejected fields, model chosen from GET /v1/models, image input for `readLabel`, web search tool for `researchWine`); structured error handling per the reference.
+- acceptance: every step unit-tested with mocked endpoints, including refresh race, `invalid_grant`, missing `chatgpt.tokens.use.direct`, and each structured error; provider selectable with `AI_PROVIDER=chatgpt`; no token ever logged; `docs/SIWC_TEST.md` checklist for CW-06 covering first sign-in, a text request, a label photo, a web-search research request, refresh, and sign-out.
 
 ### CW-06 — Live Sign in with ChatGPT test
 - status: needs-human
 - depends_on: CW-05
 - goal: Phil signs in once in a browser and runs the checklist: does plan usage accept image input, and web search? Record the result in `docs/SIWC_TEST.md`; if either is refused, set the default provider split accordingly (API key for the refused operation).
 
-### CW-07 — Household access
+### CW-07 — Household members and phone pairing
 - status: ready
 - depends_on: CW-05
-- goal: sign-in required to use the app; allow-list of account identifiers from env (`ALLOWED_ACCOUNTS`); one shared cellar; each AI request uses the signed-in person's own token; `research.created_by` records who ran it. With `AI_PROVIDER=stub`, a local demo login.
-- acceptance: tests for allow-list accept/reject and per-user token selection.
+- goal: per "Design for Cloud Wine" in `docs/reference/siwc/README.md`. A household member is created by a completed host sign-in (or, with `AI_PROVIDER=stub` or an API key, by a local command). Phones cannot do OAuth, so they pair: the host generates a one-time, short-lived pairing code or link for a member; opening it on a phone sets a long-lived http-only session cookie tied to that member. Every page and API route requires a paired session, except the pairing route and host-only pages bound to 127.0.0.1. One shared cellar. Each AI request uses the tokens of the member whose device made it; background research runs as the member who queued it; never another member's tokens. `research.created_by` records the member. Members can be listed and devices unpaired from a host-only page.
+- acceptance: tests for unpaired access refused, pairing code single-use and expiry, per-member token selection, unpairing, and host-only routes refusing non-loopback requests.
 
 ### CW-08 — Run on the owner's machine
 - status: done (PR #5)
