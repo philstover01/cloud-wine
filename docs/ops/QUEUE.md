@@ -59,7 +59,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 1 — Capture
 
 ### CW-10 — Photo capture
-- status: ready
+- status: in-progress (claimed 2026-12-01 PT)
 - depends_on: CW-02
 - goal: "Add a bottle" from home in one tap; opens the phone camera via file input capture; photo downscaled client-side, uploaded, stored under DATA_DIR/photos; works one-handed per DESIGN.md.
 - acceptance: upload route tested; image size capped; photo served back only to signed-in users.
