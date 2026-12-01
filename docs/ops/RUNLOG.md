@@ -16,3 +16,10 @@
 - Verified locally from a clean `npm ci`: lint, typecheck, test, build all pass; started the built app against an empty temp DATA_DIR and the database file was created.
 - Decisions (details in the PR): better-sqlite3 12.x because 13.x tries to compile from source under `npm ci`; window fields stored as calendar years; ISO timestamps; colour constrained, style free text.
 - Nothing added to INBOX. Next eligible once CI is green on PR #2: CW-03 (depends only on CW-01).
+
+## 2026-12-01 — CW-03 AI provider seam and stub → in-review (PR #3)
+- PR #2 (CW-02) had no conflict with `main`, so no repair. CW-03 was the first eligible ticket (depends only on CW-01, done). Branch `cw-03-ai-seam` from `main`; independent of PR #2.
+- `lib/ai/` (provider interface, typed results, `getAiProvider()` reading `AI_PROVIDER`, default `stub`) and `lib/ai/stub/` (deterministic provider, 15 original sample wines across all four rungs). 28 new tests, 31 in total.
+- Verified locally from a clean `npm ci`: lint, typecheck, test, build all pass.
+- Decisions (details in the PR): sample producers are invented and sources point at example.com; seam types are declared in `lib/ai/` to match PR #2's schema rather than imported from it; research results carry optional map coordinates for CW-40; `recommend` takes each bottle's drink status as input; `CLAUDE.md` left alone because PR #2 edits the same line.
+- Nothing added to INBOX. Next eligible: CW-04 (stacked on `cw-03-ai-seam` once CI is green on PR #3), then CW-08.
