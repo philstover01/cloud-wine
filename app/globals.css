@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Design tokens from DESIGN.md. Change them there first, then here. */
+@theme {
+  --color-burgundy: #6b1f3a;
+  --color-sky: #4a6fa5;
+  --color-mist: #c9d8ea;
+  --color-canvas: #f3f6fa;
+  --color-white: #ffffff;
+  --color-ink: #1e2430;
+
+  /* Drinking status: always shown as a word plus colour, never colour alone. */
+  --color-status-hold: #4a6fa5;
+  --color-status-ready: #3f7d5a;
+  --color-status-peak: #6b1f3a;
+  --color-status-drink-up: #b7791f;
+  --color-status-past: #6b7280;
+
+  --font-display: "Parisienne", cursive;
+  --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 0.875rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+}
