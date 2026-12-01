@@ -46,7 +46,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for allow-list accept/reject and per-user token selection.
 
 ### CW-08 — Run on the owner's machine
-- status: ready
+- status: in-progress (claimed 2026-12-01 PT)
 - depends_on: CW-01
 - goal: `docs/SELF_HOST.md`: install, configure, `npm run build && npm start`, a launchd plist template to start on boot on macOS, backup of DATA_DIR (a dated copy script), and reaching the app from phones over Tailscale including HTTPS via `tailscale serve` so the camera and home-screen install work.
 - acceptance: document is complete and commands are copy-pasteable; backup script has a test.
