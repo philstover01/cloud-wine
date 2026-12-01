@@ -1,0 +1,24 @@
+// The only way the rest of the app reaches the database. Nothing outside
+// lib/db/ may import better-sqlite3 or drizzle-orm (tests/db/boundary.test.ts).
+export { closeDb, getDb, openDatabase } from "./client";
+export type { Db, OpenDatabase, OpenDatabaseOptions } from "./client";
+export { DATABASE_FILENAME, getDataDir, getDatabasePath, getMigrationsDir } from "./config";
+export { systemClock } from "./clock";
+export type { Clock } from "./clock";
+export { BOTTLE_STATUSES, CONFIDENCE_LEVELS, WINE_COLOURS } from "./schema";
+export type {
+  Bottle,
+  BottleStatus,
+  CellarEvent,
+  Confidence,
+  Photo,
+  Research,
+  ResearchSource,
+  Wine,
+  WineColour,
+} from "./schema";
+export * from "./repositories/wines";
+export * from "./repositories/bottles";
+export * from "./repositories/research";
+export * from "./repositories/photos";
+export * from "./repositories/events";
