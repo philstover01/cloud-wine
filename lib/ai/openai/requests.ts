@@ -1,0 +1,188 @@
+/**
+ * Request bodies for the OpenAI Responses API: the prompts and the strict JSON
+ * schemas for the three operations of the seam.
+ *
+ * Nothing here knows how the request is authorised or sent, so the same
+ * bodies serve any provider that speaks the Responses API.
+ */
+import {
+  AiError,
+  CONFIDENCE_LEVELS,
+  DRINK_STATUSES,
+  RUNGS,
+  WINE_COLOURS,
+  type CellarBottle,
+  type LabelImage,
+  type Occasion,
+  type WineDetails,
+} from "../types";
+
+export const DEFAULT_OPENAI_MODEL = "gpt-5";
+export const DEFAULT_MAX_PICKS = 3;
+
+/** Photo types the Responses API accepts as image input. */
+export const SUPPORTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+
+type JsonSchema = Record<string, unknown>;
+
+export type ResponsesRequest = {
+  model: string;
+  instructions: string;
+  input: Array<{ role: "user"; content: Array<Record<string, unknown>> }>;
+  text: { format: { type: "json_schema"; name: string; strict: true; schema: JsonSchema } };
+  tools?: Array<{ type: string }>;
+  /** Cellar details are not kept on OpenAI's side. */
+  store: false;
+};
+
+const nullable = (type: string) => ({ type: [type, "null"] });
+
+function object(properties: Record<string, JsonSchema>): JsonSchema {
+  // Strict mode: every property is required and nothing else is allowed.
+  return { type: "object", properties, required: Object.keys(properties), additionalProperties: false };
+}
+
+export const LABEL_SCHEMA = object({
+  producer: { type: "string" },
+  name: { type: "string" },
+  vintage: nullable("integer"),
+  appellation: nullable("string"),
+  region: nullable("string"),
+  country: nullable("string"),
+  grapes: { type: "array", items: { type: "string" } },
+  colour: { type: ["string", "null"], enum: [...WINE_COLOURS, null] },
+  style: nullable("string"),
+});
+
+export const RESEARCH_SCHEMA = object({
+  readyFrom: nullable("integer"),
+  peak: nullable("integer"),
+  drinkBy: nullable("integer"),
+  rung: { type: "integer", enum: [...RUNGS] },
+  confidence: { type: "string", enum: [...CONFIDENCE_LEVELS] },
+  reason: { type: "string" },
+  sources: { type: "array", items: object({ title: { type: "string" }, url: { type: "string" } }) },
+  origin: { anyOf: [object({ lat: { type: "number" }, lng: { type: "number" } }), { type: "null" }] },
+});
+
+export const RECOMMEND_SCHEMA = object({
+  picks: { type: "array", items: object({ bottleId: { type: "integer" }, reason: { type: "string" } }) },
+});
+
+export const READ_LABEL_INSTRUCTIONS = `You read wine labels for a household cellar app. Look at the photo and report only what the label shows.
+
+- producer: the winery or domaine. name: the cuvée or wine name without the producer or the vintage; if the label gives none, use the appellation or the grape.
+- vintage: the four-digit year printed on the label. Read it digit by digit. Use null for a non-vintage wine or when no year is legible; never guess a year.
+- appellation, region, country: as printed, or what the printed appellation plainly implies. Use null when you cannot tell.
+- grapes: only varieties printed on the label, or ones the appellation requires. An empty list when unknown.
+- colour: red, white, rose or orange, or null when you cannot tell.
+- style: one or two plain words such as still, sparkling, fortified or sweet, or null.
+- If this is not a wine label, return empty strings for producer and name and null or empty for everything else.
+
+A person checks every field before anything is saved, so prefer null to a guess. Answer with JSON only.`;
+
+/** The confidence ladder from docs/ROADMAP.md, as the model is told to apply it. */
+export const CONFIDENCE_LADDER = `1. A published drinking window for this exact wine and vintage. Confidence: high.
+2. Windows published for this wine in other vintages, adjusted for the reputation of this vintage. Confidence: medium.
+3. The grape, appellation, quality tier, and how the vintage went in the region. Confidence: low or medium.
+4. Broad style rules from what is on the label and nothing else. Confidence: low.`;
+
+export function researchInstructions(currentYear: number): string {
+  return `You work out when a bottle of wine should be drunk, for a household cellar app. Search the web, then answer with JSON only.
+
+Use the highest rung of this confidence ladder that the evidence you actually found supports, and report that rung number:
+${CONFIDENCE_LADDER}
+
+Rules:
+- rung and confidence must agree with the ladder. Do not claim rung 1 unless a source gives a window for this exact wine and vintage.
+- readyFrom, peak and drinkBy are calendar years with readyFrom <= peak <= drinkBy. The lower the rung, the wider the window. Use null only when you cannot say at all.
+- For a non-vintage wine, count from the current year, ${currentYear}.
+- reason: one plain sentence, under 140 characters, in your own words, saying what the window rests on. Do not quote or closely paraphrase a critic or any other source.
+- sources: the pages you relied on, each with its title and full URL. Only pages you opened in this search; an empty list at rung 4.
+- origin: latitude and longitude of the centre of the appellation, or of the region when there is no appellation, or null when unknown.`;
+}
+
+export const RECOMMEND_INSTRUCTIONS = `You are the sommelier for a household cellar app. From the bottles listed, suggest what to open for the occasion. Answer with JSON only.
+
+Rules:
+- Pick only from the bottles listed, by their bottleId. Never invent a bottle.
+- Prefer bottles whose status is peak or drink_up, then ready. Avoid hold unless the person asks for a young wine or one they are holding. A null status means the wine has not been researched yet.
+- At most one bottle of each wine, and no more picks than maxPicks. Fewer is fine when little suits.
+- reason: one short, plain, friendly sentence for each pick about why it suits the food or the moment. No exclamation marks.`;
+
+function userText(text: string) {
+  return { type: "input_text", text };
+}
+
+function request(
+  model: string,
+  instructions: string,
+  content: Array<Record<string, unknown>>,
+  name: string,
+  schema: JsonSchema,
+): ResponsesRequest {
+  return {
+    model,
+    instructions,
+    input: [{ role: "user", content }],
+    text: { format: { type: "json_schema", name, strict: true, schema } },
+    store: false,
+  };
+}
+
+export function buildReadLabelRequest(model: string, image: LabelImage): ResponsesRequest {
+  if (image.data.length === 0) throw new AiError("The label photo is empty.");
+  const mediaType = image.mediaType.trim().toLowerCase();
+  if (!(SUPPORTED_IMAGE_TYPES as readonly string[]).includes(mediaType)) {
+    throw new AiError(
+      `Label photos must be JPEG, PNG, WebP or GIF; this one is "${image.mediaType}".`,
+    );
+  }
+  const base64 = Buffer.from(image.data).toString("base64");
+  return request(
+    model,
+    READ_LABEL_INSTRUCTIONS,
+    [
+      userText("Read this wine label."),
+      { type: "input_image", image_url: `data:${mediaType};base64,${base64}`, detail: "high" },
+    ],
+    "label_read",
+    LABEL_SCHEMA,
+  );
+}
+
+export function buildResearchRequest(model: string, wine: WineDetails, currentYear: number): ResponsesRequest {
+  const body = request(
+    model,
+    researchInstructions(currentYear),
+    [userText(`Work out the drinking window for this wine:\n${JSON.stringify(wine, null, 2)}`)],
+    "wine_research",
+    RESEARCH_SCHEMA,
+  );
+  return { ...body, tools: [{ type: "web_search" }] };
+}
+
+export function maxPicksFor(occasion: Occasion): number {
+  const asked = occasion.maxPicks ?? DEFAULT_MAX_PICKS;
+  return Number.isFinite(asked) ? Math.max(0, Math.floor(asked)) : DEFAULT_MAX_PICKS;
+}
+
+export function buildRecommendRequest(model: string, cellar: CellarBottle[], occasion: Occasion): ResponsesRequest {
+  const payload = {
+    occasion: {
+      description: occasion.description,
+      guests: occasion.guests ?? null,
+      menu: occasion.menu ?? null,
+      maxPicks: maxPicksFor(occasion),
+    },
+    statuses: DRINK_STATUSES,
+    bottles: cellar.map((bottle) => ({ bottleId: bottle.bottleId, status: bottle.status, wine: bottle.wine })),
+  };
+  return request(
+    model,
+    RECOMMEND_INSTRUCTIONS,
+    [userText(`What should we open?\n${JSON.stringify(payload, null, 2)}`)],
+    "recommendation",
+    RECOMMEND_SCHEMA,
+  );
+}

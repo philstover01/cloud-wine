@@ -1,11 +1,16 @@
+import { createOpenAiProvider } from "./openai";
 import { createStubProvider } from "./stub";
 import { AiConfigurationError, type AiProvider } from "./types";
 
 export * from "./types";
 
 /** Providers that can be selected with `AI_PROVIDER`. */
-const PROVIDERS: Record<string, () => AiProvider> = {
+type Env = Record<string, string | undefined>;
+
+const PROVIDERS: Record<string, (env: Env) => AiProvider> = {
   stub: () => createStubProvider(),
+  // The OpenAI Responses API with the key in OPENAI_API_KEY.
+  openai: (env) => createOpenAiProvider({ env }),
 };
 
 export const DEFAULT_AI_PROVIDER = "stub";
@@ -18,12 +23,12 @@ export function availableAiProviders(): string[] {
  * The provider chosen by the `AI_PROVIDER` environment variable.
  * Defaults to the stub, so the app runs without signing in to anything.
  */
-export function getAiProvider(env: Record<string, string | undefined> = process.env): AiProvider {
+export function getAiProvider(env: Env = process.env): AiProvider {
   const name = (env.AI_PROVIDER ?? "").trim().toLowerCase() || DEFAULT_AI_PROVIDER;
   if (!Object.hasOwn(PROVIDERS, name)) {
     throw new AiConfigurationError(
       `Unknown AI_PROVIDER "${name}". Available: ${availableAiProviders().join(", ")}.`,
     );
   }
-  return PROVIDERS[name]();
+  return PROVIDERS[name](env);
 }
