@@ -117,3 +117,23 @@ export class AiConfigurationError extends AiError {
     this.name = "AiConfigurationError";
   }
 }
+
+/** The provider answered, but not with something the app can use. */
+export class AiResponseError extends AiError {
+  constructor(message: string) {
+    super(message);
+    this.name = "AiResponseError";
+  }
+}
+
+/** The provider asked us to slow down. Callers may pause and try again later. */
+export class AiRateLimitError extends AiError {
+  /** How long the provider asked us to wait, when it said. */
+  readonly retryAfterSeconds: number | null;
+
+  constructor(message: string, retryAfterSeconds: number | null = null) {
+    super(message);
+    this.name = "AiRateLimitError";
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
