@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "backup": "node scripts/backup-data.mjs",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {

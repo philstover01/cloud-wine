@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Starts Cloud Wine when you log in and restarts it if it stops.
+  Template: docs/SELF_HOST.md shows the command that fills in the placeholders
+  and installs the result in ~/Library/LaunchAgents.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.cloudwine.app</string>
+
+  <key>WorkingDirectory</key>
+  <string>__REPO_DIR__</string>
+
+  <!-- Listens on this machine only; Tailscale Serve puts HTTPS in front of it. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE_BIN_DIR__/node</string>
+    <string>node_modules/next/dist/bin/next</string>
+    <string>start</string>
+    <string>--hostname</string>
+    <string>127.0.0.1</string>
+    <string>--port</string>
+    <string>3000</string>
+  </array>
+
+  <!-- Settings such as DATA_DIR and AI_PROVIDER belong in .env.local, not here. -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>NODE_ENV</key>
+    <string>production</string>
+    <key>PATH</key>
+    <string>__NODE_BIN_DIR__:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/cloud-wine.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/cloud-wine.log</string>
+</dict>
+</plist>
