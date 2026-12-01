@@ -11,7 +11,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: all five verification commands pass locally and in CI; home page renders the wordmark in Parisienne on Canvas; one smoke test exists.
 
 ### CW-02 — Database layer
-- status: in-progress (claimed 2026-11-30 PT)
+- status: in-review (PR #2, stacked on PR #1, opened 2026-11-30 PT)
 - depends_on: CW-01
 - goal: `lib/db/` with better-sqlite3 + Drizzle; `DATA_DIR` config; migrations in `drizzle/` applied at start; tables: `wines` (producer, name, vintage nullable for non-vintage, appellation, region, country, grapes, colour, style, lat, lng), `bottles` (wine_id, status in_cellar/consumed, added_at, consumed_at, rating, note), `research` (wine_id, ready_from, peak, drink_by, rung 1–4, confidence, reason, sources JSON, overridden flag, created_at, created_by), `photos` (bottle_id, path), `events` and `event_bottles`.
 - acceptance: migration creates the schema in a temp DATA_DIR in tests; repository functions for create/list/update covered by tests; nothing outside `lib/db/` imports the driver.
