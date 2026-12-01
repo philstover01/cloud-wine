@@ -17,7 +17,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: migration creates the schema in a temp DATA_DIR in tests; repository functions for create/list/update covered by tests; nothing outside `lib/db/` imports the driver.
 
 ### CW-03 — AI provider seam and stub
-- status: ready
+- status: in-progress (claimed 2026-12-01 PT)
 - depends_on: CW-01
 - goal: `lib/ai/` interface with three operations: `readLabel(image)`, `researchWine(wine)`, `recommend(cellar, occasion)`; typed results (research result includes rung, confidence, reason, sources); `lib/ai/stub/` deterministic provider with original fixtures for at least 12 varied wines across all four rungs; provider chosen by `AI_PROVIDER` env (default `stub`).
 - acceptance: unit tests for each operation on the stub; no network in tests.
