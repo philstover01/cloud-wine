@@ -29,7 +29,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: mocked tests pass; missing key yields a clear configuration error, not a crash.
 
 ### CW-05 — Sign in with ChatGPT provider (code)
-- status: in-progress (claimed 2026-12-01 PT)
+- status: in-review (PR #8)
 - depends_on: CW-04
 - goal: implement Sign in with ChatGPT plan usage exactly as described in `docs/reference/siwc/README.md` (do not fetch the live docs; that file is the source). Host ID created once under DATA_DIR; loopback sign-in on the host via `npm run signin` and a page served only to 127.0.0.1; dynamic registration then reuse of the issued client ID; ID token and scope validation; per-member credential files (0600, atomic) under DATA_DIR/credentials; serialized rotating refresh; sign-out with revocation; a plan-usage Responses request builder of its own (stream true, store false, input array, instructions not system role, none of the rejected fields, model chosen from GET /v1/models, image input for `readLabel`, web search tool for `researchWine`); structured error handling per the reference.
 - acceptance: every step unit-tested with mocked endpoints, including refresh race, `invalid_grant`, missing `chatgpt.tokens.use.direct`, and each structured error; provider selectable with `AI_PROVIDER=chatgpt`; no token ever logged; `docs/SIWC_TEST.md` checklist for CW-06 covering first sign-in, a text request, a label photo, a web-search research request, refresh, and sign-out.
