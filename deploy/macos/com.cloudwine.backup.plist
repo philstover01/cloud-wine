@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Makes a dated copy of the cellar data every night at 3:30.
+  Template: docs/SELF_HOST.md shows the command that fills in the placeholders
+  and installs the result in ~/Library/LaunchAgents.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.cloudwine.backup</string>
+
+  <key>WorkingDirectory</key>
+  <string>__REPO_DIR__</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE_BIN_DIR__/node</string>
+    <string>scripts/backup-data.mjs</string>
+  </array>
+
+  <!-- Add DATA_DIR or BACKUP_DIR here if you moved either from its default. -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>__NODE_BIN_DIR__:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>3</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/cloud-wine-backup.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/cloud-wine-backup.log</string>
+</dict>
+</plist>

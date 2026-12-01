@@ -13,6 +13,7 @@ Cloud Wine is designed to run on a computer you own (for example an always-on Ma
 
 ## Documentation
 - [DESIGN.md](DESIGN.md) — brand and interface rules
+- [docs/SELF_HOST.md](docs/SELF_HOST.md) — install it on your own Mac, back it up, and reach it from your phones
 - [docs/ROADMAP.md](docs/ROADMAP.md) — product roadmap
 - [docs/ops/](docs/ops/) — how the unattended build workers operate
 
