@@ -1,0 +1,119 @@
+/**
+ * The AI provider seam. Everything the app asks of an AI goes through the
+ * `AiProvider` interface below; nothing outside `lib/ai/` imports an AI SDK.
+ *
+ * The shapes line up with the database layer (`lib/db/`): the same colours,
+ * the same confidence levels, drinking windows as calendar years, and sources
+ * as `{ title, url }`.
+ */
+
+export const WINE_COLOURS = ["red", "white", "rose", "orange"] as const;
+export type WineColour = (typeof WINE_COLOURS)[number];
+
+export const CONFIDENCE_LEVELS = ["high", "medium", "low"] as const;
+export type Confidence = (typeof CONFIDENCE_LEVELS)[number];
+
+/** Rung of the confidence ladder in docs/ROADMAP.md. 1 is the most specific evidence. */
+export const RUNGS = [1, 2, 3, 4] as const;
+export type Rung = (typeof RUNGS)[number];
+
+/** Where a bottle stands against its drinking window. */
+export const DRINK_STATUSES = ["hold", "ready", "peak", "drink_up", "past"] as const;
+export type DrinkStatus = (typeof DRINK_STATUSES)[number];
+
+/** A label photo, as raw bytes. */
+export type LabelImage = {
+  data: Uint8Array;
+  /** For example "image/jpeg". */
+  mediaType: string;
+};
+
+/** What identifies a wine. Unknown fields are null; `vintage: null` means non-vintage. */
+export type WineDetails = {
+  producer: string;
+  name: string;
+  vintage: number | null;
+  appellation: string | null;
+  region: string | null;
+  country: string | null;
+  grapes: string[];
+  colour: WineColour | null;
+  /** Free text: still, sparkling, fortified, sweet… */
+  style: string | null;
+};
+
+/** What `readLabel` found on a label. A person confirms it before anything is saved. */
+export type LabelReadResult = WineDetails;
+
+/** A link the research drew on. */
+export type ResearchSource = { title: string; url: string };
+
+export type Coordinates = { lat: number; lng: number };
+
+export type ResearchResult = {
+  // The drinking window, as calendar years. Null when the research could not say.
+  readyFrom: number | null;
+  peak: number | null;
+  drinkBy: number | null;
+  rung: Rung;
+  confidence: Confidence;
+  /** The one-line reason shown beside the window. */
+  reason: string;
+  sources: ResearchSource[];
+  /** Appellation-level coordinates for the map, when the research can supply them. */
+  origin: Coordinates | null;
+};
+
+/** One bottle that is in the cellar and could be opened. */
+export type CellarBottle = {
+  bottleId: number;
+  wine: WineDetails;
+  /** Null when the wine has not been researched yet. */
+  status: DrinkStatus | null;
+};
+
+export type Occasion = {
+  /** Free text: "Friday dinner with the neighbours". */
+  description: string;
+  guests?: number;
+  /** Free text: "roast lamb, then cheese". */
+  menu?: string;
+  /** How many bottles to suggest at most. Defaults to 3. */
+  maxPicks?: number;
+};
+
+export type RecommendationPick = {
+  /** Always the id of a bottle that was passed in. */
+  bottleId: number;
+  /** A short reason for this pick. */
+  reason: string;
+};
+
+export type Recommendation = { picks: RecommendationPick[] };
+
+export interface AiProvider {
+  /** Identifies the provider, for example "stub". */
+  readonly name: string;
+  /** Read a label photo into wine details. */
+  readLabel(image: LabelImage): Promise<LabelReadResult>;
+  /** Research a drinking window for one wine. */
+  researchWine(wine: WineDetails): Promise<ResearchResult>;
+  /** Suggest bottles from the cellar for an occasion. */
+  recommend(cellar: CellarBottle[], occasion: Occasion): Promise<Recommendation>;
+}
+
+/** Base class for anything that goes wrong behind the seam. */
+export class AiError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AiError";
+  }
+}
+
+/** The provider is not set up correctly (unknown `AI_PROVIDER`, missing key…). */
+export class AiConfigurationError extends AiError {
+  constructor(message: string) {
+    super(message);
+    this.name = "AiConfigurationError";
+  }
+}
