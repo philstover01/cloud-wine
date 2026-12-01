@@ -23,3 +23,10 @@
 - Verified locally from a clean `npm ci`: lint, typecheck, test, build all pass.
 - Decisions (details in the PR): sample producers are invented and sources point at example.com; seam types are declared in `lib/ai/` to match PR #2's schema rather than imported from it; research results carry optional map coordinates for CW-40; `recommend` takes each bottle's drink status as input; `CLAUDE.md` left alone because PR #2 edits the same line.
 - Nothing added to INBOX. Next eligible: CW-04 (stacked on `cw-03-ai-seam` once CI is green on PR #3), then CW-08.
+
+## 2026-12-01 — CW-04 API-key provider → in-review (PR #4)
+- PRs #2 and #3 had no conflict with `main`, so no repair. CW-03 was in-review with green CI, so CW-04 was the first eligible ticket. Branch `cw-04-api-key-provider`, stacked on `cw-03-ai-seam`; PR base is `main`, so merge PR #3 first.
+- `lib/ai/openai/`: OpenAI Responses API provider chosen with `AI_PROVIDER=openai` and `OPENAI_API_KEY`; image input for `readLabel`, web search for `researchWine`, strict JSON schemas, prompts carrying the confidence ladder; reply mapping that enforces the ladder and returns only bottles in the cellar. 35 new tests with mocked HTTP, 66 in total.
+- Verified locally from a clean `npm ci`: lint, typecheck, test, build all pass. Not verified: a live call to OpenAI (no key, by design); the request and reply shapes were not checked against the live API or its current docs in this run.
+- Decisions (details in the PR): no SDK, plain `fetch`; default model `gpt-5` with `OPENAI_MODEL` override; `store: false`; rung wins when the model's confidence disagrees with the ladder; out-of-order windows rejected; missing key fails per operation with a configuration error rather than at start-up; new `AiRateLimitError` and `AiResponseError` on the seam.
+- Nothing added to INBOX. Next eligible: CW-05 (stacked on `cw-04-api-key-provider` once CI is green on PR #4; needs the Sign in with ChatGPT docs to be reachable), then CW-08.

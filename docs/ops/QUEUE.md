@@ -23,7 +23,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: unit tests for each operation on the stub; no network in tests.
 
 ### CW-04 — API-key provider
-- status: in-progress (claimed 2026-12-01 PT)
+- status: in-review (PR #4, stacked on PR #3, opened 2026-12-01 PT)
 - depends_on: CW-03
 - goal: an OpenAI Responses API provider behind the seam using `OPENAI_API_KEY`, with image input for `readLabel` and web search for `researchWine`; prompts that require the confidence ladder from docs/ROADMAP.md and return strict JSON; request/response mapping fully unit-tested with mocked HTTP.
 - acceptance: mocked tests pass; missing key yields a clear configuration error, not a crash.
