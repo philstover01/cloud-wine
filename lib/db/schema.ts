@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const WINE_COLOURS = ["red", "white", "rose", "orange"] as const;
 export type WineColour = (typeof WINE_COLOURS)[number];
@@ -128,7 +128,62 @@ export const eventBottles = sqliteTable(
   (t) => [primaryKey({ columns: [t.eventId, t.bottleId] }), index("event_bottles_bottle_id_idx").on(t.bottleId)],
 );
 
+/**
+ * A person in the household. Created by a completed Sign in with ChatGPT on
+ * the host, or by a local command when the AI provider needs no sign-in.
+ */
+export const members = sqliteTable(
+  "members",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    /**
+     * The person's Sign in with ChatGPT account on this install (the name of
+     * their credential file, derived from the issued client ID and `sub`).
+     * Null for a member added by the local command.
+     */
+    accountId: text("account_id"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("members_account_id_idx").on(t.accountId)],
+);
+
+/** A phone or browser paired to a member. Only a hash of its session token is kept. */
+export const devices = sqliteTable(
+  "devices",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    /** What kind of device it looked like when it paired, for the host's list. */
+    label: text("label").notNull(),
+    createdAt: text("created_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+  },
+  (t) => [uniqueIndex("devices_token_hash_idx").on(t.tokenHash), index("devices_member_id_idx").on(t.memberId)],
+);
+
+/** One-time, short-lived codes that pair a device to a member. Only a hash is kept. */
+export const pairingCodes = sqliteTable(
+  "pairing_codes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+    usedAt: text("used_at"),
+  },
+  (t) => [uniqueIndex("pairing_codes_code_hash_idx").on(t.codeHash)],
+);
+
 export type Wine = typeof wines.$inferSelect;
+export type Member = typeof members.$inferSelect;
+export type Device = typeof devices.$inferSelect;
 export type Bottle = typeof bottles.$inferSelect;
 export type Research = typeof research.$inferSelect;
 export type Photo = typeof photos.$inferSelect;

@@ -64,6 +64,22 @@ or, once the app is running, open http://127.0.0.1:3000/host/signin on the Mac. 
 - If nobody uses the app for 30 days, the sign-in lapses; sign in again the same way.
 - Sign-ins are stored in `DATA_DIR/credentials/` as files only your macOS user can read. They are part of the DATA_DIR backup, so treat backups as private.
 
+### The household and pairing phones
+
+Cloud Wine is private to your household: a phone or browser sees nothing until it has been **paired** with a person. Pairing is done from the Mac, once per device.
+
+1. **Add the people.**
+   - With `AI_PROVIDER=chatgpt`, signing in (above) adds the person. Their label reading and research then run on their own ChatGPT plan, never on anyone else's.
+   - With `AI_PROVIDER=stub` or `openai`, add each person by name: `npm run member -- add "Rosa"`.
+2. **Make a pairing code.** On the Mac, once the app is running, open http://127.0.0.1:3000/host/members and choose "Pair a device" beside the person, or run `npm run member -- pair "Rosa"`. The code works once and lasts ten minutes.
+3. **Enter it on the phone.** Open Cloud Wine on the phone (section 7 below). An unpaired phone is shown the pairing page; type the code. The phone stays paired for about a year of use.
+
+To use Cloud Wine in a browser on the Mac itself, pair that browser the same way.
+
+- `npm run member -- list` shows everyone and their paired devices.
+- To unpair a lost or old phone, use "Unpair" on the household page, or `npm run member -- unpair <device id>`. It is asked for a code again at once.
+- The household page, like the sign-in page, only opens on the Mac itself.
+
 ## 4. Build and start
 
 ```sh

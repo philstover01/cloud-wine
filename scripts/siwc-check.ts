@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { loadEnvConfig } from "@next/env";
-import { getAiProvider, type WineDetails } from "@/lib/ai";
+import { getHostAiProvider, type WineDetails } from "@/lib/ai";
 
 const MEDIA_TYPES: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
 
@@ -32,7 +32,7 @@ function wineFrom(producer = "Sample producer", name = "Sample red", vintage?: s
 
 async function main([check, ...args]: string[]): Promise<number> {
   loadEnvConfig(process.cwd(), false, { info: () => undefined, error: console.error });
-  const ai = getAiProvider();
+  const ai = getHostAiProvider();
   const started = Date.now();
   let result: unknown;
 

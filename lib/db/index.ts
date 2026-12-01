@@ -11,6 +11,8 @@ export type {
   BottleStatus,
   CellarEvent,
   Confidence,
+  Device,
+  Member,
   Photo,
   Research,
   ResearchSource,
@@ -22,3 +24,4 @@ export * from "./repositories/bottles";
 export * from "./repositories/research";
 export * from "./repositories/photos";
 export * from "./repositories/events";
+export * from "./repositories/members";
