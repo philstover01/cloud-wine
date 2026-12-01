@@ -45,9 +45,24 @@ Open `.env.local` in a text editor. The defaults work as they are:
 | Setting | Default | What it does |
 |---|---|---|
 | `DATA_DIR` | `./data` | Where the SQLite file and label photos live. |
-| `AI_PROVIDER` | `stub` | `stub` uses built-in sample answers and needs no account. Other providers are described in `.env.example` as they arrive. |
+| `AI_PROVIDER` | `stub` | `stub` uses built-in sample answers and needs no account. `chatgpt` uses your ChatGPT plan (see below). `openai` uses an API key. Details are in `.env.example`. |
 
 Keep API keys and anything else private in `.env.local` only.
+
+### Sign in with ChatGPT
+
+With `AI_PROVIDER=chatgpt`, Cloud Wine reads labels and researches wines on your own ChatGPT plan. Each person in the household signs in once, **in a browser on the Mac that runs Cloud Wine** (ChatGPT sends the browser back to `127.0.0.1`, so this cannot be done from a phone):
+
+```sh
+npm run signin
+```
+
+or, once the app is running, open http://127.0.0.1:3000/host/signin on the Mac. That page only opens on the Mac itself; from a phone it does not exist.
+
+- `npm run signin -- --list` shows who is signed in.
+- `npm run signin -- --sign-out you@example.com` signs someone out and revokes Cloud Wine's access.
+- If nobody uses the app for 30 days, the sign-in lapses; sign in again the same way.
+- Sign-ins are stored in `DATA_DIR/credentials/` as files only your macOS user can read. They are part of the DATA_DIR backup, so treat backups as private.
 
 ## 4. Build and start
 
@@ -55,7 +70,7 @@ Keep API keys and anything else private in `.env.local` only.
 npm run build && npm start
 ```
 
-Open http://localhost:3000 on the Mac. You should see Cloud Wine. Press Control-C to stop it; the next step starts it for good.
+Open http://localhost:3000 on the Mac. You should see Cloud Wine. The app listens on the Mac itself only (`127.0.0.1`); phones reach it through Tailscale in step 7. Do not start it on a network address: the sign-in page relies on this. Press Control-C to stop it; the next step starts it for good.
 
 ## 5. Start on boot
 
