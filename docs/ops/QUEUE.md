@@ -65,7 +65,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: upload route tested; image size capped; photo served back only to signed-in users.
 
 ### CW-11 — Label read and confirm
-- status: in-progress (2026-12-01 PT)
+- status: in-review (PR #7)
 - depends_on: CW-03, CW-10
 - goal: after capture, `readLabel` runs; confirm screen shows every field editable with the vintage visually flagged for a double-check; "non-vintage" toggle; saving creates the wine (or matches an existing one) and a bottle.
 - acceptance: tests for match-existing vs create-new; confirm flow works end to end on the stub.
