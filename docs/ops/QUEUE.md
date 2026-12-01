@@ -29,7 +29,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: mocked tests pass; missing key yields a clear configuration error, not a crash.
 
 ### CW-05 — Sign in with ChatGPT provider (code)
-- status: ready
+- status: blocked:human (2026-12-01 PT: Sign in with ChatGPT docs not reachable from the worker; see INBOX)
 - depends_on: CW-04
 - goal: implement OpenAI's Sign in with ChatGPT for open-source, locally hosted apps per https://developers.openai.com/siwc/token-sharing-open-source : OAuth flow with client registration, stable host ID saved before first sign-in, token storage under DATA_DIR (never in the repo), plan-usage Responses requests through the same mapping as CW-04; sign-in and sign-out UI. If the docs cannot be fetched from the worker's network, mark `blocked:human` with the exact pages needed.
 - acceptance: flow unit-tested with mocked endpoints; provider selectable with `AI_PROVIDER=chatgpt`; a written checklist in `docs/SIWC_TEST.md` for the live test in CW-06.
