@@ -105,7 +105,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 3 — Cellar
 
 ### CW-30 — Cellar home
-- status: ready
+- status: in-progress
 - depends_on: CW-20
 - goal: inventory sorted by urgency (Past and Drink up first, then Peak, Ready, Hold); status chips per DESIGN.md; a "drink soon" strip; search; filters for colour, country/region and status; bottle counts.
 - acceptance: sort order tested; page usable at 375px width.
