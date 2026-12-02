@@ -91,7 +91,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: status function tested at every boundary; research stored and retrievable; latest research wins.
 
 ### CW-21 — Research anytime and override
-- status: ready
+- status: in-progress
 - depends_on: CW-20
 - goal: re-run research for one wine or the whole cellar; history kept; any date can be overridden by hand and is marked as the user's own; overrides survive re-runs until cleared.
 - acceptance: tests for history, override precedence and clearing.
