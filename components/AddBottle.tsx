@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { downscalePhoto } from "@/lib/photos/downscale";
@@ -51,7 +52,7 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-6 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <p role="status" className="min-h-5 text-sm text-ink/80">
           {status === "saving" ? "Saving the photo…" : status === "opening" ? "Reading the label…" : error}
         </p>
@@ -89,6 +90,12 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
           </svg>
           Add a bottle
         </label>
+        <Link
+          href="/add/several"
+          className="flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2"
+        >
+          Add several in a row
+        </Link>
       </div>
     </>
   );
