@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 import { AddBottle } from "@/components/AddBottle";
 import HomePage from "@/app/page";
 
@@ -17,6 +21,7 @@ function stubFetch(response: { ok: boolean; body: unknown }) {
 }
 
 afterEach(() => {
+  router.push.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -36,7 +41,7 @@ describe("add a bottle", () => {
     expect(screen.getByText("Add a bottle")).toHaveClass("min-h-14", "w-full");
   });
 
-  it("shrinks the photo, uploads it, and shows it back", async () => {
+  it("shrinks the photo, uploads it, and opens the confirm screen for it", async () => {
     const small = new Blob(["small"], { type: "image/jpeg" });
     const prepare = vi.fn(async () => small);
     const fetchMock = stubFetch({
@@ -48,9 +53,10 @@ describe("add a bottle", () => {
     const file = photoFile();
     fireEvent.change(input(), { target: { files: [file] } });
 
-    const shown = await screen.findByAltText("Label photo");
-    expect(shown).toHaveAttribute("src", "/api/photos/2026/abc.jpg");
-    expect(screen.getByText(/Photo saved\./)).toBeInTheDocument();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/add?photo=2026/abc.jpg"));
+    expect(screen.getByRole("status")).toHaveTextContent("Reading the label…");
+    // No second photo while the first is on its way to the confirm screen.
+    expect(input()).toBeDisabled();
 
     expect(prepare).toHaveBeenCalledWith(file);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -67,25 +73,7 @@ describe("add a bottle", () => {
     fireEvent.change(input(), { target: { files: [photoFile()] } });
 
     expect(await screen.findByText("That photo is too large. Try taking it again.")).toBeInTheDocument();
-    expect(screen.queryByAltText("Label photo")).not.toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
     await waitFor(() => expect(input()).not.toBeDisabled());
-  });
-
-  it("counts several photos taken in a row", async () => {
-    let n = 0;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        n += 1;
-        return { ok: true, json: async () => ({ id: `2026/${n}.jpg`, url: `/api/photos/2026/${n}.jpg` }) };
-      }),
-    );
-    render(<AddBottle prepare={async (file) => file} />);
-    fireEvent.change(input(), { target: { files: [photoFile()] } });
-    await screen.findByText(/Photo saved\./);
-    fireEvent.change(input(), { target: { files: [photoFile()] } });
-
-    expect(await screen.findByText(/2 photos saved\./)).toBeInTheDocument();
-    expect(screen.getAllByAltText("Label photo")).toHaveLength(2);
   });
 });
