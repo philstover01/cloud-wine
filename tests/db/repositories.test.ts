@@ -10,6 +10,10 @@ import {
   getBottle,
   getEvent,
   getLatestResearch,
+  getResearchOverride,
+  listResearchOverrides,
+  listWineIdsInCellar,
+  saveResearchOverride,
   getWine,
   listBottles,
   listEventBottles,
@@ -191,7 +195,7 @@ describe("research", () => {
     expect(getLatestResearch(db, 9999)).toBeUndefined();
   });
 
-  it("records a hand override of the dates", () => {
+  it("corrects a stored result", () => {
     const wine = createWine(db, { producer: "Hollow Oak", name: "Syrah", vintage: 2019 });
     const result = addResearch(db, {
       wineId: wine.id,
@@ -203,8 +207,49 @@ describe("research", () => {
       reason: "Other vintages of this wine.",
     });
 
-    const updated = updateResearch(db, result.id, { drinkBy: 2031, overridden: true });
-    expect(updated).toMatchObject({ readyFrom: 2024, drinkBy: 2031, overridden: true, rung: 2 });
+    const updated = updateResearch(db, result.id, { drinkBy: 2031 });
+    expect(updated).toMatchObject({ readyFrom: 2024, drinkBy: 2031, overridden: false, rung: 2 });
+  });
+
+  it("keeps dates set by hand apart from the research, newest in force, every change kept", () => {
+    const clock = tickingClock();
+    const wine = createWine(db, { producer: "Hollow Oak", name: "Syrah", vintage: 2019 });
+    const other = createWine(db, { producer: "Hollow Oak", name: "Viognier", vintage: 2022 });
+    const looked = addResearch(
+      db,
+      { wineId: wine.id, readyFrom: 2024, peak: 2028, drinkBy: 2034, rung: 2, confidence: "medium", reason: "Other vintages." },
+      clock,
+    );
+    expect(getResearchOverride(db, wine.id)).toBeUndefined();
+
+    const first = saveResearchOverride(
+      db,
+      { wineId: wine.id, readyFrom: null, peak: null, drinkBy: 2031, createdBy: "demo@example.com" },
+      clock,
+    );
+    const second = saveResearchOverride(db, { wineId: wine.id, readyFrom: 2025, peak: null, drinkBy: 2031 }, clock);
+
+    expect(first).toMatchObject({ wineId: wine.id, readyFrom: null, peak: null, drinkBy: 2031, createdBy: "demo@example.com" });
+    expect(getResearchOverride(db, wine.id)).toEqual(second);
+    expect(second).toMatchObject({ readyFrom: 2025, drinkBy: 2031, createdBy: null });
+    expect(listResearchOverrides(db, wine.id).map((o) => o.id)).toEqual([second.id, first.id]);
+    expect(getResearchOverride(db, other.id)).toBeUndefined();
+
+    // The research itself is untouched, and hand rows never pass for research.
+    expect(listResearch(db, wine.id)).toEqual([looked]);
+    expect(getLatestResearch(db, wine.id)).toEqual(looked);
+  });
+
+  it("lists the wines that have a bottle in the cellar", () => {
+    const drunk = createWine(db, { producer: "Hollow Oak", name: "Syrah", vintage: 2019 });
+    const kept = createWine(db, { producer: "Hollow Oak", name: "Viognier", vintage: 2022 });
+    createWine(db, { producer: "Hollow Oak", name: "Rosé", vintage: 2024 });
+    addBottle(db, { wineId: drunk.id, status: "consumed" });
+    addBottle(db, { wineId: kept.id });
+    addBottle(db, { wineId: kept.id });
+    addBottle(db, { wineId: kept.id, status: "consumed" });
+
+    expect(listWineIdsInCellar(db)).toEqual([kept.id]);
   });
 
   it("rejects a rung outside 1 to 4 and an unknown confidence", () => {

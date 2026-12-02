@@ -46,7 +46,19 @@ describe("migrations", () => {
 
     expect(temp.path).toBe(path.join(temp.dataDir, DATABASE_FILENAME));
     expect(fs.existsSync(temp.path)).toBe(true);
-    expect(tableNames(temp)).toEqual(["bottles", "devices", "event_bottles", "events", "members", "pairing_codes", "photos", "research", "wines"]);
+    expect(tableNames(temp)).toEqual([
+      "bottles",
+      "devices",
+      "event_bottles",
+      "events",
+      "members",
+      "pairing_codes",
+      "photos",
+      "research",
+      "research_jobs",
+      "research_queue_state",
+      "wines",
+    ]);
 
     expect(columnNames(temp, "wines")).toEqual(
       expect.arrayContaining([

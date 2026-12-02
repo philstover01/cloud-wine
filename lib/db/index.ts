@@ -5,7 +5,7 @@ export type { Db, OpenDatabase, OpenDatabaseOptions } from "./client";
 export { DATABASE_FILENAME, getDataDir, getDatabasePath, getMigrationsDir } from "./config";
 export { systemClock } from "./clock";
 export type { Clock } from "./clock";
-export { BOTTLE_STATUSES, CONFIDENCE_LEVELS, WINE_COLOURS } from "./schema";
+export { BOTTLE_STATUSES, CONFIDENCE_LEVELS, RESEARCH_JOB_STATUSES, RESEARCH_PAUSE_REASONS, WINE_COLOURS } from "./schema";
 export type {
   Bottle,
   BottleStatus,
@@ -15,6 +15,9 @@ export type {
   Member,
   Photo,
   Research,
+  ResearchJob,
+  ResearchJobStatus,
+  ResearchPauseReason,
   ResearchSource,
   Wine,
   WineColour,
@@ -22,6 +25,7 @@ export type {
 export * from "./repositories/wines";
 export * from "./repositories/bottles";
 export * from "./repositories/research";
+export * from "./repositories/researchJobs";
 export * from "./repositories/photos";
 export * from "./repositories/events";
 export * from "./repositories/members";

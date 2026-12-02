@@ -1,8 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
-import { WINE_COLOURS, type WineColour, type WineDetails } from "@/lib/ai/types";
+import { type FormEvent, useEffect, useState } from "react";
+import type { WineDetails } from "@/lib/ai/types";
+import {
+  EMPTY_FORM,
+  type FormValues,
+  WineMainFields,
+  WineMoreFields,
+  toForm,
+  toPayload,
+} from "@/components/WineFields";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 
 type ConfirmBottleProps = {
@@ -10,107 +18,11 @@ type ConfirmBottleProps = {
   photoId: string;
 };
 
-/** The form holds text; it becomes `WineDetails` when checked and saved. */
-type FormValues = {
-  producer: string;
-  name: string;
-  vintage: string;
-  nonVintage: boolean;
-  appellation: string;
-  region: string;
-  country: string;
-  grapes: string;
-  colour: WineColour | "";
-  style: string;
-};
-
 type Phase = "reading" | "editing" | "saving" | "saved";
-type Saved = { matched: boolean; bottlesInCellar: number };
-
-const EMPTY: FormValues = {
-  producer: "",
-  name: "",
-  vintage: "",
-  nonVintage: false,
-  appellation: "",
-  region: "",
-  country: "",
-  grapes: "",
-  colour: "",
-  style: "",
-};
-
-const COLOUR_NAMES: Record<WineColour, string> = { red: "Red", white: "White", rose: "Rosé", orange: "Orange" };
+type Saved = { wineId: number | null; matched: boolean; bottlesInCellar: number };
 
 const READ_FAILED = "We could not read this label. Type the details in instead.";
 const SAVE_FAILED = "That did not save. Try again.";
-
-function toForm(details: Partial<WineDetails>): FormValues {
-  return {
-    producer: details.producer ?? "",
-    name: details.name ?? "",
-    vintage: typeof details.vintage === "number" ? String(details.vintage) : "",
-    nonVintage: details.vintage === null,
-    appellation: details.appellation ?? "",
-    region: details.region ?? "",
-    country: details.country ?? "",
-    grapes: (details.grapes ?? []).join(", "),
-    colour: details.colour ?? "",
-    style: details.style ?? "",
-  };
-}
-
-function toPayload(values: FormValues) {
-  const year = values.vintage.trim();
-  return {
-    producer: values.producer,
-    name: values.name,
-    // Left blank without ticking non-vintage, this stays undefined and is caught as a mistake.
-    vintage: values.nonVintage ? null : /^\d{4}$/.test(year) ? Number(year) : year === "" ? undefined : Number.NaN,
-    appellation: values.appellation,
-    region: values.region,
-    country: values.country,
-    grapes: values.grapes.split(/[,;\n]/),
-    colour: values.colour === "" ? null : values.colour,
-    style: values.style,
-  };
-}
-
-const INPUT =
-  "min-h-12 w-full rounded-card border border-mist bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky disabled:bg-canvas disabled:text-ink/50 aria-invalid:border-burgundy";
-
-function Field({
-  label,
-  error,
-  hint,
-  children,
-}: {
-  label: string;
-  error?: string;
-  hint?: string;
-  children: (props: { id: string; "aria-invalid": boolean; "aria-describedby": string | undefined }) => ReactNode;
-}) {
-  const id = useId();
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
-  return (
-    <div className="flex flex-col gap-1 text-left">
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-      </label>
-      {children({ id, "aria-invalid": Boolean(error), "aria-describedby": describedBy })}
-      {hint && (
-        <p id={`${id}-hint`} className="text-sm text-ink/70">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-burgundy">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
  * The confirm screen. The label is read, every field is shown for editing with
@@ -118,11 +30,10 @@ function Field({
  */
 export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
   const [phase, setPhase] = useState<Phase>("reading");
-  const [values, setValues] = useState<FormValues>(EMPTY);
+  const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [notice, setNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<WineFieldErrors>({});
   const [saved, setSaved] = useState<Saved | null>(null);
-  const nonVintageId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -177,7 +88,11 @@ export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
         setErrors(result?.fields ?? {});
         throw new Error(result?.error ?? SAVE_FAILED);
       }
-      setSaved({ matched: Boolean(result.matched), bottlesInCellar: result.bottlesInCellar });
+      setSaved({
+        wineId: typeof result.wineId === "number" ? result.wineId : null,
+        matched: Boolean(result.matched),
+        bottlesInCellar: result.bottlesInCellar,
+      });
       setPhase("saved");
     } catch (cause) {
       setNotice(cause instanceof Error && cause.message ? cause.message : SAVE_FAILED);
@@ -215,6 +130,14 @@ export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
         >
           Add another bottle
         </Link>
+        {saved.wineId !== null && (
+          <Link
+            href={`/wines/${saved.wineId}/edit`}
+            className="mx-auto flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2"
+          >
+            Change this wine
+          </Link>
+        )}
       </section>
     );
   }
@@ -241,149 +164,8 @@ export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
         Change anything that does not match the bottle, then add it.
       </p>
 
-      <Field label="Producer" error={errors.producer}>
-        {(props) => (
-          <input
-            {...props}
-            className={INPUT}
-            value={values.producer}
-            onChange={(e) => set("producer", e.target.value)}
-            autoComplete="off"
-          />
-        )}
-      </Field>
-
-      <Field label="Wine" error={errors.name}>
-        {(props) => (
-          <input
-            {...props}
-            className={INPUT}
-            value={values.name}
-            onChange={(e) => set("name", e.target.value)}
-            autoComplete="off"
-          />
-        )}
-      </Field>
-
-      {/* The vintage is the easiest thing on a label to misread, so it gets its own flagged block. */}
-      <div
-        data-testid="vintage-check"
-        className="flex flex-col gap-2 rounded-card border border-sky bg-mist/40 p-3"
-      >
-        <p className="flex items-center gap-2 text-left text-sm font-medium text-ink">
-          <span className="rounded-full bg-sky px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white">
-            Double-check
-          </span>
-          Look at the bottle
-        </p>
-        <Field
-          label="Vintage"
-          error={errors.vintage}
-          hint="The year is the easiest thing to misread on a label."
-        >
-          {(props) => (
-            <input
-              {...props}
-              className={`${INPUT} text-lg font-semibold`}
-              inputMode="numeric"
-              maxLength={4}
-              placeholder={values.nonVintage ? "Non-vintage" : "Year"}
-              value={values.nonVintage ? "" : values.vintage}
-              disabled={values.nonVintage}
-              onChange={(e) => set("vintage", e.target.value)}
-              autoComplete="off"
-            />
-          )}
-        </Field>
-        <label htmlFor={nonVintageId} className="flex min-h-11 items-center gap-3 text-left text-base text-ink">
-          <input
-            id={nonVintageId}
-            type="checkbox"
-            className="h-6 w-6 accent-sky"
-            checked={values.nonVintage}
-            onChange={(e) => set("nonVintage", e.target.checked)}
-          />
-          Non-vintage (no year on the label)
-        </label>
-      </div>
-
-      <Field label="Appellation" error={errors.appellation}>
-        {(props) => (
-          <input
-            {...props}
-            className={INPUT}
-            value={values.appellation}
-            onChange={(e) => set("appellation", e.target.value)}
-            autoComplete="off"
-          />
-        )}
-      </Field>
-
-      <Field label="Region" error={errors.region}>
-        {(props) => (
-          <input
-            {...props}
-            className={INPUT}
-            value={values.region}
-            onChange={(e) => set("region", e.target.value)}
-            autoComplete="off"
-          />
-        )}
-      </Field>
-
-      <Field label="Country" error={errors.country}>
-        {(props) => (
-          <input
-            {...props}
-            className={INPUT}
-            value={values.country}
-            onChange={(e) => set("country", e.target.value)}
-            autoComplete="off"
-          />
-        )}
-      </Field>
-
-      <Field label="Grapes" error={errors.grapes} hint="Separate several with commas.">
-        {(props) => (
-          <input
-            {...props}
-            className={INPUT}
-            value={values.grapes}
-            onChange={(e) => set("grapes", e.target.value)}
-            autoComplete="off"
-          />
-        )}
-      </Field>
-
-      <Field label="Colour" error={errors.colour}>
-        {(props) => (
-          <select
-            {...props}
-            className={INPUT}
-            value={values.colour}
-            onChange={(e) => set("colour", e.target.value as WineColour | "")}
-          >
-            <option value="">Not sure</option>
-            {WINE_COLOURS.map((colour) => (
-              <option key={colour} value={colour}>
-                {COLOUR_NAMES[colour]}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-
-      <Field label="Style" error={errors.style} hint="Still, sparkling, fortified, sweet…">
-        {(props) => (
-          <input
-            {...props}
-            className={INPUT}
-            value={values.style}
-            onChange={(e) => set("style", e.target.value)}
-            autoComplete="off"
-          />
-        )}
-      </Field>
+      <WineMainFields values={values} errors={errors} set={set} />
+      <WineMoreFields values={values} errors={errors} set={set} />
 
       <Link
         href="/"

@@ -50,3 +50,8 @@ export function updateBottle(
 ): Bottle | undefined {
   return db.update(bottles).set(changes).where(eq(bottles.id, id)).returning().get();
 }
+
+/** Removes a bottle and its photo records. For corrections; drinking a bottle is an update. */
+export function deleteBottle(db: Db, id: number): boolean {
+  return db.delete(bottles).where(eq(bottles.id, id)).returning({ id: bottles.id }).all().length > 0;
+}
