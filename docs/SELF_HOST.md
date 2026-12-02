@@ -186,6 +186,10 @@ With Tailscale connected on the phone, open the `https://…ts.net` address.
 
 Cloud Wine then opens full screen from its own icon. The first time you add a bottle, allow camera access.
 
+### The map and OpenStreetMap
+
+The map screen draws its background from [OpenStreetMap](https://www.openstreetmap.org/copyright). When someone opens the map, their phone asks `tile.openstreetmap.org` for map pictures directly, so OpenStreetMap sees that phone's internet address and which part of the world it is looking at. Nothing about your wines is sent: the marks and counts are drawn by the app itself. No account or key is needed, and no other screen makes this request. Without a connection the marks and the list of places still work on a blank background.
+
 ## 9. Update to a newer version
 
 ```sh
