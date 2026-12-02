@@ -81,6 +81,7 @@ describe("confirm screen", () => {
     expect(await screen.findByRole("heading", { name: "Added to the cellar" })).toBeInTheDocument();
     expect(screen.getByText("Castello Vennaro Rocche Alte 2018")).toBeInTheDocument();
     expect(screen.getByText("A new wine for the list.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change this wine" })).toHaveAttribute("href", "/wines/1/edit");
     expect(screen.getByRole("link", { name: "Add another bottle" })).toHaveAttribute("href", "/");
 
     expect(calls[1]).toEqual({

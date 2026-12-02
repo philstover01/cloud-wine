@@ -52,25 +52,48 @@ export type ConfirmedBottle = {
  * tap, a retry on a bad connection) returns the bottle it already made.
  */
 export function saveConfirmedBottle(db: Db, input: ConfirmedBottleInput, clock: Clock = systemClock): ConfirmedBottle {
+  return transaction(db, (tx) => saveOne(tx, input, clock));
+}
+
+/**
+ * Saves a batch of confirmed labels (rapid add), in the order given. All or
+ * nothing. Each label is matched against the list as it stands after the ones
+ * before it, so the same wine photographed twice is two bottles of one wine.
+ */
+export function saveConfirmedBottles(
+  db: Db,
+  inputs: readonly ConfirmedBottleInput[],
+  clock: Clock = systemClock,
+): ConfirmedBottle[] {
   return transaction(db, (tx) => {
-    const count = (wineId: number) => listBottles(tx, { wineId, status: "in_cellar" }).length;
-
-    if (input.photoPath) {
-      const photo = getPhotoByPath(tx, input.photoPath);
-      const bottle = photo && getBottle(tx, photo.bottleId);
-      const wine = bottle && getWine(tx, bottle.wineId);
-      if (bottle && wine) {
-        // Answer as the first save did, near enough: the wine was a match if it has other bottles.
-        const matched = listBottles(tx, { wineId: wine.id }).length > 1;
-        return { wine, bottle, matched, alreadySaved: true, bottlesInCellar: count(wine.id) };
-      }
+    const saved = inputs.map((input) => saveOne(tx, input, clock));
+    // Report each wine's count as it is once the whole batch is in.
+    const counts = new Map<number, number>();
+    for (const { wine } of saved) {
+      if (!counts.has(wine.id)) counts.set(wine.id, listBottles(tx, { wineId: wine.id, status: "in_cellar" }).length);
     }
-
-    const existing = findMatchingWine(tx, input.wine);
-    const wine = existing ?? createWine(tx, input.wine, clock);
-    const bottle = addBottle(tx, { wineId: wine.id }, clock);
-    if (input.photoPath) addPhoto(tx, { bottleId: bottle.id, path: input.photoPath }, clock);
-
-    return { wine, bottle, matched: existing !== undefined, alreadySaved: false, bottlesInCellar: count(wine.id) };
+    return saved.map((one) => ({ ...one, bottlesInCellar: counts.get(one.wine.id) ?? one.bottlesInCellar }));
   });
+}
+
+function saveOne(tx: Db, input: ConfirmedBottleInput, clock: Clock): ConfirmedBottle {
+  const count = (wineId: number) => listBottles(tx, { wineId, status: "in_cellar" }).length;
+
+  if (input.photoPath) {
+    const photo = getPhotoByPath(tx, input.photoPath);
+    const bottle = photo && getBottle(tx, photo.bottleId);
+    const wine = bottle && getWine(tx, bottle.wineId);
+    if (bottle && wine) {
+      // Answer as the first save did, near enough: the wine was a match if it has other bottles.
+      const matched = listBottles(tx, { wineId: wine.id }).length > 1;
+      return { wine, bottle, matched, alreadySaved: true, bottlesInCellar: count(wine.id) };
+    }
+  }
+
+  const existing = findMatchingWine(tx, input.wine);
+  const wine = existing ?? createWine(tx, input.wine, clock);
+  const bottle = addBottle(tx, { wineId: wine.id }, clock);
+  if (input.photoPath) addPhoto(tx, { bottleId: bottle.id, path: input.photoPath }, clock);
+
+  return { wine, bottle, matched: existing !== undefined, alreadySaved: false, bottlesInCellar: count(wine.id) };
 }
