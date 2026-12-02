@@ -3,16 +3,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as hostPair } from "@/app/api/host/pair/route";
 import { POST as hostUnpair } from "@/app/api/host/unpair/route";
+import { POST as readLabel } from "@/app/api/labels/read/route";
 import { POST as pairRoute } from "@/app/api/pair/route";
 import { GET as getPhoto } from "@/app/api/photos/[year]/[name]/route";
 import { POST as postPhoto } from "@/app/api/photos/route";
-import { addLocalMember, createPairingCode, listHousehold } from "@/lib/auth/members";
+import { addLocalMember, createPairingCode, listHousehold, pairWithCode, syncMembersFromSignIns } from "@/lib/auth/members";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 import { closeDb, getDb } from "@/lib/db";
 import { config, proxy } from "@/proxy";
+import { MODELS, RESPONSES, completed, json, mockFetch, saveAccount, sse } from "../ai-chatgpt/helpers";
 import { jpegBytes } from "../photos/fixtures";
 
 // The real routes, the real proxy and a real database in a throwaway DATA_DIR.
@@ -211,5 +213,55 @@ describe("host-only routes refuse requests that are not from the machine itself"
     expect(missing.headers.get("location")).toBe(`${HOST}/host/members?error=failed`);
     await hostUnpair(post(`${HOST}/api/host/unpair`, hostHeaders, { device }));
     expect(listHousehold(getDb())[0].devices).toHaveLength(0);
+  });
+});
+
+describe("POST /api/labels/read with Sign in with ChatGPT", () => {
+  const previousProvider = process.env.AI_PROVIDER;
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    if (previousProvider === undefined) delete process.env.AI_PROVIDER;
+    else process.env.AI_PROVIDER = previousProvider;
+  });
+
+  it("reads the label on the plan of the member whose device asked, or not at all", async () => {
+    const label = JSON.stringify({ producer: "Hollow Oak", name: "Estate Red", vintage: 2020, appellation: null, region: null, country: null, grapes: [], colour: "red", style: "still" });
+    const mock = mockFetch({
+      [MODELS]: () => json({ models: [{ slug: "model-alpha", display_name: "Alpha", visibility: "list" }] }),
+      [RESPONSES]: () => sse(completed(label)),
+    });
+    vi.stubGlobal("fetch", mock.fetch);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const expiresAt = "2099-01-01T00:00:00.000Z";
+    await saveAccount(dataDir, { sub: "sub-rosa", email: "rosa@example.com", accessToken: "access-rosa", refreshToken: "refresh-rosa", expiresAt });
+    await saveAccount(dataDir, { sub: "sub-theo", email: "theo@example.com", accessToken: "access-theo", refreshToken: "refresh-theo", expiresAt });
+    const theo = (await syncMembersFromSignIns(getDb())).find((m) => m.name === "theo@example.com")!;
+    // Sam was added by hand while the provider was the stub, and never signed in.
+    const sam = addLocalMember(getDb(), "Sam", { env: {} });
+    const cookieFor = (memberId: number) =>
+      `${SESSION_COOKIE}=${pairWithCode(getDb(), createPairingCode(getDb(), memberId).code, "iPhone")!.token}`;
+    const theoCookie = cookieFor(theo.id);
+    const samCookie = cookieFor(sam.id);
+
+    const body = new FormData();
+    body.append("photo", new Blob([jpegBytes(400)], { type: "image/jpeg" }), "label.jpg");
+    const stored = await postPhoto(new Request(`${PHONE}/api/photos`, { method: "POST", body, headers: { cookie: theoCookie } }));
+    const { id: photoId } = (await stored.json()) as { id: string };
+    const read = (cookie: string) =>
+      readLabel(new Request(`${PHONE}/api/labels/read`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ photoId }) }));
+
+    process.env.AI_PROVIDER = "chatgpt";
+    const fromTheo = await read(theoCookie);
+    expect(fromTheo.status).toBe(200);
+    expect((await fromTheo.json()).details.producer).toBe("Hollow Oak");
+    const bearers = [...mock.calls(MODELS), ...mock.calls(RESPONSES)].map((call) => call.headers.authorization);
+    expect(bearers).toEqual(["Bearer access-theo", "Bearer access-theo"]);
+
+    mock.fn.mockClear();
+    const fromSam = await read(samCookie);
+    expect(fromSam.status).toBe(502);
+    expect(mock.fn).not.toHaveBeenCalled();
   });
 });

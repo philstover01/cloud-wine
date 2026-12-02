@@ -29,7 +29,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: mocked tests pass; missing key yields a clear configuration error, not a crash.
 
 ### CW-05 — Sign in with ChatGPT provider (code)
-- status: in-progress (claimed 2026-12-01 PT)
+- status: in-review (PR #8)
 - depends_on: CW-04
 - goal: implement Sign in with ChatGPT plan usage exactly as described in `docs/reference/siwc/README.md` (do not fetch the live docs; that file is the source). Host ID created once under DATA_DIR; loopback sign-in on the host via `npm run signin` and a page served only to 127.0.0.1; dynamic registration then reuse of the issued client ID; ID token and scope validation; per-member credential files (0600, atomic) under DATA_DIR/credentials; serialized rotating refresh; sign-out with revocation; a plan-usage Responses request builder of its own (stream true, store false, input array, instructions not system role, none of the rejected fields, model chosen from GET /v1/models, image input for `readLabel`, web search tool for `researchWine`); structured error handling per the reference.
 - acceptance: every step unit-tested with mocked endpoints, including refresh race, `invalid_grant`, missing `chatgpt.tokens.use.direct`, and each structured error; provider selectable with `AI_PROVIDER=chatgpt`; no token ever logged; `docs/SIWC_TEST.md` checklist for CW-06 covering first sign-in, a text request, a label photo, a web-search research request, refresh, and sign-out.
@@ -40,7 +40,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - goal: Phil signs in once in a browser and runs the checklist: does plan usage accept image input, and web search? Record the result in `docs/SIWC_TEST.md`; if either is refused, set the default provider split accordingly (API key for the refused operation).
 
 ### CW-07 — Household members and phone pairing
-- status: ready
+- status: in-review (PR #9)
 - depends_on: CW-05
 - goal: per "Design for Cloud Wine" in `docs/reference/siwc/README.md`. A household member is created by a completed host sign-in (or, with `AI_PROVIDER=stub` or an API key, by a local command). Phones cannot do OAuth, so they pair: the host generates a one-time, short-lived pairing code or link for a member; opening it on a phone sets a long-lived http-only session cookie tied to that member. Every page and API route requires a paired session, except the pairing route and host-only pages bound to 127.0.0.1. One shared cellar. Each AI request uses the tokens of the member whose device made it; background research runs as the member who queued it; never another member's tokens. `research.created_by` records the member. Members can be listed and devices unpaired from a host-only page.
 - acceptance: tests for unpaired access refused, pairing code single-use and expiry, per-member token selection, unpairing, and host-only routes refusing non-loopback requests.
@@ -71,13 +71,13 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for match-existing vs create-new; confirm flow works end to end on the stub.
 
 ### CW-12 — Rapid add
-- status: ready
+- status: in-review (PR #10)
 - depends_on: CW-11
 - goal: shoot several bottles in a row, then confirm them as a batch; label reads run in the background; the same wine photographed twice becomes two bottles of one wine.
 - acceptance: batch of five fixtures results in the right wines and bottle counts.
 
 ### CW-13 — Manual add and edit
-- status: ready
+- status: in-review (PR #11)
 - depends_on: CW-11
 - goal: add a bottle by typing; edit any wine field later; change quantity.
 - acceptance: form validation tests.
@@ -85,19 +85,19 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 2 — Research
 
 ### CW-20 — Research pipeline
-- status: ready
+- status: in-review (PR #12)
 - depends_on: CW-03, CW-02
 - goal: saving a new wine queues `researchWine`; result stored in `research` with ready-from, peak, drink-by, rung, confidence, reason and sources; status (Hold, Ready, Peak, Drink up, Past) derived from the dates and today's date in one pure function.
 - acceptance: status function tested at every boundary; research stored and retrievable; latest research wins.
 
 ### CW-21 — Research anytime and override
-- status: ready
+- status: in-review (PR #13)
 - depends_on: CW-20
 - goal: re-run research for one wine or the whole cellar; history kept; any date can be overridden by hand and is marked as the user's own; overrides survive re-runs until cleared.
 - acceptance: tests for history, override precedence and clearing.
 
 ### CW-22 — Research queue
-- status: ready
+- status: in-review (PR #14)
 - depends_on: CW-20
 - goal: background queue persisted in SQLite; configurable pacing; pauses on auth expiry or rate limit and resumes; progress visible ("12 of 87 researched").
 - acceptance: tests for pause, resume and retry with a fake clock.
@@ -105,25 +105,25 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 3 — Cellar
 
 ### CW-30 — Cellar home
-- status: ready
+- status: in-review (PR #15)
 - depends_on: CW-20
 - goal: inventory sorted by urgency (Past and Drink up first, then Peak, Ready, Hold); status chips per DESIGN.md; a "drink soon" strip; search; filters for colour, country/region and status; bottle counts.
 - acceptance: sort order tested; page usable at 375px width.
 
 ### CW-31 — Wine page
-- status: ready
+- status: in-review (PR #16)
 - depends_on: CW-30
 - goal: label photo, window shown as a simple timeline with today marked, confidence dots, the one-line reason, source links, bottles and notes.
 - acceptance: renders all four rungs from fixtures; missing research handled.
 
 ### CW-32 — Mark consumed
-- status: ready
+- status: in-review (PR #17)
 - depends_on: CW-30
 - goal: one tap marks a bottle consumed with today's date; optional date change, rating (1–5) and note; undo for ten seconds and from the log.
 - acceptance: tests for consume, undo and counts.
 
 ### CW-33 — Full log and export
-- status: ready
+- status: in-review (PR #18)
 - depends_on: CW-32
 - goal: every wine ever logged, in cellar and consumed, with origin, vintage, dates and rating; sortable and filterable; export to CSV and JSON.
 - acceptance: export round-trips in tests.

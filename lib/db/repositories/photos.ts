@@ -21,6 +21,11 @@ export function listPhotos(db: Db, bottleId: number): Photo[] {
   return db.select().from(photos).where(eq(photos.bottleId, bottleId)).orderBy(asc(photos.id)).all();
 }
 
+/** The photo record for a stored file, if a bottle has already claimed it. */
+export function getPhotoByPath(db: Db, path: string): Photo | undefined {
+  return db.select().from(photos).where(eq(photos.path, path)).orderBy(asc(photos.id)).get();
+}
+
 export function updatePhoto(db: Db, id: number, changes: Pick<PhotoInput, "path">): Photo | undefined {
   return db.update(photos).set(changes).where(eq(photos.id, id)).returning().get();
 }
