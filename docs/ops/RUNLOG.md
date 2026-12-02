@@ -151,3 +151,7 @@
 - PR #7 (CW-11) merged and left PR #9 in conflict in `CLAUDE.md`. Merged `main` into `cw-07-members-pairing` (merge commit), keeping both sets of notes.
 - CW-11's `/api/labels/read` now passes the member to `getAiProvider`, so with Sign in with ChatGPT a label is read on the plan of the member whose device asked; one new test. This closes the open point from the CW-07 entry.
 - Verified locally from a clean `npm ci`: lint, typecheck, test (338), build all pass. PR #9 still needs PR #8 (CW-05) merged first.
+
+## 2026-12-02 — Repair: PR #8 (CW-05) merged with `main` again
+- After PRs #12, #13 and #14 were merged, PR #8 conflicted in `docs/SELF_HOST.md` only (the settings table). Merged `main` into `cw-05-siwc-provider`, kept both rows, and pushed.
+- Verified locally from a clean `npm ci` on the merged branch: lint, typecheck, test (572 tests), build all pass. The research queue already sorts failures by the error names this PR adds to the seam, so nothing else needed changing. No ticket picked; nothing added to INBOX.
