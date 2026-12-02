@@ -4,7 +4,7 @@ import { AiRateLimitError, type AiProvider, type ResearchResult, type WineDetail
 import { STUB_FIXTURES, createStubProvider } from "@/lib/ai/stub";
 import { addBottle, addResearch, createWine, getLatestResearch, getWine, listResearch } from "@/lib/db";
 import { getCurrentResearch, researchAndStore, wineDetails } from "@/lib/research/pipeline";
-import { isResearchQueued, queueResearch, queueResearchForNewWines, whenResearchIdle } from "@/lib/research/queue";
+import { isResearchQueued, queueResearch, queueResearchForNewWines, stopResearchQueue, whenResearchIdle } from "@/lib/research/queue";
 import { type TempDatabase, openTempDatabase, tickingClock } from "../db/helpers";
 
 let temp: TempDatabase;
@@ -13,6 +13,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await whenResearchIdle();
+  stopResearchQueue();
   vi.restoreAllMocks();
   temp.cleanup();
 });
@@ -183,10 +184,10 @@ describe("the research queue", () => {
 
     queueResearch(temp.db, [wine.id], { provider: stub, createdBy: "member-1" });
 
-    expect(isResearchQueued(wine.id)).toBe(true);
+    expect(isResearchQueued(temp.db, wine.id)).toBe(true);
     expect(getLatestResearch(temp.db, wine.id)).toBeUndefined();
     await whenResearchIdle();
-    expect(isResearchQueued(wine.id)).toBe(false);
+    expect(isResearchQueued(temp.db, wine.id)).toBe(false);
     expect(getLatestResearch(temp.db, wine.id)).toMatchObject({ rung: 1, createdBy: "member-1" });
   });
 
@@ -240,7 +241,7 @@ describe("the research queue", () => {
     const failing = createWine(temp.db, fixture("marvao-douro-2020").label);
     const fine = createWine(temp.db, fixture("tidewater-pinot-2021").label);
     const provider = providerAnswering(async (wine) => {
-      if (wine.producer === failing.producer) throw new AiRateLimitError("Slow down.");
+      if (wine.producer === failing.producer) throw new Error("Nothing came back.");
       return result();
     });
 
@@ -249,12 +250,14 @@ describe("the research queue", () => {
 
     expect(listResearch(temp.db, failing.id)).toHaveLength(0);
     expect(listResearch(temp.db, fine.id)).toHaveLength(1);
-    expect(logged).toHaveBeenCalledWith(`Research failed for wine ${failing.id}:`, "Slow down.");
-    expect(isResearchQueued(failing.id)).toBe(false);
+    expect(logged).toHaveBeenCalledWith(`Research failed for wine ${failing.id}:`, "Nothing came back.");
+    // It stays in line to be tried again later (tests/research/queue.test.ts) …
+    expect(isResearchQueued(temp.db, failing.id)).toBe(true);
+    expect(isResearchQueued(temp.db, fine.id)).toBe(false);
 
-    // Nothing retries on its own, but it can be queued again.
+    // … and asking again researches it at once.
     provider.researchWine = async () => result({ reason: "Second try." });
-    queueResearch(temp.db, [failing.id], { provider });
+    queueResearch(temp.db, [failing.id], { provider, again: true });
     await whenResearchIdle();
     expect(getLatestResearch(temp.db, failing.id)?.reason).toBe("Second try.");
   });

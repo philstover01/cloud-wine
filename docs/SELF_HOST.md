@@ -46,6 +46,7 @@ Open `.env.local` in a text editor. The defaults work as they are:
 |---|---|---|
 | `DATA_DIR` | `./data` | Where the SQLite file and label photos live. |
 | `AI_PROVIDER` | `stub` | `stub` uses built-in sample answers and needs no account. Other providers are described in `.env.example` as they arrive. |
+| `RESEARCH_PACE_SECONDS` | `2` | How long the research queue waits between one wine and the next. Wines waiting for research are kept in the database, so the queue carries on after a restart. |
 
 Keep API keys and anything else private in `.env.local` only.
 
