@@ -77,7 +77,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: batch of five fixtures results in the right wines and bottle counts.
 
 ### CW-13 — Manual add and edit
-- status: ready
+- status: in-progress
 - depends_on: CW-11
 - goal: add a bottle by typing; edit any wine field later; change quantity.
 - acceptance: form validation tests.
