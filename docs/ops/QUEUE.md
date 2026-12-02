@@ -111,7 +111,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: sort order tested; page usable at 375px width.
 
 ### CW-31 — Wine page
-- status: in-progress
+- status: in-review (PR #16)
 - depends_on: CW-30
 - goal: label photo, window shown as a simple timeline with today marked, confidence dots, the one-line reason, source links, bottles and notes.
 - acceptance: renders all four rungs from fixtures; missing research handled.
