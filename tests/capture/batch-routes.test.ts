@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStubProvider } from "@/lib/ai/stub";
 import { STUB_FIXTURES } from "@/lib/ai/stub/fixtures";
 import { MAX_RAPID_ADD } from "@/lib/cellar/limits";
+import { whenResearchIdle } from "@/lib/research/queue";
 import { closeDb, getDb, listBottles, listPhotos, listWines } from "@/lib/db";
 import { jpegBytes } from "../photos/fixtures";
 
@@ -30,7 +31,9 @@ beforeEach(() => {
   process.env.AI_PROVIDER = "stub";
   session.signedIn = true;
 });
-afterEach(() => {
+afterEach(async () => {
+  // Saving a new wine queues research in the background; let it finish first.
+  await whenResearchIdle();
   closeDb();
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;

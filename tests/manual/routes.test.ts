@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { whenResearchIdle } from "@/lib/research/queue";
 import { closeDb, getDb, getWine, listBottles, listWines } from "@/lib/db";
 
 // Sign-in arrives in CW-07; here it is a switch the tests flip.
@@ -23,7 +24,9 @@ beforeEach(() => {
   process.env.DATA_DIR = dataDir;
   session.signedIn = true;
 });
-afterEach(() => {
+afterEach(async () => {
+  // Saving a new wine queues research in the background; let it finish first.
+  await whenResearchIdle();
   closeDb();
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;

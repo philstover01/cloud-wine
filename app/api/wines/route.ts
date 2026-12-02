@@ -1,6 +1,7 @@
 import { getSignedInAccount, notSignedInResponse } from "@/lib/auth";
 import { addBottlesByHand } from "@/lib/cellar/manual";
 import { getDb } from "@/lib/db";
+import { queueResearchForNewWines } from "@/lib/research/queue";
 import { parseWineDetails } from "@/lib/wines/details";
 import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 
@@ -10,7 +11,8 @@ import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
  * defaults to one). The wine is matched to one already on the list, or created.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!(await getSignedInAccount(request))) return notSignedInResponse();
+  const account = await getSignedInAccount(request);
+  if (!account) return notSignedInResponse();
 
   const body = (await request.json().catch(() => null)) as { wine?: unknown; quantity?: unknown } | null;
   if (!body || typeof body !== "object") {
@@ -30,7 +32,10 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const saved = addBottlesByHand(getDb(), { wine: parsed.wine, quantity: quantity.quantity });
+  const db = getDb();
+  const saved = addBottlesByHand(db, { wine: parsed.wine, quantity: quantity.quantity });
+  // A wine new to the list gets its drinking window researched in the background.
+  queueResearchForNewWines(db, saved, { createdBy: account.id });
   return Response.json(
     {
       wineId: saved.wine.id,

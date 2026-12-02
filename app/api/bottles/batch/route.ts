@@ -2,6 +2,7 @@ import { getSignedInAccount, notSignedInResponse } from "@/lib/auth";
 import { saveConfirmedBottles } from "@/lib/cellar/confirm";
 import { MAX_RAPID_ADD } from "@/lib/cellar/limits";
 import { getDb } from "@/lib/db";
+import { queueResearchForNewWines } from "@/lib/research/queue";
 import type { WineDetails } from "@/lib/ai/types";
 import { isPhotoId, readPhoto } from "@/lib/photos/storage";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
@@ -13,7 +14,8 @@ import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
  * or not at all. Problems are reported by position in the list.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!(await getSignedInAccount(request))) return notSignedInResponse();
+  const account = await getSignedInAccount(request);
+  if (!account) return notSignedInResponse();
 
   const body = (await request.json().catch(() => null)) as { bottles?: unknown } | null;
   const list = body && typeof body === "object" ? body.bottles : null;
@@ -56,10 +58,13 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  const db = getDb();
   const saved = saveConfirmedBottles(
-    getDb(),
+    db,
     wines.map((wine, index) => ({ wine, photoPath: `photos/${photoIds[index]}` })),
   );
+  // Each wine new to the list gets its drinking window researched in the background.
+  queueResearchForNewWines(db, saved, { createdBy: account.id });
 
   // One line per wine for the "added" screen, in the order first photographed.
   const summary = new Map<number, { wineId: number; producer: string; name: string; vintage: number | null; added: number; bottlesInCellar: number }>();
