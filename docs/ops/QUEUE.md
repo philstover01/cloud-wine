@@ -123,7 +123,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for consume, undo and counts.
 
 ### CW-33 — Full log and export
-- status: in-progress
+- status: in-review (PR #18)
 - depends_on: CW-32
 - goal: every wine ever logged, in cellar and consumed, with origin, vintage, dates and rating; sortable and filterable; export to CSV and JSON.
 - acceptance: export round-trips in tests.
