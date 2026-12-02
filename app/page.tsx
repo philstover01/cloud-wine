@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { AddBottle } from "@/components/AddBottle";
 import { Cellar } from "@/components/Cellar";
 import { ResearchProgress } from "@/components/ResearchProgress";
 import { Wordmark } from "@/components/Wordmark";
 import { cellarInventory } from "@/lib/cellar/inventory";
 import { parseCellarFilters } from "@/lib/cellar/list";
-import { getDb } from "@/lib/db";
+import { getDb, listLog } from "@/lib/db";
 
 // Always read from the database as it is now.
 export const dynamic = "force-dynamic";
@@ -14,7 +15,8 @@ type HomePageProps = { searchParams?: Promise<Record<string, string | string[] |
 /** The cellar home: what is in the cellar and what to drink first. Adding a bottle is one tap away. */
 export default async function HomePage({ searchParams }: HomePageProps) {
   const today = new Date();
-  const wines = cellarInventory(getDb(), today);
+  const db = getDb();
+  const wines = cellarInventory(db, today);
 
   if (wines.length === 0) {
     return (
@@ -26,6 +28,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           Your household&rsquo;s wine list. Start by photographing a label.
         </p>
         <ResearchProgress />
+        {/* An emptied cellar still has a history. */}
+        {listLog(db).length > 0 && (
+          <Link
+            href="/log"
+            className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+          >
+            The full log
+          </Link>
+        )}
         <AddBottle />
       </main>
     );
@@ -42,6 +53,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         year={today.getFullYear()}
         initialFilters={parseCellarFilters((await searchParams) ?? {})}
       />
+      <Link
+        href="/log"
+        className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+      >
+        The full log
+      </Link>
       <AddBottle />
     </main>
   );
