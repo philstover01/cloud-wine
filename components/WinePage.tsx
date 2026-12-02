@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { type BottleView, Bottles } from "@/components/Bottles";
 import { StatusChip } from "@/components/StatusChip";
 import type { Confidence, WineColour } from "@/lib/ai/types";
-import { countOf, windowLine } from "@/lib/cellar/list";
+import { dayKey } from "@/lib/cellar/consumed-details";
+import { windowLine } from "@/lib/cellar/list";
 import { WINDOW_DATES, type WindowDate } from "@/lib/research/own-dates";
 import type { ResearchEntry } from "@/lib/research/report";
 import { type WindowTimeline, windowTimeline } from "@/lib/research/timeline";
@@ -223,49 +225,17 @@ function Rating({ rating }: { rating: number }) {
   );
 }
 
-function BottlesCard({ wine }: { wine: WinePageData }) {
-  const inCellar = wine.bottles.filter((bottle) => bottle.inCellar);
-  const drunk = wine.bottles.filter((bottle) => !bottle.inCellar);
-
-  // Bottles added on the same day share a line.
-  const added = new Map<string, number>();
-  for (const bottle of inCellar) {
-    const day = dayOf(bottle.addedAt);
-    added.set(day, (added.get(day) ?? 0) + 1);
-  }
-
-  return (
-    <section aria-labelledby="bottles-heading" className={CARD}>
-      <h2 id="bottles-heading" className="text-lg font-semibold text-burgundy">
-        Bottles
-      </h2>
-      <p className="text-base text-ink">
-        {inCellar.length === 0 ? "None in the cellar now." : `${countOf(inCellar.length, "bottle")} in the cellar.`}
-        {drunk.length > 0 && ` ${countOf(drunk.length, "bottle")} drunk.`}
-      </p>
-      {added.size > 0 && (
-        <ul aria-label="In the cellar" className="flex flex-col gap-1 text-sm text-ink/80">
-          {[...added].map(([day, count]) => (
-            <li key={day}>{day ? `${count} added ${day}` : countOf(count, "bottle")}</li>
-          ))}
-        </ul>
-      )}
-      {drunk.length > 0 && (
-        <ul aria-label="Drunk" className="flex flex-col gap-1 text-sm text-ink/80">
-          {drunk.map((bottle) => {
-            const rating = rated(bottle);
-            const day = dayOf(bottle.consumedAt);
-            return (
-              <li key={bottle.id} className="flex flex-wrap gap-x-2">
-                <span>{day ? `Drunk ${day}` : "Drunk"}</span>
-                {rating !== null && <Rating rating={rating} />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
+/** The bottles as the card shows them, with the days already in words. */
+function bottleViews(wine: WinePageData): BottleView[] {
+  return wine.bottles.map((bottle) => ({
+    id: bottle.id,
+    inCellar: bottle.inCellar,
+    addedDay: dayOf(bottle.addedAt),
+    drunkDay: bottle.inCellar ? "" : dayOf(bottle.consumedAt),
+    drunkOn: bottle.inCellar ? null : bottle.drunkOn,
+    rating: rated(bottle),
+    note: bottle.note,
+  }));
 }
 
 function NotesCard({ wine }: { wine: WinePageData }) {
@@ -302,8 +272,8 @@ function NotesCard({ wine }: { wine: WinePageData }) {
 
 /**
  * One wine: its label, where it stands in its drinking window and why, and
- * its bottles and notes. Nothing is changed here; the buttons lead to the
- * screens that change the wine and its dates.
+ * its bottles and notes. A bottle is marked as drunk here; the buttons lead
+ * to the screens that change the wine and its dates.
  */
 export function WinePage({ wine, today }: WinePageProps) {
   const place = placeOf(wine);
@@ -331,7 +301,7 @@ export function WinePage({ wine, today }: WinePageProps) {
       </div>
 
       <WindowCard wine={wine} today={today} />
-      <BottlesCard wine={wine} />
+      <Bottles wineId={wine.id} bottles={bottleViews(wine)} today={dayKey(today)} />
       <NotesCard wine={wine} />
 
       <Link href={`/wines/${wine.id}/edit`} className={QUIET_BUTTON}>
