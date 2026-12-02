@@ -19,7 +19,7 @@ type ConfirmBottleProps = {
 };
 
 type Phase = "reading" | "editing" | "saving" | "saved";
-type Saved = { matched: boolean; bottlesInCellar: number };
+type Saved = { wineId: number | null; matched: boolean; bottlesInCellar: number };
 
 const READ_FAILED = "We could not read this label. Type the details in instead.";
 const SAVE_FAILED = "That did not save. Try again.";
@@ -88,7 +88,11 @@ export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
         setErrors(result?.fields ?? {});
         throw new Error(result?.error ?? SAVE_FAILED);
       }
-      setSaved({ matched: Boolean(result.matched), bottlesInCellar: result.bottlesInCellar });
+      setSaved({
+        wineId: typeof result.wineId === "number" ? result.wineId : null,
+        matched: Boolean(result.matched),
+        bottlesInCellar: result.bottlesInCellar,
+      });
       setPhase("saved");
     } catch (cause) {
       setNotice(cause instanceof Error && cause.message ? cause.message : SAVE_FAILED);
@@ -126,6 +130,14 @@ export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
         >
           Add another bottle
         </Link>
+        {saved.wineId !== null && (
+          <Link
+            href={`/wines/${saved.wineId}/edit`}
+            className="mx-auto flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2"
+          >
+            Change this wine
+          </Link>
+        )}
       </section>
     );
   }
