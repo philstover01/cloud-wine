@@ -58,6 +58,11 @@ describe("change a wine", () => {
     }
   });
 
+  it("links to the wine's drinking window", () => {
+    renderEdit();
+    expect(screen.getByRole("link", { name: "Drinking window" })).toHaveAttribute("href", "/wines/12/window");
+  });
+
   it("names what is wrong and sends nothing", () => {
     const calls = stubApi();
     renderEdit();

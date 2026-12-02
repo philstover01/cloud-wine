@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiConfigurationError, type AiProvider } from "@/lib/ai";
 import { STUB_FIXTURES, createStubProvider } from "@/lib/ai/stub";
-import { addResearch, closeDb, getDb, listResearch, listWines } from "@/lib/db";
+import { addResearch, closeDb, getDb, listResearch, listResearchOverrides, listWines } from "@/lib/db";
 import { whenResearchIdle } from "@/lib/research/queue";
 import { drinkStatus } from "@/lib/research/status";
 import { jpegBytes } from "../photos/fixtures";
@@ -26,7 +26,9 @@ vi.mock("@/lib/ai", async (importOriginal) => {
 import { POST as saveBatch } from "@/app/api/bottles/batch/route";
 import { POST as saveBottle } from "@/app/api/bottles/route";
 import { POST as uploadPhoto } from "@/app/api/photos/route";
-import { GET as readResearch } from "@/app/api/wines/[id]/research/route";
+import { POST as researchCellar } from "@/app/api/research/route";
+import { DELETE as clearDates, PUT as setDates } from "@/app/api/wines/[id]/research/override/route";
+import { GET as readResearch, POST as researchAgain } from "@/app/api/wines/[id]/research/route";
 import { PATCH as editWine } from "@/app/api/wines/[id]/route";
 import { POST as addByHand } from "@/app/api/wines/route";
 
@@ -62,6 +64,15 @@ async function upload(): Promise<string> {
   const response = await uploadPhoto(new Request("http://cellar.test/api/photos", { method: "POST", body }));
   return (await response.json()).id;
 }
+
+/** The report for a wine with no research and no dates of its own, bar `researching`. */
+const NOTHING_YET = {
+  status: null,
+  research: null,
+  history: [],
+  window: { readyFrom: null, peak: null, drinkBy: null },
+  own: { readyFrom: false, peak: false, drinkBy: false },
+};
 
 const fixture = (id: string) => STUB_FIXTURES.find((f) => f.id === id)!;
 const getResearch = (wineId: number | string) =>
@@ -168,7 +179,7 @@ describe("saving a new wine queues its research", () => {
     expect(listResearch(getDb(), wineId)).toHaveLength(0);
     expect(logged).toHaveBeenCalledWith(`Research failed for wine ${wineId}:`, "Research is not set up.");
     const body = await (await getResearch(wineId)).json();
-    expect(body).toEqual({ status: null, researching: false, research: null });
+    expect(body).toEqual({ ...NOTHING_YET, researching: false });
   });
 
   it("nothing is researched when the save is refused", async () => {
@@ -211,7 +222,7 @@ describe("GET /api/wines/:id/research", () => {
 
     const early = await getResearch(wineId);
     expect(early.status).toBe(200);
-    expect(await early.json()).toEqual({ status: null, researching: true, research: null });
+    expect(await early.json()).toEqual({ ...NOTHING_YET, researching: true });
 
     answer();
     await whenResearchIdle();
@@ -227,9 +238,11 @@ describe("GET /api/wines/:id/research", () => {
         confidence: research.confidence,
         reason: research.reason,
         sources: research.sources,
-        overridden: false,
       },
+      window: { readyFrom: research.readyFrom, peak: research.peak, drinkBy: research.drinkBy },
+      own: { readyFrom: false, peak: false, drinkBy: false },
     });
+    expect(body.history).toEqual([body.research]);
     expect(body.status).not.toBeNull();
     // Who ran it stays on the server.
     expect(body.research).not.toHaveProperty("createdBy");
@@ -252,5 +265,188 @@ describe("GET /api/wines/:id/research", () => {
 
   it.each(["999", "0", "abc", "1.5", "-1"])("404 for a wine that is not on the list (%s)", async (id) => {
     expect((await getResearch(id)).status).toBe(404);
+  });
+});
+
+describe("POST /api/wines/:id/research (research again)", () => {
+  const again = (wineId: number | string) =>
+    researchAgain(new Request(`http://cellar.test/api/wines/${wineId}/research`, { method: "POST" }), {
+      params: Promise.resolve({ id: String(wineId) }),
+    });
+
+  it("answers at once, then adds a new result and keeps the old one", async () => {
+    const { wineId } = await (await addByHand(json("/api/wines", { wine: fixture("penalara-rioja-2017").label }))).json();
+    await whenResearchIdle();
+    const stub = createStubProvider();
+    ai.provider = { ...stub, researchWine: async (wine) => ({ ...(await stub.researchWine(wine)), drinkBy: 2044, reason: "A fresh look." }) };
+
+    const response = await again(wineId);
+    expect(response.status).toBe(202);
+    const early = await response.json();
+    expect(early.researching).toBe(true);
+    expect(early.history).toHaveLength(1);
+
+    await whenResearchIdle();
+    const body = await (await getResearch(wineId)).json();
+    expect(body.researching).toBe(false);
+    expect(body.history).toHaveLength(2);
+    expect(body.research).toMatchObject({ reason: "A fresh look.", drinkBy: 2044 });
+    expect(body.history[1]).toEqual(early.research);
+    expect(listResearch(getDb(), wineId)[0].createdBy).toBe("test-account");
+  });
+
+  it("researches a wine whose first research never arrived", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    ai.provider = {
+      ...createStubProvider(),
+      researchWine: async () => {
+        throw new AiConfigurationError("Research is not set up.");
+      },
+    };
+    const { wineId } = await (await addByHand(json("/api/wines", { wine: fixture("penalara-rioja-2017").label }))).json();
+    await whenResearchIdle();
+    ai.provider = null;
+
+    expect((await again(wineId)).status).toBe(202);
+    await whenResearchIdle();
+
+    expect(listResearch(getDb(), wineId)).toHaveLength(1);
+  });
+
+  it("refuses when nobody is signed in, and 404s for a wine that is not on the list", async () => {
+    const { wineId } = await (await addByHand(json("/api/wines", { wine: fixture("penalara-rioja-2017").label }))).json();
+    await whenResearchIdle();
+    expect((await again(999)).status).toBe(404);
+    expect((await again("abc")).status).toBe(404);
+    session.signedIn = false;
+    expect((await again(wineId)).status).toBe(401);
+    await whenResearchIdle();
+    expect(listResearch(getDb(), wineId)).toHaveLength(1);
+  });
+});
+
+describe("/api/wines/:id/research/override (dates set by hand)", () => {
+  const context = (wineId: number | string) => ({ params: Promise.resolve({ id: String(wineId) }) });
+  const put = (wineId: number | string, body: unknown) =>
+    setDates(json(`/api/wines/${wineId}/research/override`, body, "PUT"), context(wineId));
+  const clear = (wineId: number | string) =>
+    clearDates(new Request(`http://cellar.test/api/wines/${wineId}/research/override`, { method: "DELETE" }), context(wineId));
+  // A wine with research from the stub.
+  const rioja = async (): Promise<number> => {
+    const { wineId } = await (await addByHand(json("/api/wines", { wine: fixture("penalara-rioja-2017").label }))).json();
+    await whenResearchIdle();
+    return wineId;
+  };
+
+  it("sets a date as the person's own and answers with the window now in force", async () => {
+    const wineId = await rioja();
+    const researched = fixture("penalara-rioja-2017").research;
+
+    const response = await put(wineId, { drinkBy: researched.drinkBy! + 6 });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({
+      window: { readyFrom: researched.readyFrom, peak: researched.peak, drinkBy: researched.drinkBy! + 6 },
+      own: { readyFrom: false, peak: false, drinkBy: true },
+      research: { drinkBy: researched.drinkBy },
+    });
+    expect(body.status).toBe(drinkStatus(body.window, new Date()));
+    expect(await (await getResearch(wineId)).json()).toEqual(body);
+    expect(listResearchOverrides(getDb(), wineId)[0].createdBy).toBe("test-account");
+  });
+
+  it("the person's date stays through a re-run, until it is cleared", async () => {
+    const wineId = await rioja();
+    const researched = fixture("penalara-rioja-2017").research;
+    await put(wineId, { drinkBy: 2045, readyFrom: 2021 });
+
+    await researchAgain(new Request(`http://cellar.test/api/wines/${wineId}/research`, { method: "POST" }), context(wineId));
+    await whenResearchIdle();
+    let body = await (await getResearch(wineId)).json();
+    expect(body.history).toHaveLength(2);
+    expect(body).toMatchObject({ window: { readyFrom: 2021, drinkBy: 2045 }, own: { readyFrom: true, drinkBy: true } });
+
+    body = await (await put(wineId, { drinkBy: null })).json();
+    expect(body).toMatchObject({
+      window: { readyFrom: 2021, drinkBy: researched.drinkBy },
+      own: { readyFrom: true, peak: false, drinkBy: false },
+    });
+
+    const cleared = await clear(wineId);
+    expect(cleared.status).toBe(200);
+    expect(await cleared.json()).toMatchObject({
+      window: { readyFrom: researched.readyFrom, peak: researched.peak, drinkBy: researched.drinkBy },
+      own: { readyFrom: false, peak: false, drinkBy: false },
+    });
+    // Clearing again is not an error.
+    expect((await clear(wineId)).status).toBe(200);
+  });
+
+  it("names the date that is wrong and stores nothing", async () => {
+    const wineId = await rioja();
+    const { readyFrom } = fixture("penalara-rioja-2017").research;
+
+    const notAYear = await put(wineId, { drinkBy: "soon", peak: 1500 });
+    expect(notAYear.status).toBe(422);
+    expect(await notAYear.json()).toEqual({
+      error: "Some dates need another look.",
+      fields: { drinkBy: "Give a year, like 2031.", peak: "The year should be between 1800 and 2200." },
+    });
+
+    const wrongSide = await put(wineId, { drinkBy: readyFrom! - 1 });
+    expect(wrongSide.status).toBe(422);
+    expect(await wrongSide.json()).toEqual({
+      error: "Some dates need another look.",
+      fields: { drinkBy: `That is before the ready-from year, ${readyFrom}.` },
+    });
+
+    expect(listResearchOverrides(getDb(), wineId)).toHaveLength(0);
+  });
+
+  it("refuses a body that names no date, or is not JSON", async () => {
+    const wineId = await rioja();
+    expect((await put(wineId, {})).status).toBe(400);
+    expect((await put(wineId, { vintage: 2020 })).status).toBe(400);
+    expect((await put(wineId, [2040])).status).toBe(400);
+    const notJson = new Request(`http://cellar.test/api/wines/${wineId}/research/override`, { method: "PUT", body: "2040" });
+    expect((await setDates(notJson, context(wineId))).status).toBe(400);
+  });
+
+  it("refuses when nobody is signed in, and 404s for a wine that is not on the list", async () => {
+    const wineId = await rioja();
+    expect((await put(999, { drinkBy: 2040 })).status).toBe(404);
+    expect((await clear("abc")).status).toBe(404);
+    session.signedIn = false;
+    expect((await put(wineId, { drinkBy: 2040 })).status).toBe(401);
+    expect((await clear(wineId)).status).toBe(401);
+    expect(listResearchOverrides(getDb(), wineId)).toHaveLength(0);
+  });
+});
+
+describe("POST /api/research (research the whole cellar again)", () => {
+  const all = () => researchCellar(new Request("http://cellar.test/api/research", { method: "POST" }));
+
+  it("queues every wine in the cellar and says how many", async () => {
+    for (const id of ["penalara-rioja-2017", "lindenhof-riesling-2021", "marvao-douro-2020"]) {
+      await addByHand(json("/api/wines", { wine: fixture(id).label }));
+    }
+    await whenResearchIdle();
+
+    const response = await all();
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ queued: 3 });
+    await whenResearchIdle();
+
+    for (const wine of listWines(getDb())) expect(listResearch(getDb(), wine.id), wine.producer).toHaveLength(2);
+  });
+
+  it("refuses when nobody is signed in", async () => {
+    const { wineId } = await (await addByHand(json("/api/wines", { wine: fixture("penalara-rioja-2017").label }))).json();
+    await whenResearchIdle();
+    session.signedIn = false;
+    expect((await all()).status).toBe(401);
+    await whenResearchIdle();
+    expect(listResearch(getDb(), wineId)).toHaveLength(1);
   });
 });

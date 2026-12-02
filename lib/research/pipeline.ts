@@ -9,6 +9,7 @@ import {
   getWine,
   systemClock,
 } from "@/lib/db";
+import { type WindowInForce, getOwnDates, windowInForce } from "./override";
 import { drinkStatus } from "./status";
 
 /** What the AI seam needs to know about a wine on the list. */
@@ -64,15 +65,21 @@ export async function researchAndStore(db: Db, wineId: number, options: Research
   );
 }
 
-export type CurrentResearch = {
-  /** The newest research for the wine, or null when it has none yet. */
+export type CurrentResearch = WindowInForce & {
+  /** The newest research for the wine, or null when it has none yet. Its dates are the researched ones. */
   research: Research | null;
-  /** Hold, Ready, Peak, Drink up or Past today; null without research or without dates. */
+  /** Hold, Ready, Peak, Drink up or Past today, by the dates in force; null when there are none. */
   status: DrinkStatus | null;
 };
 
-/** The research in force for a wine (the latest wins) and its status today. */
+/**
+ * Where a wine stands: its latest research, the window in force (a person's
+ * own dates over the researched ones, see `override.ts`), which dates are
+ * their own, and the status today. Screens should read the dates from
+ * `window`, not from `research`.
+ */
 export function getCurrentResearch(db: Db, wineId: number, today: Date = new Date()): CurrentResearch {
   const research = getLatestResearch(db, wineId) ?? null;
-  return { research, status: research ? drinkStatus(research, today) : null };
+  const inForce = windowInForce(research, getOwnDates(db, wineId));
+  return { research, ...inForce, status: drinkStatus(inForce.window, today) };
 }
