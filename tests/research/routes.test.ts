@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiConfigurationError, type AiProvider } from "@/lib/ai";
 import { STUB_FIXTURES, createStubProvider } from "@/lib/ai/stub";
 import { addResearch, closeDb, getDb, listResearch, listResearchOverrides, listWines } from "@/lib/db";
-import { whenResearchIdle } from "@/lib/research/queue";
+import { stopResearchQueue, whenResearchIdle } from "@/lib/research/queue";
 import { drinkStatus } from "@/lib/research/status";
 import { jpegBytes } from "../photos/fixtures";
 
@@ -26,7 +26,8 @@ vi.mock("@/lib/ai", async (importOriginal) => {
 import { POST as saveBatch } from "@/app/api/bottles/batch/route";
 import { POST as saveBottle } from "@/app/api/bottles/route";
 import { POST as uploadPhoto } from "@/app/api/photos/route";
-import { POST as researchCellar } from "@/app/api/research/route";
+import { GET as readProgress, POST as researchCellar } from "@/app/api/research/route";
+import { POST as resumeResearch } from "@/app/api/research/resume/route";
 import { DELETE as clearDates, PUT as setDates } from "@/app/api/wines/[id]/research/override/route";
 import { GET as readResearch, POST as researchAgain } from "@/app/api/wines/[id]/research/route";
 import { PATCH as editWine } from "@/app/api/wines/[id]/route";
@@ -43,6 +44,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await whenResearchIdle();
+  stopResearchQueue();
   closeDb();
   vi.restoreAllMocks();
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
@@ -448,5 +450,57 @@ describe("POST /api/research (research the whole cellar again)", () => {
     expect((await all()).status).toBe(401);
     await whenResearchIdle();
     expect(listResearch(getDb(), wineId)).toHaveLength(1);
+  });
+});
+
+describe("GET /api/research (how far the queue has got) and POST /api/research/resume", () => {
+  const progress = () => readProgress(new Request("http://cellar.test/api/research"));
+  const resume = () => resumeResearch(new Request("http://cellar.test/api/research/resume", { method: "POST" }));
+
+  it("counts nothing before any research is queued", async () => {
+    expect(await (await progress()).json()).toEqual({ total: 0, researched: 0, failed: 0, waiting: 0, paused: null });
+  });
+
+  it("counts the wines of a round as they are researched", async () => {
+    for (const id of ["penalara-rioja-2017", "lindenhof-riesling-2021", "marvao-douro-2020"]) {
+      await addByHand(json("/api/wines", { wine: fixture(id).label }));
+    }
+    await whenResearchIdle();
+    await researchCellar(new Request("http://cellar.test/api/research", { method: "POST" }));
+
+    expect(await (await progress()).json()).toEqual({ total: 3, researched: 0, failed: 0, waiting: 3, paused: null });
+    await whenResearchIdle();
+    expect(await (await progress()).json()).toEqual({ total: 3, researched: 3, failed: 0, waiting: 0, paused: null });
+  });
+
+  it("says why the queue is paused, and resuming carries on", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    ai.provider = {
+      ...createStubProvider(),
+      researchWine: async () => {
+        throw new AiConfigurationError("Research is not set up.");
+      },
+    };
+    const { wineId } = await (await addByHand(json("/api/wines", { wine: fixture("penalara-rioja-2017").label }))).json();
+    await whenResearchIdle();
+
+    const paused = await (await progress()).json();
+    expect(paused).toMatchObject({ total: 1, researched: 0, waiting: 1, paused: { reason: "setup" } });
+    expect(typeof paused.paused.until).toBe("string");
+
+    ai.provider = null;
+    const response = await resume();
+    expect(response.status).toBe(202);
+    expect(await response.json()).toMatchObject({ waiting: 1, paused: null });
+    await whenResearchIdle();
+
+    expect(listResearch(getDb(), wineId)).toHaveLength(1);
+    expect(await (await progress()).json()).toEqual({ total: 1, researched: 1, failed: 0, waiting: 0, paused: null });
+  });
+
+  it("refuses when nobody is signed in", async () => {
+    session.signedIn = false;
+    expect((await progress()).status).toBe(401);
+    expect((await resume()).status).toBe(401);
   });
 });

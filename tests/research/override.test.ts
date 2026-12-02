@@ -13,7 +13,7 @@ import {
   windowInForce,
 } from "@/lib/research/override";
 import { getCurrentResearch, researchAndStore } from "@/lib/research/pipeline";
-import { isResearchQueued, queueResearch, queueResearchForCellar, whenResearchIdle } from "@/lib/research/queue";
+import { isResearchQueued, queueResearch, queueResearchForCellar, stopResearchQueue, whenResearchIdle } from "@/lib/research/queue";
 import { researchReport } from "@/lib/research/report";
 import { type TempDatabase, openTempDatabase, tickingClock } from "../db/helpers";
 
@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await whenResearchIdle();
+  stopResearchQueue();
   temp.cleanup();
 });
 
@@ -400,8 +401,8 @@ describe("researching the whole cellar again", () => {
     const queued = queueResearchForCellar(temp.db, { provider, createdBy: "member-1", clock });
 
     expect(queued).toBe(2);
-    expect(isResearchQueued(researched.id)).toBe(true);
-    expect(isResearchQueued(drunk.id)).toBe(false);
+    expect(isResearchQueued(temp.db, researched.id)).toBe(true);
+    expect(isResearchQueued(temp.db, drunk.id)).toBe(false);
     await whenResearchIdle();
 
     expect(listResearch(temp.db, researched.id).map((r) => r.reason)).toEqual(["A fresh look.", "An earlier look."]);

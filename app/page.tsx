@@ -1,4 +1,5 @@
 import { AddBottle } from "@/components/AddBottle";
+import { ResearchProgress } from "@/components/ResearchProgress";
 import { Wordmark } from "@/components/Wordmark";
 
 export default function HomePage() {
@@ -10,6 +11,7 @@ export default function HomePage() {
       <p className="text-base text-ink/80">
         Your household&rsquo;s wine list. Start by photographing a label.
       </p>
+      <ResearchProgress />
       <AddBottle />
     </main>
   );

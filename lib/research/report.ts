@@ -1,5 +1,5 @@
 import type { Confidence, DrinkStatus, ResearchSource } from "@/lib/ai/types";
-import { type Db, type Research, listResearch } from "@/lib/db";
+import { type Db, type Research, getResearchPause, listResearch } from "@/lib/db";
 import type { WindowDate } from "./own-dates";
 import { getCurrentResearch } from "./pipeline";
 import { isResearchQueued } from "./queue";
@@ -22,7 +22,7 @@ export type ResearchEntry = {
 export type ResearchReport = {
   /** Where the wine stands today, by the dates in force. */
   status: DrinkStatus | null;
-  /** True while research for the wine is waiting or running. */
+  /** True while research for the wine is waiting or running. False while the queue is paused: nothing is under way. */
   researching: boolean;
   /** The dates in force: the person's own where they set one, the researched ones otherwise. */
   window: DrinkingWindow;
@@ -50,7 +50,7 @@ export function researchReport(db: Db, wineId: number, today: Date = new Date())
   const { research, window, own, status } = getCurrentResearch(db, wineId, today);
   return {
     status,
-    researching: isResearchQueued(wineId),
+    researching: isResearchQueued(db, wineId) && !getResearchPause(db),
     window,
     own,
     research: research && entry(research),

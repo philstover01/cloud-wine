@@ -1,6 +1,16 @@
 import { getSignedInAccount, notSignedInResponse } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { researchProgress } from "@/lib/research/progress";
 import { queueResearchForCellar } from "@/lib/research/queue";
+
+/**
+ * How far the research queue has got: how many of the wines queued in this
+ * round are researched, and whether the queue is paused and why.
+ */
+export async function GET(request: Request): Promise<Response> {
+  if (!(await getSignedInAccount(request))) return notSignedInResponse();
+  return Response.json(researchProgress(getDb()));
+}
 
 /**
  * Researches the whole cellar again, in the background: every wine with a

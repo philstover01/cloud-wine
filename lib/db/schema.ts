@@ -10,6 +10,14 @@ export type BottleStatus = (typeof BOTTLE_STATUSES)[number];
 export const CONFIDENCE_LEVELS = ["high", "medium", "low"] as const;
 export type Confidence = (typeof CONFIDENCE_LEVELS)[number];
 
+/** Where a wine stands in the research queue. */
+export const RESEARCH_JOB_STATUSES = ["waiting", "running", "done", "failed"] as const;
+export type ResearchJobStatus = (typeof RESEARCH_JOB_STATUSES)[number];
+
+/** Why the research queue has stopped for now. */
+export const RESEARCH_PAUSE_REASONS = ["rate_limit", "usage_limit", "sign_in", "setup"] as const;
+export type ResearchPauseReason = (typeof RESEARCH_PAUSE_REASONS)[number];
+
 /** A link the research drew on. */
 export type ResearchSource = { title: string; url: string };
 
@@ -95,6 +103,52 @@ export const research = sqliteTable(
   ],
 );
 
+/**
+ * The research queue: one row per wine waiting for research in the current
+ * round. Finished rows stay until the next round starts, so progress can be
+ * shown ("12 of 87 researched"). See repositories/researchJobs.ts.
+ */
+export const researchJobs = sqliteTable(
+  "research_jobs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    wineId: integer("wine_id")
+      .notNull()
+      .references(() => wines.id, { onDelete: "cascade" }),
+    /** True to research the wine even if it already has research. */
+    again: integer("again", { mode: "boolean" }).notNull().default(false),
+    /** Who asked (account identifier), when known; becomes `research.created_by`. */
+    createdBy: text("created_by"),
+    status: text("status", { enum: RESEARCH_JOB_STATUSES }).notNull().default("waiting"),
+    /** How many times the research has been started. */
+    attempts: integer("attempts").notNull().default(0),
+    /** Not to be tried before this time (after a failure); null means any time. */
+    notBefore: text("not_before"),
+    /** What went wrong last time, for whoever runs the server. */
+    lastError: text("last_error"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [
+    index("research_jobs_status_idx").on(t.status, t.id),
+    index("research_jobs_wine_id_idx").on(t.wineId),
+    check("research_jobs_status_check", sql`${t.status} in ('waiting', 'running', 'done', 'failed')`),
+  ],
+);
+
+/** One row (id 1): whether the research queue is paused, why, and until when. */
+export const researchQueueState = sqliteTable(
+  "research_queue_state",
+  {
+    id: integer("id").primaryKey(),
+    pausedReason: text("paused_reason", { enum: RESEARCH_PAUSE_REASONS }),
+    /** When the queue tries again by itself. */
+    pausedUntil: text("paused_until"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [check("research_queue_state_single_row", sql`${t.id} = 1`)],
+);
+
 export const photos = sqliteTable(
   "photos",
   {
@@ -134,5 +188,6 @@ export const eventBottles = sqliteTable(
 export type Wine = typeof wines.$inferSelect;
 export type Bottle = typeof bottles.$inferSelect;
 export type Research = typeof research.$inferSelect;
+export type ResearchJob = typeof researchJobs.$inferSelect;
 export type Photo = typeof photos.$inferSelect;
 export type CellarEvent = typeof events.$inferSelect;
