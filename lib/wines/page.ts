@@ -1,6 +1,7 @@
 import type { WineColour } from "@/lib/ai/types";
 import { dayKey } from "@/lib/cellar/consumed-details";
-import { type Db, getWine, listBottles, listPhotos } from "@/lib/db";
+import { type Db, getWine, listBottles, listEventLinks, listPhotos } from "@/lib/db";
+import { eventDay } from "@/lib/events/events";
 import { type ResearchReport, researchReport } from "@/lib/research/report";
 
 /** One bottle of a wine, as the wine page shows it. */
@@ -15,6 +16,18 @@ export type WinePageBottle = {
   /** 1 to 5, when the bottle was rated. */
   rating: number | null;
   note: string | null;
+  /** The event the bottle was opened at, if it belongs to one. */
+  event: { id: number; name: string } | null;
+};
+
+/** An event at which the wine was opened. */
+export type WinePageEvent = {
+  id: number;
+  name: string;
+  /** "26 November 2026". */
+  day: string;
+  /** How many bottles of this wine were opened at it. */
+  bottles: number;
 };
 
 /** Everything the wine page shows about one wine. */
@@ -36,6 +49,8 @@ export type WinePageData = {
   report: ResearchReport;
   /** Every bottle of the wine: in the cellar first (oldest first), then drunk (latest first). */
   bottles: WinePageBottle[];
+  /** The events the wine was opened at, the latest first. */
+  events: WinePageEvent[];
 };
 
 /** "photos/2026/3f0c….jpg" (as stored) to the address the photo is served from. */
@@ -56,6 +71,16 @@ export function winePage(db: Db, wineId: number, today: Date = new Date()): Wine
     }
   }
 
+  // The events the wine's bottles were opened at, the latest first.
+  const eventOf = new Map<number, { id: number; name: string }>();
+  const events = new Map<number, WinePageEvent>();
+  for (const { event, bottle } of listEventLinks(db, { wineId })) {
+    eventOf.set(bottle.id, { id: event.id, name: event.name });
+    const seen = events.get(event.id);
+    if (seen) seen.bottles += 1;
+    else events.set(event.id, { id: event.id, name: event.name, day: eventDay(event.date), bottles: 1 });
+  }
+
   const shown = (bottle: (typeof all)[number]): WinePageBottle => ({
     id: bottle.id,
     inCellar: bottle.status === "in_cellar",
@@ -64,6 +89,7 @@ export function winePage(db: Db, wineId: number, today: Date = new Date()): Wine
     drunkOn: bottle.status === "in_cellar" || !bottle.consumedAt ? null : dayKey(new Date(bottle.consumedAt)),
     rating: bottle.rating,
     note: bottle.note?.trim() || null,
+    event: bottle.status === "in_cellar" ? null : (eventOf.get(bottle.id) ?? null),
   });
   const inCellar = all.filter((bottle) => bottle.status === "in_cellar").map(shown);
   const drunk = all
@@ -85,5 +111,6 @@ export function winePage(db: Db, wineId: number, today: Date = new Date()): Wine
     photo: newest && photoAddress(newest.path),
     report: researchReport(db, wine.id, today),
     bottles: [...inCellar, ...drunk],
+    events: [...events.values()],
   };
 }

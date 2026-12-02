@@ -106,6 +106,7 @@ function LogRow({ line }: { line: LogLine }) {
             </>
           )}
         </span>
+        {line.event && <span className="mt-1 text-sm break-words text-ink">At {line.event.name}</span>}
         {line.note && <span className="mt-1 line-clamp-2 text-sm break-words text-ink/80">{line.note}</span>}
       </Link>
     </li>
@@ -170,7 +171,7 @@ export function Log({ bottles, initialView = NO_VIEW }: LogProps) {
               autoComplete="off"
               value={filters.search}
               onChange={(event) => change({ search: event.target.value })}
-              placeholder="Search by name, place, grape or note"
+              placeholder="Search by name, place, grape, note or event"
               className={`min-h-12 w-full rounded-card border border-mist bg-white px-3 text-base text-ink placeholder:text-ink/60 ${FOCUS}`}
             />
           </label>
