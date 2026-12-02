@@ -131,7 +131,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 4 — Map
 
 ### CW-40 — Origins
-- status: in-progress
+- status: in-review (PR #19)
 - depends_on: CW-02
 - goal: appellation-level coordinates for each wine: a bundled table of at least 150 common appellations and regions worldwide, with `researchWine` supplying coordinates as a fallback; coordinates stored on the wine.
 - acceptance: lookup tests including aliases (for example "Sta. Rita Hills").
