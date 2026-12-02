@@ -85,7 +85,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 2 — Research
 
 ### CW-20 — Research pipeline
-- status: ready
+- status: in-progress
 - depends_on: CW-03, CW-02
 - goal: saving a new wine queues `researchWine`; result stored in `research` with ready-from, peak, drink-by, rung, confidence, reason and sources; status (Hold, Ready, Peak, Drink up, Past) derived from the dates and today's date in one pure function.
 - acceptance: status function tested at every boundary; research stored and retrievable; latest research wins.
