@@ -1,12 +1,12 @@
 import { type AiProvider, getAiProvider } from "@/lib/ai";
-import { type Clock, type Db, getLatestResearch } from "@/lib/db";
+import { type Clock, type Db, getLatestResearch, listWineIdsInCellar } from "@/lib/db";
 import { researchAndStore } from "./pipeline";
 
 /**
  * Research runs in the background, one wine at a time, after the save that
  * asked for it has answered. The line of waiting wines lives in this process
  * only: a wine whose research fails, or that is waiting when the server stops,
- * stays unresearched until research is run again. (The queue that survives a
+ * stays unresearched until research is run again (`again`, below). (The queue that survives a
  * restart, paces itself and retries is CW-22.)
  */
 type QueueState = { waiting: Set<number>; tail: Promise<void> };
@@ -21,22 +21,26 @@ export type QueueOptions = {
   /** Defaults to the provider chosen by `AI_PROVIDER`, looked up when the wine's turn comes. */
   provider?: AiProvider;
   clock?: Clock;
+  /** Research the wine even when it already has research: a new result is added and the old ones are kept. */
+  again?: boolean;
 };
 
 /**
  * Queues research for these wines and returns at once. A wine already waiting
  * is not queued twice, and a wine that has research by the time its turn comes
- * is skipped. Never throws and never rejects: a failure is logged for whoever
+ * is skipped unless `again` is set. Never throws and never rejects: a failure is logged for whoever
  * runs the server and the next wine carries on.
  */
-export function queueResearch(db: Db, wineIds: Iterable<number>, options: QueueOptions = {}): void {
+export function queueResearch(db: Db, wineIds: Iterable<number>, options: QueueOptions = {}): number {
   const queue = state();
+  let queued = 0;
   for (const wineId of new Set(wineIds)) {
     if (queue.waiting.has(wineId)) continue;
     queue.waiting.add(wineId);
+    queued += 1;
     queue.tail = queue.tail.then(async () => {
       try {
-        if (getLatestResearch(db, wineId)) return;
+        if (!options.again && getLatestResearch(db, wineId)) return;
         const provider = options.provider ?? getAiProvider();
         await researchAndStore(db, wineId, { provider, createdBy: options.createdBy, clock: options.clock });
       } catch (error) {
@@ -46,6 +50,15 @@ export function queueResearch(db: Db, wineIds: Iterable<number>, options: QueueO
       }
     });
   }
+  return queued;
+}
+
+/**
+ * Researches every wine with a bottle in the cellar again. Returns how many
+ * wines were put in line; one already waiting is not counted twice.
+ */
+export function queueResearchForCellar(db: Db, options: Omit<QueueOptions, "again"> = {}): number {
+  return queueResearch(db, listWineIdsInCellar(db), { ...options, again: true });
 }
 
 /** A save, as the functions in `lib/cellar/` report it. */

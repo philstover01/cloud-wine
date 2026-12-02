@@ -1,41 +1,34 @@
 import { getSignedInAccount, notSignedInResponse } from "@/lib/auth";
-import { getDb, getWine } from "@/lib/db";
-import { getCurrentResearch } from "@/lib/research/pipeline";
-import { isResearchQueued } from "@/lib/research/queue";
+import { queueResearch } from "@/lib/research/queue";
+import { researchReport } from "@/lib/research/report";
+import { wineFromRoute } from "@/lib/research/request";
 
 type Context = { params: Promise<{ id: string }> };
 
-const NOT_FOUND = "That wine is not on the list.";
-
 /**
- * The research in force for a wine: its drinking window, how sure it is and
- * why, the sources, and where the wine stands today. `research` is null until
+ * A wine's research: the drinking window in force, which of its dates are the
+ * person's own, where the wine stands today, the newest research (how sure it
+ * is and why, its sources) and every earlier result. `research` is null until
  * the wine has been researched; `researching` says whether that is under way.
  */
 export async function GET(request: Request, context: Context): Promise<Response> {
   if (!(await getSignedInAccount(request))) return notSignedInResponse();
+  const found = await wineFromRoute(context);
+  if ("response" in found) return found.response;
+  return Response.json(researchReport(found.db, found.wineId));
+}
 
-  const { id } = await context.params;
-  if (!/^[1-9]\d{0,14}$/.test(id)) return Response.json({ error: NOT_FOUND }, { status: 404 });
-  const wineId = Number(id);
-  const db = getDb();
-  if (!getWine(db, wineId)) return Response.json({ error: NOT_FOUND }, { status: 404 });
+/**
+ * Researches the wine again, in the background. Answers at once with the
+ * report as it stands (`researching` true); the new result is added to the
+ * history when it arrives, and dates set by hand stay as they are.
+ */
+export async function POST(request: Request, context: Context): Promise<Response> {
+  const account = await getSignedInAccount(request);
+  if (!account) return notSignedInResponse();
+  const found = await wineFromRoute(context);
+  if ("response" in found) return found.response;
 
-  const { research, status } = getCurrentResearch(db, wineId);
-  return Response.json({
-    status,
-    researching: isResearchQueued(wineId),
-    research: research && {
-      id: research.id,
-      readyFrom: research.readyFrom,
-      peak: research.peak,
-      drinkBy: research.drinkBy,
-      rung: research.rung,
-      confidence: research.confidence,
-      reason: research.reason,
-      sources: research.sources,
-      overridden: research.overridden,
-      createdAt: research.createdAt,
-    },
-  });
+  queueResearch(found.db, [found.wineId], { createdBy: account.id, again: true });
+  return Response.json(researchReport(found.db, found.wineId), { status: 202 });
 }

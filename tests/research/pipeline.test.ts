@@ -120,7 +120,12 @@ describe("researchAndStore", () => {
 describe("the research in force", () => {
   it("a wine with no research has none, and no status", () => {
     const wine = createWine(temp.db, fixture("penalara-rioja-2017").label);
-    expect(getCurrentResearch(temp.db, wine.id, new Date(2026, 5, 1))).toEqual({ research: null, status: null });
+    expect(getCurrentResearch(temp.db, wine.id, new Date(2026, 5, 1))).toEqual({
+      research: null,
+      status: null,
+      window: { readyFrom: null, peak: null, drinkBy: null },
+      own: { readyFrom: false, peak: false, drinkBy: false },
+    });
   });
 
   it("the latest research wins, and earlier results are kept", async () => {

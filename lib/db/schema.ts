@@ -79,7 +79,10 @@ export const research = sqliteTable(
     /** The one-line reason shown beside the window. */
     reason: text("reason").notNull(),
     sources: text("sources", { mode: "json" }).$type<ResearchSource[]>().notNull().default(sql`'[]'`),
-    /** True when a person set the dates by hand. */
+    /**
+     * False for research a provider found; true for a row holding the dates a
+     * person set by hand (see repositories/research.ts).
+     */
     overridden: integer("overridden", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
     /** Who ran the research (account identifier), when known. */

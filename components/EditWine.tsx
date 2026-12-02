@@ -106,6 +106,13 @@ export function EditWine({ wineId, wine, bottlesInCellar }: EditWineProps) {
       />
       <WineMoreFields values={values} errors={errors} set={set} />
 
+      <Link
+        href={`/wines/${wineId}/window`}
+        className="flex min-h-12 items-center justify-center rounded-card border border-mist bg-white px-4 text-base font-medium text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:bg-mist/40"
+      >
+        Drinking window
+      </Link>
+
       <Link href="/" className="mx-auto flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2">
         Back to the start
       </Link>
