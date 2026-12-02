@@ -117,7 +117,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: renders all four rungs from fixtures; missing research handled.
 
 ### CW-32 — Mark consumed
-- status: in-progress
+- status: in-review (PR #17)
 - depends_on: CW-30
 - goal: one tap marks a bottle consumed with today's date; optional date change, rating (1–5) and note; undo for ten seconds and from the log.
 - acceptance: tests for consume, undo and counts.
