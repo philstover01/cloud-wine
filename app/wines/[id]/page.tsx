@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { WinePage } from "@/components/WinePage";
+import { getDb } from "@/lib/db";
+import { winePage } from "@/lib/wines/page";
+
+export const metadata = { title: "Wine" };
+// Always read from the database as it is now.
+export const dynamic = "force-dynamic";
+
+type WinePageRouteProps = { params: Promise<{ id: string }> };
+
+/** One wine, its drinking window and its bottles: /wines/12. */
+export default async function WinePageRoute({ params }: WinePageRouteProps) {
+  const { id } = await params;
+  const today = new Date();
+  const wine = /^[1-9]\d{0,14}$/.test(id) ? winePage(getDb(), Number(id), today) : undefined;
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-10">
+      {wine ? (
+        <WinePage wine={wine} today={today} />
+      ) : (
+        <div className="flex flex-col gap-5 px-2 pt-4">
+          <h1 className="text-2xl font-semibold text-burgundy">That wine is not on the list</h1>
+          <p className="text-base text-ink/80">It may have been changed on another phone.</p>
+          <Link
+            href="/"
+            className="flex min-h-14 items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas"
+          >
+            Back to the start
+          </Link>
+        </div>
+      )}
+    </main>
+  );
+}

@@ -27,5 +27,6 @@ export * from "./repositories/bottles";
 export * from "./repositories/research";
 export * from "./repositories/researchJobs";
 export * from "./repositories/photos";
+export * from "./repositories/cellar";
 export * from "./repositories/events";
 export * from "./repositories/members";
