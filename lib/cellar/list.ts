@@ -177,7 +177,7 @@ export type Place = { country: string; regions: string[] };
  * only in case or accents are one place, shown as first met. Regions of wines
  * with no country are listed under an empty country, last.
  */
-export function cellarPlaces(wines: readonly CellarWine[]): Place[] {
+export function cellarPlaces(wines: readonly Pick<CellarWine, "country" | "region">[]): Place[] {
   const places = new Map<string, { country: string; regions: Map<string, string> }>();
   for (const wine of wines) {
     const country = wine.country?.trim() ?? "";
