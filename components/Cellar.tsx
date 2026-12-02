@@ -42,8 +42,8 @@ const SELECT =
   "min-h-11 w-full min-w-0 rounded-card border border-mist bg-white px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky";
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky";
 
-/** Until the wine page arrives (CW-31), a wine opens on the screen that changes it. */
-const wineAddress = (wine: CellarWine) => `/wines/${wine.id}/edit`;
+/** A wine opens on its own page. */
+const wineAddress = (wine: CellarWine) => `/wines/${wine.id}`;
 
 const vintageOf = (wine: CellarWine) => wine.vintage ?? "NV";
 
