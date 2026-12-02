@@ -142,3 +142,12 @@
 - Open points for Phil: "undo from the log" is a log line opening the wine page, where "Change" puts a bottle back (no button on the line itself); "Back to the cellar" on a wine page goes home even when the wine was opened from the log; cells starting with `=`, `+`, `-` or `@` are written as typed, which a spreadsheet may read as a formula (the text comes only from the household; say if they should be escaped).
 - Decisions (details in the PR): one line per bottle, with bottles of one wine added to the cellar on the same day sharing a line on screen; the export is always the whole log, whatever the screen is narrowed to; times in the files are ISO 8601 in UTC as stored; CSV is RFC 4180 with a byte order mark, grapes in one field; JSON uses the same column names with a format name and version; the drinking window is not in the log or the export; no label photos on the log; no schema change, migration or new dependency.
 - Nothing added to INBOX. Next eligible: CW-40 from `main`, or CW-50, CW-60, CW-61 (stacked on `cw-30-cellar-home` or later) and CW-62 (stacked on `cw-33-full-log` once CI is green on PR #18).
+
+## 2026-12-02 — Repair: PR #8 (CW-05) merged with `main`
+- PR #7 (CW-11) was merged and PR #8 then conflicted with `main` in `CLAUDE.md` only (both edited the `lib/ai/` line). Merged `main` into `cw-05-siwc-provider`, kept both sides, and pushed.
+- Verified locally from a clean `npm ci` on the merged branch: lint, typecheck, test (301 tests), build all pass. No ticket picked; nothing added to INBOX.
+
+## 2026-12-02 — repair: PR #9 (CW-07) merged with `main`
+- PR #7 (CW-11) merged and left PR #9 in conflict in `CLAUDE.md`. Merged `main` into `cw-07-members-pairing` (merge commit), keeping both sets of notes.
+- CW-11's `/api/labels/read` now passes the member to `getAiProvider`, so with Sign in with ChatGPT a label is read on the plan of the member whose device asked; one new test. This closes the open point from the CW-07 entry.
+- Verified locally from a clean `npm ci`: lint, typecheck, test (338), build all pass. PR #9 still needs PR #8 (CW-05) merged first.

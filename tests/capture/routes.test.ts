@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiConfigurationError, AiRateLimitError, type AiProvider } from "@/lib/ai";
 import { createStubProvider } from "@/lib/ai/stub";
+import { whenResearchIdle } from "@/lib/research/queue";
 import { closeDb, getDb, listBottles, listPhotos, listWines } from "@/lib/db";
 import { jpegBytes } from "../photos/fixtures";
 
@@ -36,7 +37,9 @@ beforeEach(() => {
   ai.provider = null;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
-afterEach(() => {
+afterEach(async () => {
+  // Saving a new wine queues research in the background; let it finish first.
+  await whenResearchIdle();
   closeDb();
   vi.restoreAllMocks();
   if (previousDataDir === undefined) delete process.env.DATA_DIR;

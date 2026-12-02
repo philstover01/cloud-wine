@@ -1,0 +1,59 @@
+import type { Confidence, DrinkStatus, ResearchSource } from "@/lib/ai/types";
+import { type Db, type Research, getResearchPause, listResearch } from "@/lib/db";
+import type { WindowDate } from "./own-dates";
+import { getCurrentResearch } from "./pipeline";
+import { isResearchQueued } from "./queue";
+import type { DrinkingWindow } from "./status";
+
+/** One research result, as the app shows it. Who ran it stays on the server. */
+export type ResearchEntry = {
+  id: number;
+  readyFrom: number | null;
+  peak: number | null;
+  drinkBy: number | null;
+  rung: number;
+  confidence: Confidence;
+  reason: string;
+  sources: ResearchSource[];
+  createdAt: string;
+};
+
+/** Everything a screen needs about one wine's research. The body of `GET /api/wines/:id/research`. */
+export type ResearchReport = {
+  /** Where the wine stands today, by the dates in force. */
+  status: DrinkStatus | null;
+  /** True while research for the wine is waiting or running. False while the queue is paused: nothing is under way. */
+  researching: boolean;
+  /** The dates in force: the person's own where they set one, the researched ones otherwise. */
+  window: DrinkingWindow;
+  /** Which of those dates are the person's own. */
+  own: Record<WindowDate, boolean>;
+  /** The newest research, with the dates as researched; null until the wine has been researched. */
+  research: ResearchEntry | null;
+  /** Every research result, newest first; the first is `research`. */
+  history: ResearchEntry[];
+};
+
+const entry = (row: Research): ResearchEntry => ({
+  id: row.id,
+  readyFrom: row.readyFrom,
+  peak: row.peak,
+  drinkBy: row.drinkBy,
+  rung: row.rung,
+  confidence: row.confidence,
+  reason: row.reason,
+  sources: row.sources,
+  createdAt: row.createdAt,
+});
+
+export function researchReport(db: Db, wineId: number, today: Date = new Date()): ResearchReport {
+  const { research, window, own, status } = getCurrentResearch(db, wineId, today);
+  return {
+    status,
+    researching: isResearchQueued(db, wineId) && !getResearchPause(db),
+    window,
+    own,
+    research: research && entry(research),
+    history: listResearch(db, wineId).map(entry),
+  };
+}
