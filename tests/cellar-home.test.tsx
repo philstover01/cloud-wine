@@ -103,7 +103,7 @@ describe("cellar list", () => {
 
   it("links each wine to its own screen", () => {
     render(<Cellar wines={CELLAR} year={2026} />);
-    expect(within(rows()[0]).getByRole("link")).toHaveAttribute("href", "/wines/101/edit");
+    expect(within(rows()[0]).getByRole("link")).toHaveAttribute("href", "/wines/101");
   });
 
   it("has a drink soon strip of the wines whose window has closed or is closing", () => {
