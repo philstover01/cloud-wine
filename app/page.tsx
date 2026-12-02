@@ -48,6 +48,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         <Wordmark className="text-5xl" />
       </h1>
       <ResearchProgress />
+      <Link
+        href="/open"
+        className="flex min-h-12 w-full items-center justify-center rounded-card border border-mist bg-white px-4 text-base font-medium text-burgundy active:bg-mist/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+      >
+        What should we open?
+      </Link>
       <Cellar
         wines={wines}
         year={today.getFullYear()}
