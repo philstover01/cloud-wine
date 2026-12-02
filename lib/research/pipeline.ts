@@ -1,0 +1,78 @@
+import type { AiProvider, DrinkStatus, WineDetails } from "@/lib/ai/types";
+import {
+  type Clock,
+  type Db,
+  type Research,
+  type Wine,
+  addResearch,
+  getLatestResearch,
+  getWine,
+  systemClock,
+} from "@/lib/db";
+import { drinkStatus } from "./status";
+
+/** What the AI seam needs to know about a wine on the list. */
+export function wineDetails(wine: Wine): WineDetails {
+  return {
+    producer: wine.producer,
+    name: wine.name,
+    vintage: wine.vintage,
+    appellation: wine.appellation,
+    region: wine.region,
+    country: wine.country,
+    grapes: [...wine.grapes],
+    colour: wine.colour,
+    style: wine.style,
+  };
+}
+
+export type ResearchOptions = {
+  provider: AiProvider;
+  /** Who asked for the research; recorded as `research.created_by`. */
+  createdBy?: string | null;
+  clock?: Clock;
+};
+
+/**
+ * Researches one wine and stores the result as a new row, so earlier results
+ * are kept and the newest is the one in force. Returns undefined when the wine
+ * is no longer on the list (before or after the provider answered). Provider
+ * errors are thrown to the caller; nothing is stored.
+ */
+export async function researchAndStore(db: Db, wineId: number, options: ResearchOptions): Promise<Research | undefined> {
+  const wine = getWine(db, wineId);
+  if (!wine) return undefined;
+
+  const result = await options.provider.researchWine(wineDetails(wine));
+
+  // The answer can take a while; the wine may have been removed meanwhile.
+  if (!getWine(db, wineId)) return undefined;
+  return addResearch(
+    db,
+    {
+      wineId,
+      readyFrom: result.readyFrom,
+      peak: result.peak,
+      drinkBy: result.drinkBy,
+      rung: result.rung,
+      confidence: result.confidence,
+      reason: result.reason,
+      sources: result.sources,
+      createdBy: options.createdBy ?? null,
+    },
+    options.clock ?? systemClock,
+  );
+}
+
+export type CurrentResearch = {
+  /** The newest research for the wine, or null when it has none yet. */
+  research: Research | null;
+  /** Hold, Ready, Peak, Drink up or Past today; null without research or without dates. */
+  status: DrinkStatus | null;
+};
+
+/** The research in force for a wine (the latest wins) and its status today. */
+export function getCurrentResearch(db: Db, wineId: number, today: Date = new Date()): CurrentResearch {
+  const research = getLatestResearch(db, wineId) ?? null;
+  return { research, status: research ? drinkStatus(research, today) : null };
+}
