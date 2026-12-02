@@ -151,7 +151,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: test that recommendations never include consumed or non-existent bottles.
 
 ### CW-51 — Events
-- status: in-progress
+- status: in-review (PR #22)
 - depends_on: CW-50, CW-32
 - goal: save an event with its date and the bottles opened; events appear in the log and on each wine page.
 - acceptance: CRUD tests.
