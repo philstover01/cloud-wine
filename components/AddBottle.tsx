@@ -90,12 +90,20 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
           </svg>
           Add a bottle
         </label>
-        <Link
-          href="/add/several"
-          className="flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2"
-        >
-          Add several in a row
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-x-2">
+          <Link
+            href="/add/several"
+            className="flex min-h-11 items-center px-3 text-sm text-sky underline underline-offset-2"
+          >
+            Add several in a row
+          </Link>
+          <Link
+            href="/add/by-hand"
+            className="flex min-h-11 items-center px-3 text-sm text-sky underline underline-offset-2"
+          >
+            Type one in
+          </Link>
+        </div>
       </div>
     </>
   );
