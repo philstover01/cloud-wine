@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-import HomePage from "@/app/page";
 import { RapidAdd } from "@/components/RapidAdd";
 import { STUB_FIXTURES } from "@/lib/ai/stub/fixtures";
 import { MAX_RAPID_ADD } from "@/lib/cellar/limits";
+import { renderEmptyHome } from "./render-home";
 
 const label = (id: string) => STUB_FIXTURES.find((f) => f.id === id)!.label;
 const barolo = label("vennaro-barolo-2016");
@@ -76,8 +76,8 @@ beforeEach(() => window.sessionStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("rapid add", () => {
-  it("is one tap from home", () => {
-    render(<HomePage />);
+  it("is one tap from home", async () => {
+    await renderEmptyHome();
     const link = screen.getByRole("link", { name: "Add several in a row" });
     expect(link).toHaveAttribute("href", "/add/several");
     expect(link).toHaveClass("min-h-11");

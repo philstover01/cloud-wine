@@ -5,7 +5,7 @@ const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { AddBottle } from "@/components/AddBottle";
-import HomePage from "@/app/page";
+import { renderEmptyHome } from "./render-home";
 
 const photoFile = () => new File([new Uint8Array([0xff, 0xd8, 0xff])], "IMG_0001.jpg", { type: "image/jpeg" });
 const input = () => screen.getByLabelText("Add a bottle") as HTMLInputElement;
@@ -26,8 +26,8 @@ afterEach(() => {
 });
 
 describe("add a bottle", () => {
-  it("is on the home page and opens the rear camera in one tap", () => {
-    render(<HomePage />);
+  it("is on the home page and opens the rear camera in one tap", async () => {
+    await renderEmptyHome();
     expect(input()).toHaveAttribute("type", "file");
     expect(input()).toHaveAttribute("accept", "image/*");
     expect(input()).toHaveAttribute("capture", "environment");
