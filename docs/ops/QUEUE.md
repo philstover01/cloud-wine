@@ -145,7 +145,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 5 — Sommelier
 
 ### CW-50 — What should we open?
-- status: ready
+- status: in-progress
 - depends_on: CW-30, CW-03
 - goal: enter the occasion, number of guests and menu in free text; `recommend` returns picks from the cellar with a short reason each, preferring Peak and Drink up and avoiding Hold unless asked; only bottles actually in the cellar can be returned.
 - acceptance: test that recommendations never include consumed or non-existent bottles.
