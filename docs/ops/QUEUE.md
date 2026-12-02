@@ -97,7 +97,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for history, override precedence and clearing.
 
 ### CW-22 — Research queue
-- status: in-progress
+- status: in-review (PR #14)
 - depends_on: CW-20
 - goal: background queue persisted in SQLite; configurable pacing; pauses on auth expiry or rate limit and resumes; progress visible ("12 of 87 researched").
 - acceptance: tests for pause, resume and retry with a fake clock.
