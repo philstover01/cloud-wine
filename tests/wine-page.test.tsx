@@ -2,7 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 import WinePageRoute from "@/app/wines/[id]/page";
 import { RUNG_LINES, WinePage } from "@/components/WinePage";
 import { STUB_FIXTURES, type StubFixture } from "@/lib/ai/stub/fixtures";
@@ -47,6 +50,7 @@ const bottle = (changes: Partial<WinePageBottle> = {}): WinePageBottle => ({
   inCellar: true,
   addedAt: "2026-11-01T12:00:00.000Z",
   consumedAt: null,
+  drunkOn: null,
   rating: null,
   note: null,
   ...changes,
@@ -185,7 +189,7 @@ describe("wine page", () => {
           bottle({ id: 1 }),
           bottle({ id: 2 }),
           bottle({ id: 3, addedAt: "2026-11-15T12:00:00.000Z" }),
-          bottle({ id: 4, inCellar: false, consumedAt: "2026-11-20T12:00:00.000Z", rating: 4, note: "Lovely with the stew." }),
+          bottle({ id: 4, inCellar: false, consumedAt: "2026-11-20T12:00:00.000Z", drunkOn: "2026-11-20", rating: 4, note: "Lovely with the stew." }),
         ],
       }),
     );
@@ -254,6 +258,7 @@ describe("/wines/:id", () => {
       expect(screen.getByRole("heading", { level: 1, name: label.producer })).toBeInTheDocument();
       expect(screen.getByText(research.reason)).toBeInTheDocument();
       expect(screen.getByRole("region", { name: "Bottles" })).toHaveTextContent("1 bottle in the cellar.");
+      expect(screen.getByRole("button", { name: "Drank a bottle" })).toBeEnabled();
     }));
 
   it("shows a stored wine that has not been researched", () =>
