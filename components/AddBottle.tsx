@@ -52,7 +52,8 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-6 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      {/* Canvas behind the button, so a list scrolling underneath stays readable. */}
+      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 border-t border-mist bg-canvas px-6 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <p role="status" className="min-h-5 text-sm text-ink/80">
           {status === "saving" ? "Saving the photo…" : status === "opening" ? "Reading the label…" : error}
         </p>

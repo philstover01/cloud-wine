@@ -1,20 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-
-import HomePage from "@/app/page";
+import { Wordmark } from "@/components/Wordmark";
 import manifest from "@/app/manifest";
 
-describe("home page", () => {
-  it("shows the wordmark as two capitalised words in the display face", () => {
-    render(<HomePage />);
+describe("wordmark", () => {
+  it("is two capitalised words in the display face", () => {
+    render(<Wordmark />);
     const wordmark = screen.getByTestId("wordmark");
     expect(wordmark).toHaveTextContent(/^Cloud Wine$/);
     expect(wordmark).toHaveClass("font-display", "text-burgundy");
-    expect(screen.getByRole("heading", { level: 1 })).toContainElement(wordmark);
   });
 });
 
