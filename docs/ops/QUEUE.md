@@ -216,7 +216,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ### CW-69 — American English throughout
 - status: ready
 - depends_on: —
-- goal: the app's audience is in the US. Use American spelling in every user-facing string, document and export header ("Color", not "Colour"; "gray"; "favorite"), and add a test that fails on the common British spellings in `app/`, `components/` and `docs/`. Internal identifiers and database columns may stay as they are.
+- goal: the app's audience is in the US. Use American spelling in every user-facing string, document and export header ("Color", not "Colour"; "gray"; "favorite") and American date order ("December 3, 2026", not "3 December 2026"), and add a test that fails on the common British spellings in `app/`, `components/` and `docs/`. Internal identifiers and database columns may stay as they are.
 - acceptance: spelling test passes; no user-facing British spellings remain.
 
 ### CW-70 — Clearer errors and member housekeeping
@@ -224,3 +224,9 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - depends_on: —
 - goal: from the first real use. (1) When label reading or research fails because the member has not signed in with ChatGPT, say so on the phone ("Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine"), not "We could not read this label". (2) Show the read-failure message at the top of the confirm screen, above the empty fields, not only above the button. (3) `npm run member -- remove <name>` and a Remove control on the host page, refused while the member has paired devices unless confirmed. (4) When a person signs in with ChatGPT and a hand-added member has the same name or was just used on this host, offer to move that member's devices to the signed-in member.
 - acceptance: tests for each message and for remove and move.
+
+### CW-71 — One-command update for a self-hosted install
+- status: ready
+- depends_on: —
+- goal: the first real install has no way to pick up merged fixes. Add `npm run update` (a script under `scripts/`): refuse if the working tree has local changes, take a backup first, `git pull --ff-only`, `npm ci`, `npm run build`, then restart the launchd service if it is installed (otherwise print how to restart); print the old and new commit and whether the app answered on 127.0.0.1 afterwards; leave the running app untouched if the build fails. Document it in docs/SELF_HOST.md section 9, including an optional nightly launchd agent that runs it.
+- acceptance: script logic unit-tested with the shell-outs mocked (clean tree, dirty tree, build failure, no service installed).
