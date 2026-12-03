@@ -11,7 +11,7 @@ import {
   AiUnsupportedError,
   AiUsageLimitError,
   availableAiProviders,
-  getAiProvider,
+  getHostAiProvider,
   type CellarBottle,
   type WineDetails,
 } from "@/lib/ai";
@@ -220,7 +220,8 @@ describe("operations on plan usage", () => {
   it("is the provider behind AI_PROVIDER=chatgpt", async () => {
     expect(availableAiProviders()).toContain("chatgpt");
     const dataDir = tempDataDir();
-    const ai = getAiProvider({ AI_PROVIDER: "chatgpt", DATA_DIR: dataDir });
+    // On the host, by hand: no paired device says who is asking. (Requests from the app name a member: tests/auth/whose-plan.test.ts.)
+    const ai = getHostAiProvider({ AI_PROVIDER: "chatgpt", DATA_DIR: dataDir });
     expect(ai.name).toBe("chatgpt");
     // Nobody has signed in: a clear message, not a crash, and no request.
     const error = await ai.readLabel(jpeg).catch((e: unknown) => e);

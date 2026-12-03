@@ -12,6 +12,8 @@
  */
 import { spawn } from "node:child_process";
 import { loadEnvConfig } from "@next/env";
+import { syncMembersFromSignIns } from "@/lib/auth/members";
+import { getDb } from "@/lib/db";
 import { SignInError, listAccounts, signOut, startLoopbackSignIn, successMessage } from "@/lib/ai/chatgpt";
 
 function openBrowser(url: string): void {
@@ -87,6 +89,10 @@ async function main(argv: string[]): Promise<number> {
   process.once("SIGINT", () => started.cancel());
   try {
     console.log(successMessage(await started.result));
+    // A completed sign-in makes the person a household member.
+    for (const member of await syncMembersFromSignIns(getDb())) {
+      console.log(`${member.name} is now in the household. To pair their phone: npm run member -- pair "${member.name}"`);
+    }
     return 0;
   } catch (error) {
     console.error(error instanceof SignInError ? error.message : "The sign-in did not complete. Start it again.");

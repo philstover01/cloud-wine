@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listAccounts, type AccountSummary } from "@/lib/ai/chatgpt";
 import { isLoopbackRequest } from "@/lib/auth/host";
@@ -110,6 +111,13 @@ export default async function HostSignInPage({ searchParams }: Props) {
       <p className="text-sm text-ink/80">
         You will be sent to ChatGPT and brought back here. It does not give Cloud Wine access to your ChatGPT
         conversations.
+      </p>
+      <p className="text-sm text-ink/80">
+        Signing in adds the person to the{" "}
+        <Link href="/host/members" className="font-medium text-sky underline">
+          household
+        </Link>
+        , where you can pair their phone.
       </p>
       {provider !== "chatgpt" ? (
         <p className="text-sm text-ink/80">
