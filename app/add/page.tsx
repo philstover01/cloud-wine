@@ -14,7 +14,7 @@ export default async function AddPage({ searchParams }: AddPageProps) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-6 pt-8">
       {photoId ? (
-        <ConfirmBottle photoId={photoId} />
+        <ConfirmBottle key={photoId} photoId={photoId} />
       ) : (
         <>
           <h1 className="text-2xl font-semibold text-burgundy">No photo to check</h1>

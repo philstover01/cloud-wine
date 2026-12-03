@@ -86,3 +86,24 @@ export async function readPhoto(
     throw error;
   }
 }
+
+/**
+ * Removes a stored photo, for one that was taken and then not wanted. True when
+ * a file was removed; false if the id is not ours or the file is already gone.
+ */
+export async function deletePhoto(
+  id: string,
+  options: Pick<SavePhotoOptions, "dataDir"> = {},
+): Promise<boolean> {
+  const match = ID_PATTERN.exec(id);
+  if (!match) return false;
+  const [, year, name, extension] = match;
+  const file = path.join(options.dataDir ?? getDataDir(), "photos", year, `${name}.${extension}`);
+  try {
+    await fs.unlink(file);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
+}

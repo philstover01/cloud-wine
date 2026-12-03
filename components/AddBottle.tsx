@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { downscalePhoto } from "@/lib/photos/downscale";
+import { uploadPhoto } from "@/lib/photos/upload";
 
-/** What the upload route answers with. */
-type Captured = { id: string; url: string };
 type Status = "idle" | "saving" | "opening" | "error";
 
 type AddBottleProps = {
@@ -31,17 +30,9 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
     setStatus("saving");
     setError(null);
     try {
-      const body = new FormData();
-      body.append("photo", await prepare(file), "label.jpg");
-      const response = await fetch("/api/photos", { method: "POST", body });
-      const result = (await response.json().catch(() => null)) as
-        | (Captured & { error?: string })
-        | null;
-      if (!response.ok || !result?.id) {
-        throw new Error(result?.error ?? GENERIC_ERROR);
-      }
+      const id = await uploadPhoto(file, prepare);
       setStatus("opening");
-      router.push(`/add?photo=${result.id}`);
+      router.push(`/add?photo=${id}`);
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : GENERIC_ERROR);
       setStatus("error");
