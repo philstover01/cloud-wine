@@ -137,3 +137,65 @@ export class AiRateLimitError extends AiError {
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
+
+/** Extra detail a provider can attach to an error: its own code and a request id for support. */
+export type AiErrorDetail = { code?: string | null; requestId?: string | null };
+
+class AiDetailedError extends AiError {
+  /** The provider's own error code, when it gave one. */
+  readonly code: string | null;
+  /** The provider's request id, when it gave one. Safe to log. */
+  readonly requestId: string | null;
+
+  constructor(message: string, detail: AiErrorDetail = {}) {
+    super(message);
+    this.code = detail.code ?? null;
+    this.requestId = detail.requestId ?? null;
+  }
+}
+
+/** Nobody is signed in for this request, or the sign-in has lapsed. Sign in again on the host. */
+export class AiSignInRequiredError extends AiDetailedError {
+  constructor(message: string, detail: AiErrorDetail = {}) {
+    super(message, detail);
+    this.name = "AiSignInRequiredError";
+  }
+}
+
+/**
+ * The plan's usage limit is spent. Pause and show why; this is not a retry.
+ * There is no reset time to show: the provider does not give one.
+ */
+export class AiUsageLimitError extends AiDetailedError {
+  constructor(message: string, detail: AiErrorDetail = {}) {
+    super(message, detail);
+    this.name = "AiUsageLimitError";
+  }
+}
+
+/** The provider is temporarily unavailable. Credentials are kept; try again later. */
+export class AiUnavailableError extends AiDetailedError {
+  constructor(message: string, detail: AiErrorDetail = {}) {
+    super(message, detail);
+    this.name = "AiUnavailableError";
+  }
+}
+
+/** The account or the grant does not allow this. Retrying or signing in again will not help. */
+export class AiNotPermittedError extends AiDetailedError {
+  constructor(message: string, detail: AiErrorDetail = {}) {
+    super(message, detail);
+    this.name = "AiNotPermittedError";
+  }
+}
+
+/** The provider refused part of the request (an image, web search…). `param` names the part. */
+export class AiUnsupportedError extends AiDetailedError {
+  readonly param: string | null;
+
+  constructor(message: string, param: string | null = null, detail: AiErrorDetail = {}) {
+    super(message, detail);
+    this.name = "AiUnsupportedError";
+    this.param = param;
+  }
+}
