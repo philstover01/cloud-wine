@@ -27,7 +27,7 @@ npm run build
 2. **Repair**: if you have an open PR that conflicts with `main`, merge `main` into its branch, re-verify, push. That is the whole run.
 3. **Pick** the first `ready` ticket in QUEUE.md whose `depends_on` are all `done`, or `in-review` with green CI. Never pick `needs-human` or `needs-keys`.
 4. **Claim**: set it to `in-progress` on `main`, commit, push.
-5. **Branch**: `cw-xx-short-name` from `main`, or from the in-review dependency's branch (stacking).
+5. **Branch**: `cw-xx-short-name`. If any worker PR is open, branch from the newest open worker PR's branch, whether or not your ticket depends on it, so open PRs always form one chain that merges in number order without conflicts. Only branch from `main` when no worker PR is open.
 6. **Build** to the acceptance criteria only. Honour DESIGN.md for anything visual.
 7. **Verify** with the commands above.
 8. **PR**: push the branch and open a PR with `gh api repos/philstover01/cloud-wine/pulls` (title `CW-xx: …`, body: what changed, how verified, decisions made).
