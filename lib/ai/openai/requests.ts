@@ -76,6 +76,12 @@ export const RESEARCH_SCHEMA = object({
       about: { type: "string", enum: [...SOURCE_SUBJECTS, LOCATION_ONLY] },
     }),
   },
+  details: object({
+    appellation: nullable("string"),
+    region: nullable("string"),
+    country: nullable("string"),
+    grapes: { type: "array", items: { type: "string" } },
+  }),
   origin: {
     anyOf: [
       object({
@@ -123,6 +129,7 @@ Rules:
 - reason: one plain sentence, under 140 characters, in your own words, saying what the window rests on. Do not quote or closely paraphrase a critic or any other source.
 - sources: the pages you relied on for the window, each with its title, its full URL and what it is about: "wine" (this wine), "producer", "vintage" (how the year went) or "region" (the appellation or wine region). Only pages you opened in this search; an empty list at rung 4.
 - A page you opened only to find where a place is (a map, a gazetteer, a page of coordinates) is not a source. Leave it out, or if you list it, mark it "${LOCATION_ONLY}".
+- details: the appellation, region, country and grape varieties of this exact wine, as your sources give them, for a label that left them out. Write each as it is usually written ("Barolo", "Piedmont", "Italy"). Use null, or an empty list for grapes, for anything your sources do not settle; never guess from the name alone. What the person already gave is kept as it is, so repeat it or leave it null.
 - origin: latitude and longitude of where the wine comes from, and its basis: "appellation" (the appellation named on the wine), "region" (the wine region it comes from, when there is no appellation) or "producer" (the producer's winery or vineyards). Null when unknown.
 - When the appellation or region is a whole state or a whole country (for example "California" or "France"), never give the middle of that area, and never use coordinates from a page that gives the geographic centre of a state or country. Give the producer's location, or the smaller wine region the wine actually comes from, or null. A point that is only the middle of a large area has the basis "${AREA_CENTRE}" and will be thrown away.`;
 }

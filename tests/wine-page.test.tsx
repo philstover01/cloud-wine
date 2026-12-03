@@ -40,6 +40,7 @@ function fromFixture(fixture: StubFixture, changes: Partial<WinePageData> = {}):
     id: 12,
     ...fixture.label,
     grapes: [...fixture.label.grapes],
+    fromResearch: [],
     photo: null,
     report: { ...NO_REPORT, status: drinkStatus(window, TODAY), window, research, history: [research] },
     bottles: [bottle({ id: 1 })],
@@ -316,5 +317,17 @@ describe("wine page: events", () => {
   it("leaves the card out for a wine never opened at an event", () => {
     show(fromFixture(firstOnRung(1)));
     expect(screen.queryByRole("region", { name: "Events" })).not.toBeInTheDocument();
+  });
+});
+
+describe("details that research filled in", () => {
+  it("says which details are from research, not the label", () => {
+    show(fromFixture(firstOnRung(1), { fromResearch: ["region", "country", "grapes"] }));
+    expect(screen.getByTestId("from-research")).toHaveTextContent("The region, country and grapes are from research, not the label.");
+  });
+
+  it("says nothing when every detail is the person's own", () => {
+    show(fromFixture(firstOnRung(1)));
+    expect(screen.queryByTestId("from-research")).toBeNull();
   });
 });

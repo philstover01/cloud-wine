@@ -195,7 +195,11 @@ export function createStubProvider(options: StubProviderOptions = {}): AiProvide
 
     async researchWine(wine: WineDetails): Promise<ResearchResult> {
       const known = byWine.get(wineKey(wine));
-      if (known) return copyResearch(known.research);
+      // A wine the stub knows comes back with its place and grapes, as research on a real wine would.
+      if (known) {
+        const { appellation, region, country, grapes } = known.label;
+        return { ...copyResearch(known.research), details: { appellation, region, country, grapes: [...grapes] } };
+      }
 
       const rule = styleRule(wine);
       const from = wine.vintage ?? referenceYear;

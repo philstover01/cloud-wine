@@ -18,6 +18,9 @@ export type ResearchJobStatus = (typeof RESEARCH_JOB_STATUSES)[number];
 export const RESEARCH_PAUSE_REASONS = ["rate_limit", "usage_limit", "sign_in", "setup"] as const;
 export type ResearchPauseReason = (typeof RESEARCH_PAUSE_REASONS)[number];
 
+/** A detail of a wine that research can fill in when the label did not say. */
+export type ResearchedField = "appellation" | "region" | "country" | "grapes";
+
 /** A link the research drew on. */
 export type ResearchSource = { title: string; url: string };
 
@@ -40,6 +43,8 @@ export const wines = sqliteTable(
     style: text("style"),
     lat: real("lat"),
     lng: real("lng"),
+    /** The details that research filled in, not a person. One leaves the list when a person changes it. */
+    fromResearch: text("from_research", { mode: "json" }).$type<ResearchedField[]>().notNull().default(sql`'[]'`),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },

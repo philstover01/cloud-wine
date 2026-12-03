@@ -9,6 +9,7 @@ import { WINDOW_DATES, type WindowDate } from "@/lib/research/own-dates";
 import type { ResearchEntry } from "@/lib/research/report";
 import { isUnderWay } from "@/lib/research/state";
 import { type WindowTimeline, windowTimeline } from "@/lib/research/timeline";
+import { fromResearchLine } from "@/lib/wines/from-research";
 import type { WinePageBottle, WinePageData } from "@/lib/wines/page";
 
 type WinePageProps = {
@@ -307,6 +308,7 @@ function NotesCard({ wine }: { wine: WinePageData }) {
 export function WinePage({ wine, today }: WinePageProps) {
   const place = placeOf(wine);
   const kind = kindOf(wine);
+  const fromResearch = fromResearchLine(wine.fromResearch);
   return (
     <div className="flex flex-col gap-4">
       <Link href="/" className={`${SMALL_LINK} self-start`}>
@@ -327,6 +329,11 @@ export function WinePage({ wine, today }: WinePageProps) {
         </p>
         {place && <p className="text-sm text-ink/70">{place}</p>}
         {kind && <p className="text-sm text-ink/70">{kind}</p>}
+        {fromResearch && (
+          <p data-testid="from-research" className="pt-1 text-xs text-ink/70">
+            {fromResearch}
+          </p>
+        )}
       </div>
 
       <WindowCard wine={wine} today={today} />

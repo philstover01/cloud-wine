@@ -256,7 +256,8 @@ describe("mapping researchWine", () => {
   it("returns the typed result", async () => {
     const { ai } = setup(() => json(reply(JSON.stringify(research()))));
     expect(await ai.researchWine(wine)).toEqual(
-      research({ sources: [{ title: "Sample vintage report", url: "https://example.com/vintages/2016" }] }),
+      // The sample answer says nothing about the wine's place or grapes.
+      { ...research({ sources: [{ title: "Sample vintage report", url: "https://example.com/vintages/2016" }] }), details: null },
     );
   });
 

@@ -19,6 +19,7 @@ export type {
   ResearchJobStatus,
   ResearchPauseReason,
   ResearchSource,
+  ResearchedField,
   Wine,
   WineColour,
 } from "./schema";
