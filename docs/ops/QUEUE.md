@@ -160,11 +160,11 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 
 ### CW-60 — README and screenshots
 - status: ready
-- depends_on: CW-30
+- depends_on: CW-30, CW-61 (added 2026-12-02 by a worker: the screenshots are "from demo data", which CW-61 makes)
 - goal: README with what it is, screenshots from demo data, quick start, and how Sign in with ChatGPT is used; CONTRIBUTING.md.
 
 ### CW-61 — Demo mode
-- status: ready
+- status: in-progress
 - depends_on: CW-30
 - goal: `npm run demo` starts the app on the stub provider with an original sample cellar of about 30 bottles.
 - acceptance: demo seed is deterministic and tested.
