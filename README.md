@@ -8,6 +8,13 @@ AI features run on **your own ChatGPT subscription** through Sign in with ChatGP
 
 > Status: early build. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Try it
+```
+npm ci
+npm run demo
+```
+Then open http://localhost:3000. The demo is a sample cellar of 30 invented bottles answered by a built-in stub: no sign-in, no key, nothing sent anywhere. It keeps its own database in the system's temporary folder, never your real one, and starts from the same sample every time, so anything you add is gone at the next start.
+
 ## How it runs
 Cloud Wine is designed to run on a computer you own (for example an always-on Mac mini) and be used from your phones as a home-screen web app. Data stays on that machine: a single SQLite file and a folder of label photos.
 

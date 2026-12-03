@@ -9,7 +9,11 @@ export async function register() {
     const { getDb } = await import("@/lib/db");
     const { placeWinesFromTable } = await import("@/lib/origins/place");
     const { startResearchQueue } = await import("@/lib/research/queue");
-    placeWinesFromTable(getDb());
-    startResearchQueue(getDb());
+    const db = getDb();
+    // `npm run demo`: an empty database gets the sample cellar. See lib/demo/.
+    const { isDemoMode, seedDemoCellar } = await import("@/lib/demo/seed");
+    if (isDemoMode()) seedDemoCellar(db);
+    placeWinesFromTable(db);
+    startResearchQueue(db);
   }
 }
