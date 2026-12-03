@@ -58,7 +58,7 @@ export default async function HostMembersPage({ searchParams }: Props) {
   const unpaired = one(params.unpaired) !== "";
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-6 pt-12 pb-16">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 pt-12 pb-16">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold text-burgundy">Household</h1>
         <p className="text-base text-ink/80">

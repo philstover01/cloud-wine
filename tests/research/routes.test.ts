@@ -181,7 +181,8 @@ describe("saving a new wine queues its research", () => {
     expect(listResearch(getDb(), wineId)).toHaveLength(0);
     expect(logged).toHaveBeenCalledWith(`Research failed for wine ${wineId}:`, "Research is not set up.");
     const body = await (await getResearch(wineId)).json();
-    expect(body).toEqual({ ...NOTHING_YET, researching: false });
+    // The provider is not set up: the queue pauses, and the wine waits on it.
+    expect(body).toEqual({ ...NOTHING_YET, researching: false, state: "paused", paused: "setup" });
   });
 
   it("nothing is researched when the save is refused", async () => {
@@ -224,7 +225,7 @@ describe("GET /api/wines/:id/research", () => {
 
     const early = await getResearch(wineId);
     expect(early.status).toBe(200);
-    expect(await early.json()).toEqual({ ...NOTHING_YET, researching: true });
+    expect(await early.json()).toEqual({ ...NOTHING_YET, researching: true, state: "running", paused: null });
 
     answer();
     await whenResearchIdle();
@@ -232,6 +233,8 @@ describe("GET /api/wines/:id/research", () => {
     expect(body).toMatchObject({
       status: drinkStatus(research, new Date()),
       researching: false,
+      state: "done",
+      paused: null,
       research: {
         readyFrom: research.readyFrom,
         peak: research.peak,

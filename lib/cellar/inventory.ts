@@ -1,5 +1,6 @@
-import { type Db, listCellar } from "@/lib/db";
+import { type Db, type ResearchJobStatus, getResearchPause, listCellar, listResearchJobs } from "@/lib/db";
 import { windowInForce } from "@/lib/research/own-dates";
+import { researchStateOf } from "@/lib/research/state";
 import { drinkStatus } from "@/lib/research/status";
 import { type CellarWine, sortByUrgency } from "./list";
 
@@ -13,6 +14,11 @@ const photoAddress = (path: string | null): string | null =>
  * ones in force (a person's own over the researched ones), as everywhere else.
  */
 export function cellarInventory(db: Db, today: Date = new Date()): CellarWine[] {
+  // Each wine's newest job in the queue's current round (later rows are newer).
+  const jobs = new Map<number, ResearchJobStatus>();
+  for (const job of listResearchJobs(db)) jobs.set(job.wineId, job.status);
+  const paused = Boolean(getResearchPause(db));
+
   return sortByUrgency(
     listCellar(db).map(({ wine, bottles, research, own, photoPath }) => {
       const inForce = windowInForce(research, own);
@@ -32,6 +38,7 @@ export function cellarInventory(db: Db, today: Date = new Date()): CellarWine[] 
         own: inForce.own,
         confidence: research?.confidence ?? null,
         photo: photoAddress(photoPath),
+        research: researchStateOf(jobs.get(wine.id), research !== null, paused),
       };
     }),
   );

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lte, min, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lte, min, or, sql } from "drizzle-orm";
 import type { Db } from "../client";
 import { type Clock, systemClock, timestamp } from "../clock";
 import { type ResearchJob, type ResearchPauseReason, researchJobs, researchQueueState, wines } from "../schema";
@@ -187,6 +187,11 @@ export function isResearchJobOutstanding(db: Db, wineId: number): boolean {
       .limit(1)
       .get(),
   );
+}
+
+/** The wine's newest job in the current round, or undefined when it has none. */
+export function getLatestResearchJob(db: Db, wineId: number): ResearchJob | undefined {
+  return db.select().from(researchJobs).where(eq(researchJobs.wineId, wineId)).orderBy(desc(researchJobs.id)).limit(1).get();
 }
 
 export type ResearchJobCounts = {

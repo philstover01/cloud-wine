@@ -19,6 +19,8 @@ const looked: ResearchEntry = {
 const report = (changes: Partial<ResearchReport> = {}): ResearchReport => ({
   status: "hold",
   researching: false,
+  state: "done",
+  paused: null,
   window: { readyFrom: 2027, peak: 2030, drinkBy: 2034 },
   own: { readyFrom: false, peak: false, drinkBy: false },
   research: looked,

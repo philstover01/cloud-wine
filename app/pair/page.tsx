@@ -27,7 +27,7 @@ export default async function PairPage({ searchParams }: Props) {
   const account = getAccountFromHeaders(await headers());
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 pt-16 pb-16">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 pt-16 pb-16">
       <h1 className="text-center">
         <Wordmark className="text-5xl" />
       </h1>

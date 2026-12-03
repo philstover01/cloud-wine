@@ -11,7 +11,7 @@ type ResearchProgressProps = {
 type Reason = NonNullable<Progress["paused"]>["reason"];
 
 // Why research has stopped for now, in plain words.
-const PAUSED: Record<Reason, string> = {
+export const PAUSED_WORDS: Record<Reason, string> = {
   rate_limit: "Research is taking a short break and will carry on by itself.",
   usage_limit: "The AI plan has reached its limit for now. Research will carry on when there is room again.",
   sign_in: "Research is waiting for someone to sign in again on the computer that runs Cloud Wine.",
@@ -89,7 +89,7 @@ export function ResearchProgress({ pollMs = 4000 }: ResearchProgressProps) {
       </div>
       {progress.paused ? (
         <>
-          <p className="mt-2 text-sm text-ink/80">{PAUSED[progress.paused.reason]}</p>
+          <p className="mt-2 text-sm text-ink/80">{PAUSED_WORDS[progress.paused.reason]}</p>
           <button
             type="button"
             onClick={carryOn}

@@ -1,5 +1,6 @@
 import { type Confidence, DRINK_STATUSES, type DrinkStatus, WINE_COLOURS, type WineColour } from "@/lib/ai/types";
 import type { WindowDate } from "@/lib/research/own-dates";
+import type { ResearchState } from "@/lib/research/state";
 import type { DrinkingWindow } from "@/lib/research/status";
 import { normaliseForMatch } from "@/lib/wines/identity";
 
@@ -33,6 +34,8 @@ export type CellarWine = {
   confidence: Confidence | null;
   /** Address of the newest label photo, if the wine has one. */
   photo: string | null;
+  /** Where the wine's research stands: waiting, running, paused, done, failed, or never asked for. */
+  research: ResearchState;
 };
 
 /**

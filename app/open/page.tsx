@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default function WhatToOpenPage() {
   const empty = listBottles(getDb(), { status: "in_cellar" }).length === 0;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-6 pt-8 pb-10">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 pt-8 pb-10">
       <h1 className="text-center text-2xl font-semibold text-burgundy">What should we open?</h1>
       {empty ? (
         <>

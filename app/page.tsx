@@ -20,7 +20,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   if (wines.length === 0) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-4 px-6 pt-16 pb-44 text-center">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-4 px-6 pt-16 pb-44 text-center">
         <h1>
           <Wordmark className="text-6xl" />
         </h1>
@@ -45,7 +45,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-5 px-4 pt-8 pb-48">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-5 px-4 pt-8 pb-48">
       <h1>
         <Wordmark className="text-5xl" />
       </h1>

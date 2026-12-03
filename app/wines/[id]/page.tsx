@@ -16,7 +16,7 @@ export default async function WinePageRoute({ params }: WinePageRouteProps) {
   const wine = /^[1-9]\d{0,14}$/.test(id) ? winePage(getDb(), Number(id), today) : undefined;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-10">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pt-4 pb-10">
       {wine ? (
         <WinePage wine={wine} today={today} />
       ) : (
