@@ -66,6 +66,16 @@ function providerName(env: Env): string {
 }
 
 /**
+ * True when AI is off for this member until they sign in with ChatGPT on the
+ * host: the provider is Sign in with ChatGPT and they have no account on this
+ * install. False with the stub or an API key, which need no sign-in.
+ */
+export function needsChatGptSignIn(env: Env, member: AiMember): boolean {
+  const name = (env.AI_PROVIDER ?? "").trim().toLowerCase() || DEFAULT_AI_PROVIDER;
+  return name === "chatgpt" && !member.accountId;
+}
+
+/**
  * The provider chosen by the `AI_PROVIDER` environment variable, for one
  * household member's request. Defaults to the stub, so the app runs without
  * signing in to anything.

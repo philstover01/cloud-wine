@@ -1,3 +1,4 @@
+import type { AiMember } from "@/lib/ai";
 import type { WineColour } from "@/lib/ai/types";
 import { dayKey } from "@/lib/cellar/consumed-details";
 import { type Db, type ResearchedField, getWine, listBottles, listEventLinks, listPhotos } from "@/lib/db";
@@ -59,7 +60,7 @@ export type WinePageData = {
 const photoAddress = (path: string): string | null => (path.startsWith("photos/") ? `/api/${path}` : null);
 
 /** Undefined when the wine is not on the list. */
-export function winePage(db: Db, wineId: number, today: Date = new Date()): WinePageData | undefined {
+export function winePage(db: Db, wineId: number, today: Date = new Date(), asker?: AiMember): WinePageData | undefined {
   const wine = getWine(db, wineId);
   if (!wine) return undefined;
 
@@ -112,7 +113,7 @@ export function winePage(db: Db, wineId: number, today: Date = new Date()): Wine
     style: wine.style,
     fromResearch: [...wine.fromResearch],
     photo: newest && photoAddress(newest.path),
-    report: researchReport(db, wine.id, today),
+    report: researchReport(db, wine.id, today, asker),
     bottles: [...inCellar, ...drunk],
     events: [...events.values()],
   };

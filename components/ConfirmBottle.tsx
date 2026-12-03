@@ -54,6 +54,8 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
   const [phase, setPhase] = useState<Phase>("reading");
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [notice, setNotice] = useState<string | null>(null);
+  // Why the label could not be read. Stays at the top of the form while the details are typed in.
+  const [readProblem, setReadProblem] = useState<string | null>(null);
   const [errors, setErrors] = useState<WineFieldErrors>({});
   const [saved, setSaved] = useState<Saved | null>(null);
 
@@ -73,10 +75,10 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
         } | null;
         if (controller.signal.aborted) return;
         if (response.ok && result?.details) setValues(toForm(result.details));
-        else setNotice(result?.error ?? READ_FAILED);
+        else setReadProblem(result?.error ?? READ_FAILED);
       } catch {
         if (controller.signal.aborted) return;
-        setNotice(READ_FAILED);
+        setReadProblem(READ_FAILED);
       }
       setPhase("editing");
     })();
@@ -267,10 +269,18 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
       <h1 className="text-center text-2xl font-semibold text-burgundy">Check the label</h1>
+      {readProblem ? (
+        // First thing on the screen, above the empty fields: why they are empty.
+        <p role="alert" className="rounded-card border border-mist bg-white p-4 text-base text-ink">
+          {readProblem}
+        </p>
+      ) : null}
       {photo}
-      <p className="text-center text-sm text-ink/80">
-        Change anything that does not match the bottle, then add it.
-      </p>
+      {readProblem ? null : (
+        <p className="text-center text-sm text-ink/80">
+          Change anything that does not match the bottle, then add it.
+        </p>
+      )}
 
       <WineMainFields values={values} errors={errors} set={set} />
       <WineMoreFields values={values} errors={errors} set={set} />

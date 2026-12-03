@@ -1,4 +1,4 @@
-import { getSignedInAccount, notSignedInResponse } from "@/lib/auth";
+import { aiMemberOf, getSignedInAccount, notSignedInResponse } from "@/lib/auth";
 import { queueResearch } from "@/lib/research/queue";
 import { researchReport } from "@/lib/research/report";
 import { wineFromRoute } from "@/lib/research/request";
@@ -12,10 +12,11 @@ type Context = { params: Promise<{ id: string }> };
  * the wine has been researched; `researching` says whether that is under way.
  */
 export async function GET(request: Request, context: Context): Promise<Response> {
-  if (!(await getSignedInAccount(request))) return notSignedInResponse();
+  const account = await getSignedInAccount(request);
+  if (!account) return notSignedInResponse();
   const found = await wineFromRoute(context);
   if ("response" in found) return found.response;
-  return Response.json(researchReport(found.db, found.wineId));
+  return Response.json(researchReport(found.db, found.wineId, new Date(), aiMemberOf(account)));
 }
 
 /**
@@ -30,5 +31,5 @@ export async function POST(request: Request, context: Context): Promise<Response
   if ("response" in found) return found.response;
 
   queueResearch(found.db, [found.wineId], { createdBy: account.id, again: true });
-  return Response.json(researchReport(found.db, found.wineId), { status: 202 });
+  return Response.json(researchReport(found.db, found.wineId, new Date(), aiMemberOf(account)), { status: 202 });
 }

@@ -122,6 +122,23 @@ describe("research on the after-add screen", () => {
     expect(screen.getByRole("button", { name: "Try again now" })).toBeInTheDocument();
   });
 
+  it("tells a person who has not signed in with ChatGPT that research is off for them", async () => {
+    stubApi(report({ state: "paused", paused: "sign_in", signIn: true }));
+    render(<AddedResearch wineId={12} pollMs={1000} />);
+    await waitFor(() => expect(status()).toHaveAttribute("data-research", "paused"));
+    expect(status()).toHaveTextContent(
+      "Research is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine.",
+    );
+    expect(status()).not.toHaveTextContent("waiting for someone");
+  });
+
+  it("keeps the general words when research has stopped for another reason", async () => {
+    stubApi(report({ state: "paused", paused: "usage_limit", signIn: true }));
+    render(<AddedResearch wineId={12} pollMs={1000} />);
+    await waitFor(() => expect(status()).toHaveAttribute("data-research", "paused"));
+    expect(status()).toHaveTextContent("The AI plan has reached its limit for now.");
+  });
+
   it("keeps asking through a dropped connection", async () => {
     stubApi("fails", "fails", done);
     const { container } = render(<AddedResearch wineId={12} pollMs={5} />);

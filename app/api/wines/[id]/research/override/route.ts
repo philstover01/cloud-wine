@@ -1,4 +1,4 @@
-import { getSignedInAccount, notSignedInResponse } from "@/lib/auth";
+import { aiMemberOf, getSignedInAccount, notSignedInResponse } from "@/lib/auth";
 import { clearOwnDates, parseOwnDateChanges, setOwnDates } from "@/lib/research/override";
 import { researchReport } from "@/lib/research/report";
 import { wineFromRoute } from "@/lib/research/request";
@@ -31,7 +31,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
 
   const saved = setOwnDates(found.db, found.wineId, parsed.changes, { createdBy: account.id });
   if (!saved.ok) return Response.json({ error: LOOK_AGAIN, fields: saved.errors }, { status: 422 });
-  return Response.json(researchReport(found.db, found.wineId));
+  return Response.json(researchReport(found.db, found.wineId, new Date(), aiMemberOf(account)));
 }
 
 /** Clears every date set by hand: the wine goes back to its researched window. */
@@ -42,5 +42,5 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   if ("response" in found) return found.response;
 
   clearOwnDates(found.db, found.wineId, { createdBy: account.id });
-  return Response.json(researchReport(found.db, found.wineId));
+  return Response.json(researchReport(found.db, found.wineId, new Date(), aiMemberOf(account)));
 }

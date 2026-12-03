@@ -1,4 +1,4 @@
-import { AiConfigurationError, AiRateLimitError, getAiProvider } from "@/lib/ai";
+import { AiConfigurationError, AiRateLimitError, AiSignInRequiredError, getAiProvider } from "@/lib/ai";
 import { getSignedInAccount, notSignedInResponse } from "@/lib/auth";
 import { isPhotoId, readPhoto } from "@/lib/photos/storage";
 
@@ -30,6 +30,17 @@ export async function POST(request: Request): Promise<Response> {
   } catch (error) {
     // The detail is for whoever runs the server; the person at the cabinet gets a plain line.
     console.error("Label read failed:", error instanceof Error ? error.message : error);
+    if (error instanceof AiSignInRequiredError) {
+      // Not a fault with the photo: this member has no ChatGPT sign-in to read it with.
+      const until = account.aiAccountId ? "sign in with ChatGPT again" : "sign in with ChatGPT";
+      return Response.json(
+        {
+          error: `Label reading is off for you until you ${until} on the computer that runs Cloud Wine. ${TYPE_IT_IN}`,
+          reason: "sign_in",
+        },
+        { status: 403 },
+      );
+    }
     if (error instanceof AiConfigurationError) {
       return Response.json(
         { error: `Label reading is not set up on this server. ${TYPE_IT_IN}` },

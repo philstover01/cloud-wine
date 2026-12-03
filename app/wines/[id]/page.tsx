@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { WinePage } from "@/components/WinePage";
+import { aiMemberOf, getAccountFromHeaders } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { winePage } from "@/lib/wines/page";
 
@@ -13,7 +15,10 @@ type WinePageRouteProps = { params: Promise<{ id: string }> };
 export default async function WinePageRoute({ params }: WinePageRouteProps) {
   const { id } = await params;
   const today = new Date();
-  const wine = /^[1-9]\d{0,14}$/.test(id) ? winePage(getDb(), Number(id), today) : undefined;
+  // Whose phone this is, so the page can say when research is off for them until they sign in with ChatGPT.
+  const account = getAccountFromHeaders(await headers());
+  const asker = account ? aiMemberOf(account) : undefined;
+  const wine = /^[1-9]\d{0,14}$/.test(id) ? winePage(getDb(), Number(id), today, asker) : undefined;
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pt-4 pb-10">

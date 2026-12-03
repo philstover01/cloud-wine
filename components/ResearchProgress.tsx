@@ -18,18 +18,28 @@ export const PAUSED_WORDS: Record<Reason, string> = {
   setup: "Research is waiting for the AI provider to be set up.",
 };
 
-const isProgress = (reply: unknown): reply is Progress =>
-  typeof reply === "object" && reply !== null && typeof (reply as Progress).total === "number" && typeof (reply as Progress).waiting === "number";
+/** For a member with no ChatGPT sign-in, when that is what research is waiting for. */
+export const SIGN_IN_FIRST = "Research is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine.";
+
+/** Why research has stopped, for the person looking: `signIn` is true when it is their own sign-in that is missing. */
+export const pausedWords = (reason: Reason, signIn?: boolean): string =>
+  reason === "sign_in" && signIn ? SIGN_IN_FIRST : PAUSED_WORDS[reason];
+
+/** The reply of `GET /api/research`: the progress, and whether research is off for the person asking. */
+type Shown = Progress & { signIn?: boolean };
+
+const isProgress = (reply: unknown): reply is Shown =>
+  typeof reply === "object" && reply !== null && typeof (reply as Shown).total === "number" && typeof (reply as Shown).waiting === "number";
 
 /**
  * How far background research has got: "12 of 87 researched", and why it has
  * stopped when it is paused. Shows nothing when no research is waiting.
  */
 export function ResearchProgress({ pollMs = 4000 }: ResearchProgressProps) {
-  const [progress, setProgress] = useState<Progress | null>(null);
+  const [progress, setProgress] = useState<Shown | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const ask = useCallback(async (url: string, method: "GET" | "POST"): Promise<Progress | null> => {
+  const ask = useCallback(async (url: string, method: "GET" | "POST"): Promise<Shown | null> => {
     try {
       const response = await fetch(url, { method });
       const reply: unknown = await response.json().catch(() => null);
@@ -66,7 +76,8 @@ export function ResearchProgress({ pollMs = 4000 }: ResearchProgressProps) {
   async function carryOn() {
     setBusy(true);
     const next = await ask("/api/research/resume", "POST");
-    if (next) setProgress(next);
+    // The resume reply does not say who asked: keep what is already known about them.
+    if (next) setProgress((before) => ({ ...next, signIn: next.signIn ?? before?.signIn }));
     setBusy(false);
   }
 
@@ -89,7 +100,7 @@ export function ResearchProgress({ pollMs = 4000 }: ResearchProgressProps) {
       </div>
       {progress.paused ? (
         <>
-          <p className="mt-2 text-sm text-ink/80">{PAUSED_WORDS[progress.paused.reason]}</p>
+          <p className="mt-2 text-sm text-ink/80">{pausedWords(progress.paused.reason, progress.signIn)}</p>
           <button
             type="button"
             onClick={carryOn}

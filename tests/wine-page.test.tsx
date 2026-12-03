@@ -5,6 +5,8 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+// The page asks whose device is looking; in these tests nobody's cookie is sent.
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 import WinePageRoute from "@/app/wines/[id]/page";
 import { RUNG_LINES, WinePage } from "@/components/WinePage";
