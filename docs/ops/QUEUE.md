@@ -184,25 +184,25 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: route-audit test passes and would catch a new unprotected route; import of the sample files sets coordinates where the appellation is in the table.
 
 ### CW-64 — Self-host guide fixes from the first real install
-- status: in-review (PR #27)
+- status: done (PR #27)
 - depends_on: —
 - goal: update docs/SELF_HOST.md from the first end-to-end run on a real Mac (remove the "not yet run" note). (1) Section 4: an unpaired browser lands on "Pair this device", so say that, and move the household and pairing steps so they are followed before opening the app. (2) Section 5: the launchd agent starts at login, not at boot; say so plainly and make automatic login a numbered step. (3) Section 6: a second backup on the same day gets a time suffix; document it. (4) Data and backup folders and files must be owner-only: create `DATA_DIR`, its contents and the backup folder with 0700 / 0600 and add a test. (5) Section 2: explain or silence the npm `allowScripts` warning for the five packages with install scripts. (6) Section 7: if the Mac already has a `tailscale serve` or Funnel configuration, show how to check (`tailscale funnel status`) and clear it first, and state that the result must read "tailnet only". (7) Section 8: on iPhone with iCloud Private Relay, Safari shows a notice with "Show IP Address"; explain that it is expected for a private address and safe to accept. (8) Add `tailscale serve status` and a `curl -I` check for the certificate.
 - acceptance: guide reads correctly start to finish for a new Mac; permission test passes.
 
 ### CW-65 — Confirm screen: more than one way forward
-- status: in-review (PR #28)
+- status: done (PR #28)
 - depends_on: —
 - goal: first-use feedback from Phil: after photographing a label, the confirm screen offers only "Add to cellar". Add a clear "Retake photo" and a "Cancel" (discarding the uploaded photo), sized and placed per DESIGN.md for one-handed use, without weakening the primary action.
 - acceptance: tests for retake and cancel, including that a cancelled photo is removed from DATA_DIR/photos.
 
 ### CW-66 — Research: origin and sources tidy-up
-- status: in-review (PR #29)
+- status: done (PR #29)
 - depends_on: —
 - goal: from the live test. (1) `sources` must list only pages about the wine, producer, vintage or region; pages used only to find map coordinates are not sources. (2) When the appellation is a whole state or country (for example "California"), prefer the origins table entry for that area; if research supplies coordinates, they must come from the producer's or region's location, never a geographic centre found by search. (3) The prompt should say so, and the result mapping should drop an origin that came with no wine-related basis.
 - acceptance: unit tests on the stub and on mocked provider responses for both rules.
 
 ### CW-67 — Getting around: navigation and the after-add screen
-- status: in-review (PR #30)
+- status: done (PR #30)
 - depends_on: —
 - goal: first-use feedback from Phil's phone. (1) After "Added to the cellar" there is no way to reach the cellar or see the research: add "See it in the cellar" (to the wine page) beside "Add another bottle", and show research progress on that screen ("Researching… about a minute", then the window, confidence and reason when it lands, without a manual reload). (2) Every screen needs a way home: a small, consistent header or bottom bar per DESIGN.md with Cellar, Add, and More (map, log, events, what to open). (3) On the wine page and cellar row, show "Researching…" while a wine's research is queued or running, and a plain message if it failed, with "Try again".
 - acceptance: tests for the links, the progress states (queued, running, done, failed) and that the after-add screen updates when research completes.
