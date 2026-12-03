@@ -195,8 +195,11 @@ export function logToCsv(entries: readonly LogEntry[]): string {
   return `${lines.join("\r\n")}\r\n`;
 }
 
-/** Splits CSV text into rows of fields (RFC 4180). Null when a quote is never closed. */
-export function parseCsvRows(text: string): string[][] | null {
+/**
+ * Splits CSV text into rows of fields (RFC 4180). Null when a quote is never
+ * closed. Files from other apps may separate fields with a tab or a semicolon.
+ */
+export function parseCsvRows(text: string, separator: "," | ";" | "\t" = ","): string[][] | null {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -218,7 +221,7 @@ export function parseCsvRows(text: string): string[][] | null {
     if (char === '"' && field === "") {
       quoted = true;
       started = true;
-    } else if (char === ",") {
+    } else if (char === separator) {
       row.push(field);
       field = "";
       started = true;
