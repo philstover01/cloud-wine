@@ -122,10 +122,16 @@ Then sign in again (`npm run signin -- --again you@example.com`) so the app is r
 
 ## Outcome for CW-06
 
-- Image input on plan usage: **works / refused**
-- Web search on plan usage: **works / refused**
-- If either is refused, that operation needs the API-key provider (`AI_PROVIDER=openai` with `OPENAI_API_KEY`); record which, so the default provider split can be set.
-- Anything in `docs/reference/siwc/README.md` that turned out different:
+Live run 2026-12-03 (PT) on a Mac mini, ChatGPT Plus, Node 26.
+
+- Sign-in (section 1): **works**. Dynamic registration, code exchange and plan-usage scope all succeeded on the first attempt.
+- Text request (section 3): **works**, 3.3 seconds, first model in the account's list, strict JSON accepted.
+- Image input on plan usage (section 4): **works**, 9.0 seconds. A phone photo of a label was read correctly (producer, name, vintage, colour, style).
+- Web search on plan usage (section 5): **works**, 41.9 seconds. Returned a window, rung 2, medium confidence, a one-line reason and four source links.
+- No API-key fallback is needed for either operation.
+- Not yet run by hand: host page from a phone (section 2), forced refresh (section 6), sign-out and sign-in again (section 7). Refresh will be exercised by normal use after the first hour.
+- Seen in the research result, for follow-up (CW-66): for a wine whose appellation is just "California", `origin` was the geographic centre of the state, and the page used to find that point was listed in `sources` beside the wine sources.
+- Placeholder input ("Producer", "Wine name") was recognised as such and returned no window at rung 4, low confidence.
 
 ## What the unit tests already cover (no need to repeat by hand)
 
