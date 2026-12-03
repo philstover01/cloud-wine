@@ -235,7 +235,32 @@ function bottleViews(wine: WinePageData): BottleView[] {
     drunkOn: bottle.inCellar ? null : bottle.drunkOn,
     rating: rated(bottle),
     note: bottle.note,
+    event: bottle.event?.name ?? null,
   }));
+}
+
+/** The events the wine was opened at. Left out when there are none. */
+function EventsCard({ wine }: { wine: WinePageData }) {
+  if (wine.events.length === 0) return null;
+  return (
+    <section aria-labelledby="events-heading" className={CARD}>
+      <h2 id="events-heading" className="text-lg font-semibold text-burgundy">
+        Events
+      </h2>
+      <ul className="flex flex-col">
+        {wine.events.map((event) => (
+          <li key={event.id}>
+            <Link href={`/events/${event.id}`} className={`flex min-h-11 flex-col justify-center py-1 ${FOCUS}`}>
+              <span className="text-base break-words text-sky underline underline-offset-2">{event.name}</span>
+              <span className="text-sm text-ink/70 tabular-nums">
+                {[event.day, event.bottles > 1 ? `${event.bottles} bottles` : ""].filter(Boolean).join(" · ")}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 function NotesCard({ wine }: { wine: WinePageData }) {
@@ -272,7 +297,7 @@ function NotesCard({ wine }: { wine: WinePageData }) {
 
 /**
  * One wine: its label, where it stands in its drinking window and why, and
- * its bottles and notes. A bottle is marked as drunk here; the buttons lead
+ * its bottles, the events it was opened at and its notes. A bottle is marked as drunk here; the buttons lead
  * to the screens that change the wine and its dates.
  */
 export function WinePage({ wine, today }: WinePageProps) {
@@ -302,6 +327,7 @@ export function WinePage({ wine, today }: WinePageProps) {
 
       <WindowCard wine={wine} today={today} />
       <Bottles wineId={wine.id} bottles={bottleViews(wine)} today={dayKey(today)} />
+      <EventsCard wine={wine} />
       <NotesCard wine={wine} />
 
       <Link href={`/wines/${wine.id}/edit`} className={QUIET_BUTTON}>

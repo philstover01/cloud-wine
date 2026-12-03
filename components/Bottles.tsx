@@ -20,6 +20,8 @@ export type BottleView = {
   /** 1 to 5, when the bottle was rated. */
   rating: number | null;
   note: string | null;
+  /** The name of the event the bottle was opened at, if it belongs to one. */
+  event?: string | null;
 };
 
 type BottlesProps = {
@@ -53,7 +55,7 @@ const RATINGS = [1, 2, 3, 4, 5];
  * A wine's bottles: how many are in the cellar and which have been drunk.
  * One tap marks a bottle as drunk today; the day, a rating and a note can
  * follow or be left. Undo stays for ten seconds, and any drunk bottle can be
- * put back from the list.
+ * put back from the list (it then leaves the event it was opened at).
  */
 export function Bottles({ wineId, bottles, today, undoMs = 10_000 }: BottlesProps) {
   const router = useRouter();
@@ -263,6 +265,7 @@ export function Bottles({ wineId, bottles, today, undoMs = 10_000 }: BottlesProp
                     <span className="sr-only">{bottle.rating} out of 5</span>
                   </span>
                 )}
+                {bottle.event && <span className="break-words">at {bottle.event}</span>}
               </span>
               <button
                 type="button"
