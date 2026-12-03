@@ -200,3 +200,27 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - depends_on: —
 - goal: from the live test. (1) `sources` must list only pages about the wine, producer, vintage or region; pages used only to find map coordinates are not sources. (2) When the appellation is a whole state or country (for example "California"), prefer the origins table entry for that area; if research supplies coordinates, they must come from the producer's or region's location, never a geographic centre found by search. (3) The prompt should say so, and the result mapping should drop an origin that came with no wine-related basis.
 - acceptance: unit tests on the stub and on mocked provider responses for both rules.
+
+### CW-67 — Getting around: navigation and the after-add screen
+- status: ready
+- depends_on: —
+- goal: first-use feedback from Phil's phone. (1) After "Added to the cellar" there is no way to reach the cellar or see the research: add "See it in the cellar" (to the wine page) beside "Add another bottle", and show research progress on that screen ("Researching… about a minute", then the window, confidence and reason when it lands, without a manual reload). (2) Every screen needs a way home: a small, consistent header or bottom bar per DESIGN.md with Cellar, Add, and More (map, log, events, what to open). (3) On the wine page and cellar row, show "Researching…" while a wine's research is queued or running, and a plain message if it failed, with "Try again".
+- acceptance: tests for the links, the progress states (queued, running, done, failed) and that the after-add screen updates when research completes.
+
+### CW-68 — Research fills in what the label does not say
+- status: ready
+- depends_on: —
+- goal: a front label often omits appellation, region, country and grapes (Phil's first bottle came back with all four blank). When research runs, let it return these details; fill only fields that are empty, never overwrite what a person typed or confirmed, mark them as "from research" on the wine page, and re-run the origins lookup when a place is filled in.
+- acceptance: tests that empty fields are filled, typed fields are kept, and the map point updates.
+
+### CW-69 — American English throughout
+- status: ready
+- depends_on: —
+- goal: the app's audience is in the US. Use American spelling in every user-facing string, document and export header ("Color", not "Colour"; "gray"; "favorite"), and add a test that fails on the common British spellings in `app/`, `components/` and `docs/`. Internal identifiers and database columns may stay as they are.
+- acceptance: spelling test passes; no user-facing British spellings remain.
+
+### CW-70 — Clearer errors and member housekeeping
+- status: ready
+- depends_on: —
+- goal: from the first real use. (1) When label reading or research fails because the member has not signed in with ChatGPT, say so on the phone ("Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine"), not "We could not read this label". (2) Show the read-failure message at the top of the confirm screen, above the empty fields, not only above the button. (3) `npm run member -- remove <name>` and a Remove control on the host page, refused while the member has paired devices unless confirmed. (4) When a person signs in with ChatGPT and a hand-added member has the same name or was just used on this host, offer to move that member's devices to the signed-in member.
+- acceptance: tests for each message and for remove and move.
