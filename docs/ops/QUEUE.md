@@ -196,7 +196,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for retake and cancel, including that a cancelled photo is removed from DATA_DIR/photos.
 
 ### CW-66 — Research: origin and sources tidy-up
-- status: ready
+- status: in-progress
 - depends_on: —
 - goal: from the live test. (1) `sources` must list only pages about the wine, producer, vintage or region; pages used only to find map coordinates are not sources. (2) When the appellation is a whole state or country (for example "California"), prefer the origins table entry for that area; if research supplies coordinates, they must come from the producer's or region's location, never a geographic centre found by search. (3) The prompt should say so, and the result mapping should drop an origin that came with no wine-related basis.
 - acceptance: unit tests on the stub and on mocked provider responses for both rules.
