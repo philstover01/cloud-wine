@@ -132,6 +132,9 @@ export function ManualAdd() {
       />
       <WineMoreFields values={values} errors={errors} set={set} />
 
+      <Link href="/import" className={QUIET}>
+        Bring in a cellar from another app
+      </Link>
       <Link href="/" className={QUIET}>
         Not now
       </Link>

@@ -26,6 +26,12 @@ export default async function LogPage({ searchParams }: LogPageProps) {
         <p className="text-base text-ink/80">Every bottle you have logged, in the cellar and drunk.</p>
       </div>
       <Log bottles={bottles} initialView={parseLogView((await searchParams) ?? {})} />
+      <Link
+        href="/import"
+        className="flex min-h-11 items-center self-start text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+      >
+        Bring in a cellar from another app
+      </Link>
     </main>
   );
 }
