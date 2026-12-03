@@ -41,6 +41,7 @@ function fromFixture(fixture: StubFixture, changes: Partial<WinePageData> = {}):
     photo: null,
     report: { ...NO_REPORT, status: drinkStatus(window, TODAY), window, research, history: [research] },
     bottles: [bottle({ id: 1 })],
+    events: [],
     ...changes,
   };
 }
@@ -53,6 +54,7 @@ const bottle = (changes: Partial<WinePageBottle> = {}): WinePageBottle => ({
   drunkOn: null,
   rating: null,
   note: null,
+  event: null,
   ...changes,
 });
 
@@ -274,4 +276,31 @@ describe("/wines/:id", () => {
       await open(id);
       expect(screen.getByRole("heading", { name: "That wine is not on the list" })).toBeInTheDocument();
     }));
+});
+
+describe("wine page: events", () => {
+  it("lists the events the wine was opened at, each opening its own screen, and names the event on its bottle", () => {
+    show(
+      fromFixture(firstOnRung(1), {
+        bottles: [bottle({ id: 2, inCellar: false, consumedAt: "2026-11-29T12:00:00.000Z", drunkOn: "2026-11-29", event: { id: 3, name: "Sunday dinner" } })],
+        events: [
+          { id: 4, name: "Birthday", day: "1 December 2026", bottles: 2 },
+          { id: 3, name: "Sunday dinner", day: "29 November 2026", bottles: 1 },
+        ],
+      }),
+    );
+    const card = screen.getByRole("region", { name: "Events" });
+    const links = within(card).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/events/4", "/events/3"]);
+    expect(links[0]).toHaveTextContent("Birthday");
+    expect(links[0]).toHaveTextContent("1 December 2026 · 2 bottles");
+    expect(links[1]).toHaveTextContent("29 November 2026");
+    expect(links[1]).not.toHaveTextContent("bottles");
+    expect(within(screen.getByRole("list", { name: "Drunk" })).getByText("at Sunday dinner")).toBeInTheDocument();
+  });
+
+  it("leaves the card out for a wine never opened at an event", () => {
+    show(fromFixture(firstOnRung(1)));
+    expect(screen.queryByRole("region", { name: "Events" })).not.toBeInTheDocument();
+  });
 });

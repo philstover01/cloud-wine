@@ -15,6 +15,13 @@
       "when": 1796193215130,
       "tag": "0001_research_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796226810183,
+      "tag": "0002_members",
+      "breakpoints": true
     }
   ]
 }
