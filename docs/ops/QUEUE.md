@@ -214,7 +214,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests that empty fields are filled, typed fields are kept, and the map point updates.
 
 ### CW-69 — American English throughout
-- status: in-progress
+- status: in-review (PR #32)
 - depends_on: —
 - goal: the app's audience is in the US. Use American spelling in every user-facing string, document and export header ("Color", not "Colour"; "gray"; "favorite") and American date order ("December 3, 2026", not "3 December 2026"), and add a test that fails on the common British spellings in `app/`, `components/` and `docs/`. Internal identifiers and database columns may stay as they are.
 - acceptance: spelling test passes; no user-facing British spellings remain.
