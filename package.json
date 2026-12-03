@@ -10,12 +10,15 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "backup": "node scripts/backup-data.mjs",
+    "signin": "tsx scripts/signin.ts",
+    "member": "tsx scripts/member.ts",
+    "siwc:check": "tsx scripts/siwc-check.ts",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
@@ -23,6 +26,7 @@
     "@fontsource/parisienne": "^5.3.0",
     "better-sqlite3": "^12.11.1",
     "drizzle-orm": "^0.45.4",
+    "maplibre-gl": "^6.20.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -41,6 +45,7 @@
     "eslint-config-next": "^16.4.6",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

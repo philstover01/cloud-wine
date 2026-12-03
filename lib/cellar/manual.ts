@@ -13,6 +13,7 @@ import {
   transaction,
   updateWine,
 } from "@/lib/db";
+import { originColumnsAfterEdit } from "@/lib/origins/place";
 import { wineIdentityKey } from "@/lib/wines/identity";
 import { saveConfirmedBottles } from "./confirm";
 
@@ -82,7 +83,8 @@ export function editWine(db: Db, wineId: number, edit: WineEdit, clock: Clock = 
       const key = wineIdentityKey(edit.wine);
       const other = listWines(tx).find((w) => w.id !== wineId && wineIdentityKey(w) === key);
       if (other) return { ok: false, reason: "duplicate", other };
-      wine = updateWine(tx, wineId, edit.wine, clock) ?? wine;
+      // The point on the map follows the place.
+      wine = updateWine(tx, wineId, { ...edit.wine, ...originColumnsAfterEdit(wine, edit.wine) }, clock) ?? wine;
     }
 
     if (edit.bottlesInCellar !== undefined) {

@@ -15,6 +15,7 @@ import {
   systemClock,
   transaction,
 } from "@/lib/db";
+import { originColumns } from "@/lib/origins/place";
 import { wineIdentityKey } from "@/lib/wines/identity";
 
 /** The wine already on the list that these details describe, if there is one. */
@@ -91,7 +92,8 @@ function saveOne(tx: Db, input: ConfirmedBottleInput, clock: Clock): ConfirmedBo
   }
 
   const existing = findMatchingWine(tx, input.wine);
-  const wine = existing ?? createWine(tx, input.wine, clock);
+  // A new wine gets its point on the map from the bundled table, when the table has its place.
+  const wine = existing ?? createWine(tx, { ...input.wine, ...originColumns(input.wine) }, clock);
   const bottle = addBottle(tx, { wineId: wine.id }, clock);
   if (input.photoPath) addPhoto(tx, { bottleId: bottle.id, path: input.photoPath }, clock);
 

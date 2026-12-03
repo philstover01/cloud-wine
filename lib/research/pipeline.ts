@@ -9,6 +9,7 @@ import {
   getWine,
   systemClock,
 } from "@/lib/db";
+import { placeWine } from "@/lib/origins/place";
 import { type WindowInForce, getOwnDates, windowInForce } from "./override";
 import { drinkStatus } from "./status";
 
@@ -36,7 +37,9 @@ export type ResearchOptions = {
 
 /**
  * Researches one wine and stores the result as a new row, so earlier results
- * are kept and the newest is the one in force. Returns undefined when the wine
+ * are kept and the newest is the one in force. The research's coordinates are
+ * stored on the wine when it has none and the bundled table of places does not
+ * know where it is from (`lib/origins/`). Returns undefined when the wine
  * is no longer on the list (before or after the provider answered). Provider
  * errors are thrown to the caller; nothing is stored.
  */
@@ -48,6 +51,8 @@ export async function researchAndStore(db: Db, wineId: number, options: Research
 
   // The answer can take a while; the wine may have been removed meanwhile.
   if (!getWine(db, wineId)) return undefined;
+  // A wine with no point on the map yet gets one: the bundled table's, or failing that the research's.
+  placeWine(db, wineId, result.origin, options.clock ?? systemClock);
   return addResearch(
     db,
     {
