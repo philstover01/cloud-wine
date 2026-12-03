@@ -9,7 +9,8 @@ const TYPE_IT_IN = "Type the details in instead.";
  * JSON body: `{ "photoId": "2026/….jpg" }`. Nothing is saved here.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!(await getSignedInAccount(request))) return notSignedInResponse();
+  const account = await getSignedInAccount(request);
+  if (!account) return notSignedInResponse();
 
   const body = (await request.json().catch(() => null)) as { photoId?: unknown } | null;
   const photoId = body?.photoId;
@@ -22,7 +23,9 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const details = await getAiProvider().readLabel({ data: photo.bytes, mediaType: photo.contentType });
+    // The label is read on the plan of the member whose device asked, never anyone else's.
+    const ai = getAiProvider(process.env, { name: account.name, accountId: account.aiAccountId });
+    const details = await ai.readLabel({ data: photo.bytes, mediaType: photo.contentType });
     return Response.json({ details });
   } catch (error) {
     // The detail is for whoever runs the server; the person at the cabinet gets a plain line.

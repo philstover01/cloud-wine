@@ -1,25 +1,67 @@
 /**
- * Who is using the app. Every route that reads or writes household data asks
- * here first, so there is one place to enforce sign-in.
+ * Who is using the app. A device is let in only after it has been paired to
+ * a household member (see ./members.ts): pairing leaves a session cookie on
+ * the device, and every request is matched to its member here.
  *
- * PLACEHOLDER until CW-07 (household access): there is no sign-in yet, so every
- * request is treated as the local household. CW-07 replaces the body of
- * `getSignedInAccount` with the real session check and the ALLOWED_ACCOUNTS
- * allow-list; callers do not change.
+ * `proxy.ts` asks this for every page and route, so nothing is served to an
+ * unpaired device. Routes ask again to learn which member is calling.
  */
+import { type Clock, type Db, getDb, getDeviceByTokenHash, systemClock, touchDevice } from "@/lib/db";
+import { SESSION_COOKIE, readCookie } from "./session";
+import { hashSecret, isSessionToken } from "./tokens";
+
 export type Account = {
-  /** Stable account identifier. Recorded as `research.created_by` later. */
+  /** The household member's id, as text. This is what `research.created_by` records. */
   id: string;
+  memberId: number;
+  name: string;
+  /**
+   * The member's Sign in with ChatGPT account on this install, or null if
+   * they have none. AI requests from this member use this account's plan and
+   * no other.
+   */
+  aiAccountId: string | null;
+  /** The paired device the request came from. */
+  deviceId: number;
 };
 
-export const LOCAL_ACCOUNT: Account = { id: "local" };
+/** "Last used" is refreshed at most this often, so reading a page does not write to the database each time. */
+const LAST_SEEN_INTERVAL_MS = 60 * 60 * 1000;
 
-/** The signed-in account for this request, or null when nobody is signed in. */
-export async function getSignedInAccount(request: Request): Promise<Account | null> {
-  void request;
-  return LOCAL_ACCOUNT;
+export type SessionOptions = { db?: Db; clock?: Clock };
+
+/** The member whose paired device sent these headers, or null. */
+export function getAccountFromHeaders(headers: Headers, options: SessionOptions = {}): Account | null {
+  const token = readCookie(headers.get("cookie"), SESSION_COOKIE);
+  if (!isSessionToken(token)) return null;
+
+  const db = options.db ?? getDb();
+  const paired = getDeviceByTokenHash(db, hashSecret("session", token));
+  if (!paired) return null;
+
+  const clock = options.clock ?? systemClock;
+  const lastSeen = Date.parse(paired.device.lastSeenAt);
+  if (Number.isNaN(lastSeen) || clock().getTime() - lastSeen > LAST_SEEN_INTERVAL_MS) {
+    touchDevice(db, paired.device.id, clock);
+  }
+
+  return {
+    id: String(paired.member.id),
+    memberId: paired.member.id,
+    name: paired.member.name,
+    aiAccountId: paired.member.accountId,
+    deviceId: paired.device.id,
+  };
+}
+
+/** The signed-in account for this request, or null when the device is not paired. */
+export async function getSignedInAccount(request: Request, options: SessionOptions = {}): Promise<Account | null> {
+  return getAccountFromHeaders(request.headers, options);
 }
 
 export function notSignedInResponse(): Response {
-  return Response.json({ error: "Sign in to use Cloud Wine." }, { status: 401 });
+  return Response.json(
+    { error: "This device is not paired with Cloud Wine. Ask for a pairing code on the computer that runs it." },
+    { status: 401 },
+  );
 }
