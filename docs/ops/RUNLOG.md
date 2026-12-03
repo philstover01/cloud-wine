@@ -262,3 +262,8 @@
 - Verified locally: lint, typecheck, test (82 files, 1272 tests), build all pass. Not verified: against a real model (whether it fills in the details well needs a live research run); the new line on the wine page in a browser, on a phone or in dark mode.
 - Decisions (details in the PR): a detail keeps its "from research" mark until a person changes it, and saving the edit form untouched does not remove it; research never corrects a detail it filled earlier (empty the field and research again); a point already on the wine moves only when the table has the fuller place; one line for the wine on the wine page, not a tag per field; wines already researched are filled only when researched again.
 - Nothing added to INBOX. Next eligible: CW-69, stacked on `cw-68-research-fills-details` while PR #31 is open.
+
+## 2026-12-03 — daily check-in
+- Queue: nothing stuck, nothing bounced; INBOX has no open question. `main` CI green. PR #31 (CW-68) open since this morning, green and clean against `main`.
+- Added CW-72 (`ready`): the demo and the README quick start land on "Pair this device" although the README says no sign-in is needed (the CW-67 run's open point, confirmed in `lib/auth/access.ts`: demo mode is not looked at there). Inside roadmap phase 6; no new scope.
+- Eligible now: CW-69, CW-70, CW-71, CW-72.
