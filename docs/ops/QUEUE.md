@@ -170,7 +170,15 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: demo seed is deterministic and tested.
 
 ### CW-62 — Import from other apps
-- status: in-progress
+- status: in-review (PR #25)
 - depends_on: CW-33
 - goal: import CellarTracker and InVintory CSV exports; column mapping documented; duplicates detected.
 - acceptance: tests with small original sample files.
+
+## Follow-ups
+
+### CW-63 — Import: member check and origins
+- status: in-review (PR #26)
+- depends_on: CW-07, CW-40, CW-62
+- goal: two loose ends the CW-62 run reported. (1) The `/import` page and its routes require a paired member session like every other route added before CW-07 landed; audit all routes merged after PR #9 was opened and add a test that fails if any non-exempt route is reachable unpaired. (2) Imported wines get their place set from the origins table, the same way wines added by photo or by hand do.
+- acceptance: route-audit test passes and would catch a new unprotected route; import of the sample files sets coordinates where the appellation is in the table.
