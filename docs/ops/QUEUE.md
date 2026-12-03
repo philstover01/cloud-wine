@@ -164,7 +164,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - goal: README with what it is, screenshots from demo data, quick start, and how Sign in with ChatGPT is used; CONTRIBUTING.md.
 
 ### CW-61 — Demo mode
-- status: in-progress
+- status: in-review (PR #23)
 - depends_on: CW-30
 - goal: `npm run demo` starts the app on the stub provider with an original sample cellar of about 30 bottles.
 - acceptance: demo seed is deterministic and tested.
