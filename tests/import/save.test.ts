@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { addBottlesByHand } from "@/lib/cellar/manual";
-import { listBottles, listWines } from "@/lib/db";
+import { listBottles, listWines, updateWine } from "@/lib/db";
 import { readImport } from "@/lib/import/read";
 import { checkImport, saveImport } from "@/lib/import/save";
 import { type TempDatabase, openTempDatabase, tickingClock } from "../db/helpers";
@@ -90,5 +90,42 @@ describe("bringing a file in", () => {
     expect(() => saveImport(temp.db, broken)).toThrow();
     expect(listWines(temp.db)).toHaveLength(0);
     expect(inCellar()).toBe(0);
+  });
+
+  it("gives each new wine its place on the map from the table of places", () => {
+    for (const name of ["cellartracker.csv", "invintory.csv", "invintory-by-label.csv"]) {
+      saveImport(temp.db, winesIn(sample(name)), {}, tickingClock());
+    }
+    const point = (producer: string) => {
+      const wine = listWines(temp.db).find((one) => one.producer === producer);
+      return wine && { lat: wine.lat, lng: wine.lng };
+    };
+    // By appellation, by region when the file has no appellation, and from either app's file.
+    expect(point("Domaine Vauclair-Morin")).toEqual({ lat: 47.23, lng: 4.97 });
+    expect(point("Weingut Lindenhof")).toEqual({ lat: 50, lng: 8 });
+    expect(point("Bodega Cerro Blanco")).toEqual({ lat: -32.89, lng: -68.85 });
+    expect(point("Ktima Aspros Lofos")).toEqual({ lat: 36.4, lng: 25.45 });
+    // Every wine in the sample files comes from a place the table has.
+    expect(listWines(temp.db).filter((wine) => wine.lat === null || wine.lng === null)).toEqual([]);
+  });
+
+  it("leaves a wine from a place the table does not have without a point", () => {
+    const [known] = winesIn(sample("cellartracker.csv"));
+    const unknown = {
+      ...known,
+      wine: { ...known.wine, producer: "Vinarija Tiha Voda", appellation: "Nowhere-sur-Mer", region: null, country: null },
+    };
+    saveImport(temp.db, [known, unknown]);
+    const saved = listWines(temp.db).find((wine) => wine.producer === "Vinarija Tiha Voda");
+    expect(saved).toMatchObject({ lat: null, lng: null });
+  });
+
+  it("does not move a wine that was already on the list", () => {
+    const wines = winesIn(sample("cellartracker.csv"));
+    saveImport(temp.db, wines);
+    const listed = listWines(temp.db).find((wine) => wine.producer === "Domaine Vauclair-Morin")!;
+    updateWine(temp.db, listed.id, { lat: 1, lng: 2 });
+    saveImport(temp.db, wines, { addToListed: true });
+    expect(listWines(temp.db).find((wine) => wine.id === listed.id)).toMatchObject({ lat: 1, lng: 2 });
   });
 });
