@@ -75,5 +75,5 @@ On its way, each in a pull request under review: Sign in with ChatGPT (`AI_PROVI
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how to work on the code
 - [docs/ops/](docs/ops/) — how the unattended build workers operate
 
-## Licence
+## License
 [MIT](LICENSE)

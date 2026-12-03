@@ -286,13 +286,13 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000
           </label>
           <div className="grid grid-cols-3 gap-2">
             <label>
-              <span className="sr-only">Colour</span>
+              <span className="sr-only">Color</span>
               <select
                 value={filters.colour}
                 onChange={(event) => change({ colour: event.target.value as CellarFilters["colour"] })}
                 className={SELECT}
               >
-                <option value="">Any colour</option>
+                <option value="">Any color</option>
                 {colours.map((colour) => (
                   <option key={colour} value={colour}>
                     {COLOUR_NAMES[colour]}

@@ -42,8 +42,8 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 const QUIET_BUTTON = `flex min-h-12 items-center justify-center rounded-card border border-mist bg-white px-4 text-center text-base font-medium text-burgundy active:bg-mist/40 ${FOCUS}`;
 const SMALL_LINK = `flex min-h-11 items-center text-sm text-sky underline underline-offset-2 ${FOCUS}`;
 
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
-/** "1 December 2026", in the server's own time zone. Empty for a date that cannot be read. */
+const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric" });
+/** "December 1, 2026", in the server's own time zone. Empty for a date that cannot be read. */
 function dayOf(iso: string | null): string {
   const date = iso ? new Date(iso) : null;
   return date && !Number.isNaN(date.getTime()) ? DAY.format(date) : "";

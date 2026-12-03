@@ -45,8 +45,8 @@ afterEach(() => {
 // Original sample data; not real producers.
 const CHOICES: EventChoices = {
   drunk: [
-    { bottleId: 7, wineId: 2, wine: "Tarn Hollow Old Vine Grenache 2014", drunkDay: "20 November 2026", rating: 4 },
-    { bottleId: 8, wineId: 3, wine: "Cave Lumière Brut NV", drunkDay: "12 November 2026", rating: null },
+    { bottleId: 7, wineId: 2, wine: "Tarn Hollow Old Vine Grenache 2014", drunkDay: "November 20, 2026", rating: 4 },
+    { bottleId: 8, wineId: 3, wine: "Cave Lumière Brut NV", drunkDay: "November 12, 2026", rating: null },
   ],
   cellar: [
     { wineId: 4, wine: "Clos des Alouettes Sancerre 2022", bottles: 2 },
@@ -57,9 +57,9 @@ const EVENT: EventView = {
   id: 3,
   name: "Sunday dinner",
   date: "2026-11-29",
-  day: "29 November 2026",
+  day: "November 29, 2026",
   note: "Six of us.",
-  bottles: [{ bottleId: 11, wineId: 6, wine: "Hollow Oak Cellars Estate Syrah 2021", drunkDay: "29 November 2026", rating: null }],
+  bottles: [{ bottleId: 11, wineId: 6, wine: "Hollow Oak Cellars Estate Syrah 2021", drunkDay: "November 29, 2026", rating: null }],
 };
 
 const showNew = (choices = CHOICES) => render(<EventForm choices={choices} today="2026-12-02" />);
@@ -203,8 +203,8 @@ describe("events in the log", () => {
     render(
       <Log
         bottles={[
-          logBottle({ bottleId: 1, producer: "Tarn Hollow", inCellar: false, consumedAt: "2026-11-20T20:00:00.000Z", drunkDay: "20 November 2026", event: { id: 3, name: "Harvest supper" } }),
-          logBottle({ bottleId: 2, producer: "Cave Lumière", inCellar: false, consumedAt: "2026-11-12T20:00:00.000Z", drunkDay: "12 November 2026" }),
+          logBottle({ bottleId: 1, producer: "Tarn Hollow", inCellar: false, consumedAt: "2026-11-20T20:00:00.000Z", drunkDay: "November 20, 2026", event: { id: 3, name: "Harvest supper" } }),
+          logBottle({ bottleId: 2, producer: "Cave Lumière", inCellar: false, consumedAt: "2026-11-12T20:00:00.000Z", drunkDay: "November 12, 2026" }),
         ]}
       />,
     );
@@ -264,7 +264,7 @@ describe("event screens", () => {
       render(EventsPage());
       const link = screen.getByRole("link", { name: /Sunday dinner/ });
       expect(link).toHaveAttribute("href", `/events/${eventId}`);
-      expect(link).toHaveTextContent("29 November 2026 · 2 bottles");
+      expect(link).toHaveTextContent("November 29, 2026 · 2 bottles");
     }),
   );
 
@@ -274,7 +274,7 @@ describe("event screens", () => {
       const { wineId, eventId } = dinner();
       render(await EventPage(params(eventId)));
       expect(screen.getByRole("heading", { level: 1, name: "Sunday dinner" })).toBeInTheDocument();
-      expect(screen.getByText("29 November 2026")).toBeInTheDocument();
+      expect(screen.getByText("November 29, 2026")).toBeInTheDocument();
       expect(screen.getByText("Six of us.")).toBeInTheDocument();
       const opened = screen.getByRole("region", { name: "Bottles opened" });
       const wines = within(opened).getAllByRole("link", { name: "Hollow Oak Cellars Estate Syrah 2021" });

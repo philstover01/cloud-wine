@@ -213,15 +213,15 @@ describe("wine page", () => {
     const card = screen.getByRole("region", { name: "Bottles" });
     expect(card).toHaveTextContent("3 bottles in the cellar. 1 bottle drunk.");
     const inCellar = within(within(card).getByRole("list", { name: "In the cellar" })).getAllByRole("listitem");
-    expect(inCellar.map((item) => item.textContent)).toEqual(["2 added 1 November 2026", "1 added 15 November 2026"]);
+    expect(inCellar.map((item) => item.textContent)).toEqual(["2 added November 1, 2026", "1 added November 15, 2026"]);
     const drunk = within(within(card).getByRole("list", { name: "Drunk" })).getAllByRole("listitem");
     expect(drunk).toHaveLength(1);
-    expect(drunk[0]).toHaveTextContent("Drunk 20 November 2026");
+    expect(drunk[0]).toHaveTextContent("Drunk November 20, 2026");
     expect(drunk[0]).toHaveTextContent("4 out of 5");
 
     const notes = screen.getByRole("region", { name: "Notes" });
     expect(within(notes).getByText("Lovely with the stew.")).toBeInTheDocument();
-    expect(notes).toHaveTextContent("20 November 2026");
+    expect(notes).toHaveTextContent("November 20, 2026");
   });
 
   it("says so when there are no bottles in the cellar and no notes", () => {
@@ -299,8 +299,8 @@ describe("wine page: events", () => {
       fromFixture(firstOnRung(1), {
         bottles: [bottle({ id: 2, inCellar: false, consumedAt: "2026-11-29T12:00:00.000Z", drunkOn: "2026-11-29", event: { id: 3, name: "Sunday dinner" } })],
         events: [
-          { id: 4, name: "Birthday", day: "1 December 2026", bottles: 2 },
-          { id: 3, name: "Sunday dinner", day: "29 November 2026", bottles: 1 },
+          { id: 4, name: "Birthday", day: "December 1, 2026", bottles: 2 },
+          { id: 3, name: "Sunday dinner", day: "November 29, 2026", bottles: 1 },
         ],
       }),
     );
@@ -308,8 +308,8 @@ describe("wine page: events", () => {
     const links = within(card).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/events/4", "/events/3"]);
     expect(links[0]).toHaveTextContent("Birthday");
-    expect(links[0]).toHaveTextContent("1 December 2026 · 2 bottles");
-    expect(links[1]).toHaveTextContent("29 November 2026");
+    expect(links[0]).toHaveTextContent("December 1, 2026 · 2 bottles");
+    expect(links[1]).toHaveTextContent("November 29, 2026");
     expect(links[1]).not.toHaveTextContent("bottles");
     expect(within(screen.getByRole("list", { name: "Drunk" })).getByText("at Sunday dinner")).toBeInTheDocument();
   });

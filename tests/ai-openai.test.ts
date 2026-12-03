@@ -371,7 +371,7 @@ describe("mapping researchWine", () => {
     expect(instructions).toContain("opened only to find where a place is");
     expect(instructions).toContain("is not a source");
     expect(instructions).toContain("whole state or a whole country");
-    expect(instructions).toContain("never use coordinates from a page that gives the geographic centre");
+    expect(instructions).toContain("never use coordinates from a page that gives the geographic center");
     const { sources, origin } = text.format.schema.properties;
     expect(sources.items.properties.about.enum).toEqual(["wine", "producer", "vintage", "region", "location"]);
     expect(sources.items.required).toContain("about");

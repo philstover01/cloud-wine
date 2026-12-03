@@ -78,7 +78,7 @@ describe("CSV export", () => {
 
   it("has a heading line, then one line per bottle, with CRLF line ends", () => {
     const lines = logToCsv(SAMPLE_LOG).split("\r\n");
-    expect(lines[0]).toBe("bottle_id,wine_id,producer,name,vintage,appellation,region,country,grapes,colour,style,status,added_at,consumed_at,rating,note");
+    expect(lines[0]).toBe("bottle_id,wine_id,producer,name,vintage,appellation,region,country,grapes,color,style,status,added_at,consumed_at,rating,note");
     expect(lines).toHaveLength(SAMPLE_LOG.length + 2);
     expect(lines.at(-1)).toBe("");
     expect(lines[1]).toBe(
@@ -101,6 +101,16 @@ describe("CSV export", () => {
     const reversed = rows.map((row, index) => [...row].reverse().map((field) => (index === 0 ? field.toUpperCase() : field)));
     const csv = reversed.map((row) => row.map((field) => `"${field.replaceAll('"', '""')}"`).join(",")).join("\n");
     expect(expectOk(parseCsvExport(csv))).toEqual(SAMPLE_LOG);
+  });
+
+  it("still reads a file made when the column was called colour, as CSV and as JSON", () => {
+    const csv = logToCsv(SAMPLE_LOG);
+    expect(csv.split("\r\n")[0]).toContain(",grapes,color,style,");
+    expect(expectOk(parseCsvExport(csv.replace(",grapes,color,style,", ",grapes,colour,style,")))).toEqual(SAMPLE_LOG);
+    const json = logToJson(SAMPLE_LOG);
+    expect(json).toContain('"color": "red"');
+    expect(json).not.toContain('"colour"');
+    expect(expectOk(parseJsonExport(json.replaceAll('"color":', '"colour":')))).toEqual(SAMPLE_LOG);
   });
 
   it("treats an empty text as missing", () => {
@@ -205,7 +215,7 @@ describe("the log from the database", () => {
   it("puts the days into words for the screen", () => {
     fill();
     const [drunk, kept] = logBottles(temp.db);
-    expect(drunk).toMatchObject({ addedDay: "1 November 2026", drunkDay: "20 November 2026" });
-    expect(kept).toMatchObject({ addedDay: "1 November 2026", drunkDay: "" });
+    expect(drunk).toMatchObject({ addedDay: "November 1, 2026", drunkDay: "November 20, 2026" });
+    expect(kept).toMatchObject({ addedDay: "November 1, 2026", drunkDay: "" });
   });
 });

@@ -120,7 +120,7 @@ describe("logLines", () => {
       bottle({ bottleId: 1, wineId: 9 }),
       bottle({ bottleId: 2, wineId: 9 }),
       bottle({ bottleId: 3, wineId: 9 }),
-      bottle({ bottleId: 4, wineId: 9, addedDay: "2 November 2026" }),
+      bottle({ bottleId: 4, wineId: 9, addedDay: "November 2, 2026" }),
       bottle({ bottleId: 5, wineId: 8 }),
     ]);
     expect(lines.map((line) => [line.bottleId, line.bottles])).toEqual([
@@ -131,7 +131,7 @@ describe("logLines", () => {
   });
 
   it("gives every bottle that has been drunk its own line", () => {
-    const drunk = { inCellar: false, consumedAt: "2026-11-20T20:00:00.000Z", drunkDay: "20 November 2026" };
+    const drunk = { inCellar: false, consumedAt: "2026-11-20T20:00:00.000Z", drunkDay: "November 20, 2026" };
     const lines = logLines([
       bottle({ bottleId: 1, wineId: 9, ...drunk }),
       bottle({ bottleId: 2, wineId: 9, ...drunk }),

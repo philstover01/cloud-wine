@@ -156,7 +156,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
     busy === "retaking"
       ? "Saving the new photo…"
       : busy === "cancelling"
-        ? "Cancelling…"
+        ? "Canceling…"
         : phase === "saving"
           ? "Adding the bottle…"
           : null;

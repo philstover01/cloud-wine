@@ -2,7 +2,7 @@
 
 CW-05 built Sign in with ChatGPT from `docs/reference/siwc/README.md` and tested every step against mocked endpoints. Nothing has been run against OpenAI. This checklist is the live run: Phil does it once, on the Mac that runs Cloud Wine, with a browser on that same Mac.
 
-Fill in **Result** for each step (pass / fail, and what you saw). Where live behaviour differs from the reference, live behaviour wins: note the difference here and in the reference.
+Fill in **Result** for each step (pass / fail, and what you saw). Where live behavior differs from the reference, live behavior wins: note the difference here and in the reference.
 
 **Never paste a token, a code or the contents of `data/credentials/` into this file or anywhere in the repo.** Request IDs and error codes are fine.
 
@@ -126,12 +126,12 @@ Live run 2026-12-03 (PT) on a Mac mini, ChatGPT Plus, Node 26.
 
 - Sign-in (section 1): **works**. Dynamic registration, code exchange and plan-usage scope all succeeded on the first attempt.
 - Text request (section 3): **works**, 3.3 seconds, first model in the account's list, strict JSON accepted.
-- Image input on plan usage (section 4): **works**, 9.0 seconds. A phone photo of a label was read correctly (producer, name, vintage, colour, style).
+- Image input on plan usage (section 4): **works**, 9.0 seconds. A phone photo of a label was read correctly (producer, name, vintage, color, style).
 - Web search on plan usage (section 5): **works**, 41.9 seconds. Returned a window, rung 2, medium confidence, a one-line reason and four source links.
 - No API-key fallback is needed for either operation.
 - Not yet run by hand: host page from a phone (section 2), forced refresh (section 6), sign-out and sign-in again (section 7). Refresh will be exercised by normal use after the first hour.
-- Seen in the research result, for follow-up (CW-66): for a wine whose appellation is just "California", `origin` was the geographic centre of the state, and the page used to find that point was listed in `sources` beside the wine sources.
-- Placeholder input ("Producer", "Wine name") was recognised as such and returned no window at rung 4, low confidence.
+- Seen in the research result, for follow-up (CW-66): for a wine whose appellation is just "California", `origin` was the geographic center of the state, and the page used to find that point was listed in `sources` beside the wine sources.
+- Placeholder input ("Producer", "Wine name") was recognized as such and returned no window at rung 4, low confidence.
 
 ## What the unit tests already cover (no need to repeat by hand)
 

@@ -24,7 +24,7 @@ function stubApi(...replies: Reply[]) {
   return calls;
 }
 
-const inCellar = (id: number, addedDay = "1 November 2026"): BottleView => ({
+const inCellar = (id: number, addedDay = "November 1, 2026"): BottleView => ({
   id,
   inCellar: true,
   addedDay,
@@ -36,8 +36,8 @@ const inCellar = (id: number, addedDay = "1 November 2026"): BottleView => ({
 const drunk = (id: number, changes: Partial<BottleView> = {}): BottleView => ({
   id,
   inCellar: false,
-  addedDay: "1 November 2026",
-  drunkDay: "20 November 2026",
+  addedDay: "November 1, 2026",
+  drunkDay: "November 20, 2026",
   drunkOn: "2026-11-20",
   rating: null,
   note: null,
@@ -193,7 +193,7 @@ describe("Bottles", () => {
   it("changes a bottle from the list of those drunk", async () => {
     const calls = stubApi({ body: { bottle: { id: 4, drunkOn: "2026-11-20", rating: 5, note: "Lovely." }, bottlesInCellar: 1 } });
     show([inCellar(1), drunk(4, { rating: 3, note: "Lovely." })]);
-    fireEvent.click(screen.getByRole("button", { name: "Change the bottle drunk 20 November 2026" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change the bottle drunk November 20, 2026" }));
 
     expect(screen.getByLabelText("Day it was drunk")).toHaveValue("2026-11-20");
     expect(screen.getByRole("button", { name: "3 out of 5" })).toHaveAttribute("aria-pressed", "true");
@@ -209,7 +209,7 @@ describe("Bottles", () => {
   it("puts a bottle back from the list of those drunk", async () => {
     const calls = stubApi({ body: { bottle: { id: 4, wineId: 12, inCellar: true }, bottlesInCellar: 2 } });
     show([inCellar(1), drunk(4)]);
-    fireEvent.click(screen.getByRole("button", { name: "Change the bottle drunk 20 November 2026" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change the bottle drunk November 20, 2026" }));
     fireEvent.click(screen.getByRole("button", { name: "Put it back in the cellar" }));
     expect(await screen.findByText("Back in the cellar.")).toBeInTheDocument();
     expect(calls).toEqual([{ url: "/api/bottles/4", method: "PATCH", body: { consumed: false } }]);
@@ -217,11 +217,11 @@ describe("Bottles", () => {
   });
 
   it("counts the bottles in the cellar and drunk", () => {
-    show([inCellar(1), inCellar(2), inCellar(3, "15 November 2026"), drunk(4, { rating: 4 })]);
+    show([inCellar(1), inCellar(2), inCellar(3, "November 15, 2026"), drunk(4, { rating: 4 })]);
     const card = screen.getByRole("region", { name: "Bottles" });
     expect(card).toHaveTextContent("3 bottles in the cellar. 1 bottle drunk.");
     const lines = within(within(card).getByRole("list", { name: "In the cellar" })).getAllByRole("listitem");
-    expect(lines.map((line) => line.textContent)).toEqual(["2 added 1 November 2026", "1 added 15 November 2026"]);
+    expect(lines.map((line) => line.textContent)).toEqual(["2 added November 1, 2026", "1 added November 15, 2026"]);
     expect(within(card).getByRole("list", { name: "Drunk" })).toHaveTextContent("4 out of 5");
   });
 });

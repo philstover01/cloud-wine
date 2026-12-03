@@ -135,7 +135,7 @@ export function parseCallback(query: URLSearchParams, expectedState: string): Ca
   }
   const error = query.get("error");
   if (error === "access_denied") {
-    throw new SignInError("access_denied", "Sign-in was cancelled in ChatGPT. Nothing was changed.");
+    throw new SignInError("access_denied", "Sign-in was canceled in ChatGPT. Nothing was changed.");
   }
   if (error) {
     throw new SignInError("callback_error", `ChatGPT could not complete the sign-in (${error.slice(0, 80)}).`);

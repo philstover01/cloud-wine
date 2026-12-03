@@ -282,7 +282,7 @@ describe("loopback listener", () => {
     const state = param(started.authorizeUrl, "state");
     const page = await get(`${started.redirectUri}?state=${state}&error=access_denied`);
     expect(page.status).toBe(400);
-    expect(page.body).toContain("cancelled in ChatGPT");
+    expect(page.body).toContain("canceled in ChatGPT");
     expect(await outcome).toBe("access_denied");
   });
 

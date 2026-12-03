@@ -307,7 +307,7 @@ export async function startLoopbackSignIn(options: LoopbackOptions = {}): Promis
     authorizeUrl: pending.authorizeUrl,
     redirectUri: pending.redirectUri,
     result,
-    cancel: () => finish(() => settle.reject(new SignInError("cancelled", "The sign-in was cancelled."))),
+    cancel: () => finish(() => settle.reject(new SignInError("cancelled", "The sign-in was canceled."))),
   };
 }
 

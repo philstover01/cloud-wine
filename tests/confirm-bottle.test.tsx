@@ -52,9 +52,9 @@ describe("confirm screen", () => {
     expect(field("Region")).toHaveValue("Piedmont");
     expect(field("Country")).toHaveValue("Italy");
     expect(field("Grapes")).toHaveValue("Nebbiolo");
-    expect(field("Colour")).toHaveValue("red");
+    expect(field("Color")).toHaveValue("red");
     expect(field("Style")).toHaveValue("still");
-    for (const name of ["Producer", "Wine", "Vintage", "Appellation", "Region", "Country", "Grapes", "Colour", "Style"]) {
+    for (const name of ["Producer", "Wine", "Vintage", "Appellation", "Region", "Country", "Grapes", "Color", "Style"]) {
       expect(field(name)).toBeEnabled();
     }
     expect(screen.getByRole("checkbox", { name: /Non-vintage/ })).not.toBeChecked();
@@ -81,7 +81,7 @@ describe("confirm screen", () => {
 
     fireEvent.change(await screen.findByLabelText("Vintage"), { target: { value: "2018" } });
     fireEvent.change(field("Grapes"), { target: { value: "Nebbiolo, Barbera" } });
-    fireEvent.change(field("Colour"), { target: { value: "" } });
+    fireEvent.change(field("Color"), { target: { value: "" } });
     submit();
 
     expect(await screen.findByRole("heading", { name: "Added to the cellar" })).toBeInTheDocument();

@@ -49,7 +49,7 @@ describe("saveEvent (create)", () => {
     const saved = saveEvent(temp.db, details({ note: "Six of us." }), now);
     expect(saved).toEqual({
       ok: true,
-      event: { id: expect.any(Number), name: "Sunday dinner", date: "2026-11-29", day: "29 November 2026", note: "Six of us.", bottles: [] },
+      event: { id: expect.any(Number), name: "Sunday dinner", date: "2026-11-29", day: "November 29, 2026", note: "Six of us.", bottles: [] },
     });
   });
 
@@ -59,7 +59,7 @@ describe("saveEvent (create)", () => {
     const event = save({ bottleIds: syrah.drunkIds });
 
     expect(event.bottles).toEqual(
-      syrah.drunkIds.map((bottleId) => ({ bottleId, wineId: syrah.wineId, wine: "Hollow Oak Cellars Estate Syrah 2021", drunkDay: "20 November 2026", rating: null })),
+      syrah.drunkIds.map((bottleId) => ({ bottleId, wineId: syrah.wineId, wine: "Hollow Oak Cellars Estate Syrah 2021", drunkDay: "November 20, 2026", rating: null })),
     );
     expect(getBottle(temp.db, syrah.drunkIds[0])!.consumedAt).toBe(before);
     expect(inCellar(syrah.wineId)).toBe(1);
@@ -70,7 +70,7 @@ describe("saveEvent (create)", () => {
     const event = save({ open: [{ wineId: syrah.wineId, bottles: 2 }] });
 
     expect(event.bottles.map((bottle) => bottle.bottleId)).toEqual([syrah.ids[0], syrah.ids[1]]);
-    expect(event.bottles[0].drunkDay).toBe("29 November 2026");
+    expect(event.bottles[0].drunkDay).toBe("November 29, 2026");
     expect(getBottle(temp.db, syrah.ids[0])).toMatchObject({ status: "consumed", consumedAt: new Date(2026, 10, 29, 12).toISOString() });
     expect(getBottle(temp.db, syrah.ids[2])).toMatchObject({ status: "in_cellar", consumedAt: null });
     expect(inCellar(syrah.wineId)).toBe(1);
@@ -135,14 +135,14 @@ describe("eventView and eventList (read)", () => {
     const old = save({ name: "Harvest supper", date: "2025-10-04" });
 
     expect(eventList(temp.db)).toEqual([
-      { id: birthday.id, name: "Birthday", date: "2026-12-01", day: "1 December 2026", bottles: 0 },
-      { id: dinner.id, name: "Sunday dinner", date: "2026-11-29", day: "29 November 2026", bottles: 2 },
-      { id: old.id, name: "Harvest supper", date: "2025-10-04", day: "4 October 2025", bottles: 0 },
+      { id: birthday.id, name: "Birthday", date: "2026-12-01", day: "December 1, 2026", bottles: 0 },
+      { id: dinner.id, name: "Sunday dinner", date: "2026-11-29", day: "November 29, 2026", bottles: 2 },
+      { id: old.id, name: "Harvest supper", date: "2025-10-04", day: "October 4, 2025", bottles: 0 },
     ]);
   });
 
   it("puts a day into words, and gives nothing for a day it cannot read", () => {
-    expect(eventDay("2026-11-29")).toBe("29 November 2026");
+    expect(eventDay("2026-11-29")).toBe("November 29, 2026");
     expect(eventDay("soon")).toBe("");
   });
 });
@@ -153,7 +153,7 @@ describe("changeEvent (update)", () => {
     const event = save({ open: [{ wineId: syrah.wineId, bottles: 1 }] });
     const changed = changeEvent(temp.db, event.id, details({ name: "Sunday roast", date: "2026-11-28", note: "Rain.", bottleIds: [syrah.ids[0]] }), now);
 
-    expect(changed).toMatchObject({ ok: true, event: { id: event.id, name: "Sunday roast", date: "2026-11-28", day: "28 November 2026", note: "Rain." } });
+    expect(changed).toMatchObject({ ok: true, event: { id: event.id, name: "Sunday roast", date: "2026-11-28", day: "November 28, 2026", note: "Rain." } });
     expect(eventView(temp.db, event.id)!.bottles.map((bottle) => bottle.bottleId)).toEqual([syrah.ids[0]]);
     expect(getBottle(temp.db, syrah.ids[0])!.consumedAt).toBe(new Date(2026, 10, 29, 12).toISOString());
   });
@@ -235,8 +235,8 @@ describe("eventChoices", () => {
       { wineId: syrah.wineId, wine: "Hollow Oak Cellars Syrah 2021", bottles: 2 },
     ]);
     expect(choices.drunk.map((bottle) => [bottle.wine, bottle.drunkDay])).toEqual([
-      ["Hollow Oak Cellars Albariño 2021", "25 November 2026"],
-      ["Hollow Oak Cellars Gone 2021", "20 November 2026"],
+      ["Hollow Oak Cellars Albariño 2021", "November 25, 2026"],
+      ["Hollow Oak Cellars Gone 2021", "November 20, 2026"],
     ]);
     expect(later.ok && choices.drunk[0].bottleId === later.bottle.id).toBe(true);
   });
@@ -248,7 +248,7 @@ describe("eventChoices", () => {
     }
     const { drunk } = eventChoices(temp.db);
     expect(drunk).toHaveLength(DRUNK_CHOICES);
-    expect(drunk[0].drunkDay).toBe("24 February 2026");
+    expect(drunk[0].drunkDay).toBe("February 24, 2026");
   });
 });
 
@@ -276,8 +276,8 @@ describe("events in the log and on the wine page", () => {
 
     const page = winePage(temp.db, syrah.wineId, NOW)!;
     expect(page.events).toEqual([
-      { id: birthday.id, name: "Birthday", day: "1 December 2026", bottles: 1 },
-      { id: dinner.id, name: "Sunday dinner", day: "29 November 2026", bottles: 2 },
+      { id: birthday.id, name: "Birthday", day: "December 1, 2026", bottles: 1 },
+      { id: dinner.id, name: "Sunday dinner", day: "November 29, 2026", bottles: 2 },
     ]);
     expect(page.bottles.map((bottle) => [bottle.inCellar, bottle.event?.name ?? null])).toEqual([
       [true, null],
@@ -285,7 +285,7 @@ describe("events in the log and on the wine page", () => {
       [false, "Sunday dinner"],
       [false, "Sunday dinner"],
     ]);
-    expect(winePage(temp.db, other.wineId, NOW)!.events).toEqual([{ id: dinner.id, name: "Sunday dinner", day: "29 November 2026", bottles: 1 }]);
+    expect(winePage(temp.db, other.wineId, NOW)!.events).toEqual([{ id: dinner.id, name: "Sunday dinner", day: "November 29, 2026", bottles: 1 }]);
   });
 
   it("has no events for a wine that was never opened at one", () => {

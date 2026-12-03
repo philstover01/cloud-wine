@@ -24,7 +24,7 @@ export type WinePageBottle = {
 export type WinePageEvent = {
   id: number;
   name: string;
-  /** "26 November 2026". */
+  /** "November 26, 2026". */
   day: string;
   /** How many bottles of this wine were opened at it. */
   bottles: number;

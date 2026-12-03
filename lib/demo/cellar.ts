@@ -73,7 +73,7 @@ const SAMPLES: readonly Sample[] = [
     rung: 2,
     confidence: "medium",
     reason: "Notes on the two vintages either side say it is near the end of its window.",
-    sources: ["Tasting notes, Gran Reserva, neighbouring vintages"],
+    sources: ["Tasting notes, Gran Reserva, neighboring vintages"],
   },
   {
     wine: {

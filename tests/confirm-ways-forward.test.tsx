@@ -85,7 +85,7 @@ describe("confirm screen: other ways forward", () => {
     await screen.findByLabelText("Producer");
 
     fireEvent.click(cancelButton());
-    expect(screen.getByRole("status")).toHaveTextContent("Cancelling…");
+    expect(screen.getByRole("status")).toHaveTextContent("Canceling…");
     expect(addButton()).toBeDisabled();
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));

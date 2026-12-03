@@ -128,7 +128,7 @@ export function WhatToOpen() {
               maxLength={OCCASION_TEXT_MAX}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Friday dinner with the neighbours"
+              placeholder="Friday dinner with the neighbors"
               aria-describedby={describedBy}
               aria-invalid={invalid || undefined}
               className={INPUT}

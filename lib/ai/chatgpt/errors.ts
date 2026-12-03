@@ -74,7 +74,7 @@ function fromCode(error: StructuredError, detail: AiErrorDetail): AiError | null
     case "chatpass_v2_scope_not_authorized":
     case "chatpass_v2_invalid_authorization_context":
       return new AiNotPermittedError(
-        "This sign-in is not authorised for plan usage. Sign out and sign in again on the host, allowing plan usage.",
+        "This sign-in is not authorized for plan usage. Sign out and sign in again on the host, allowing plan usage.",
         detail,
       );
     default:

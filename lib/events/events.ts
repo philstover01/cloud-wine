@@ -34,7 +34,7 @@ export type EventBottle = {
   wineId: number;
   /** "Tarn Hollow Old Vine Grenache 2014". */
   wine: string;
-  /** "20 November 2026": the day the bottle was marked as drunk. */
+  /** "November 20, 2026": the day the bottle was marked as drunk. */
   drunkDay: string;
   /** 1 to 5, when the bottle was rated. */
   rating: number | null;
@@ -46,7 +46,7 @@ export type EventView = {
   name: string;
   /** "2026-11-26". */
   date: string;
-  /** "26 November 2026". */
+  /** "November 26, 2026". */
   day: string;
   note: string | null;
   bottles: EventBottle[];
@@ -66,8 +66,8 @@ export type SavedEvent = { ok: true; event: EventView } | { ok: false; reason: "
 /** How many drunk bottles the form offers; the most recently drunk come first. */
 export const DRUNK_CHOICES = 50;
 
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
-/** "26 November 2026" for a calendar date ("2026-11-26"); empty when it cannot be read. */
+const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric" });
+/** "November 26, 2026" for a calendar date ("2026-11-26"); empty when it cannot be read. */
 export function eventDay(date: string): string {
   const midday = middayOf(date);
   return midday ? DAY.format(midday) : "";
