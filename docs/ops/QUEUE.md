@@ -208,19 +208,19 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for the links, the progress states (queued, running, done, failed) and that the after-add screen updates when research completes.
 
 ### CW-68 — Research fills in what the label does not say
-- status: in-review (PR #31)
+- status: done (PR #31)
 - depends_on: —
 - goal: a front label often omits appellation, region, country and grapes (Phil's first bottle came back with all four blank). When research runs, let it return these details; fill only fields that are empty, never overwrite what a person typed or confirmed, mark them as "from research" on the wine page, and re-run the origins lookup when a place is filled in.
 - acceptance: tests that empty fields are filled, typed fields are kept, and the map point updates.
 
 ### CW-69 — American English throughout
-- status: in-review (PR #32)
+- status: done (PR #32)
 - depends_on: —
 - goal: the app's audience is in the US. Use American spelling in every user-facing string, document and export header ("Color", not "Colour"; "gray"; "favorite") and American date order ("December 3, 2026", not "3 December 2026"), and add a test that fails on the common British spellings in `app/`, `components/` and `docs/`. Internal identifiers and database columns may stay as they are.
 - acceptance: spelling test passes; no user-facing British spellings remain.
 
 ### CW-70 — Clearer errors and member housekeeping
-- status: in-review (PR #33)
+- status: done (PR #33)
 - depends_on: —
 - goal: from the first real use. (1) When label reading or research fails because the member has not signed in with ChatGPT, say so on the phone ("Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine"), not "We could not read this label". (2) Show the read-failure message at the top of the confirm screen, above the empty fields, not only above the button. (3) `npm run member -- remove <name>` and a Remove control on the host page, refused while the member has paired devices unless confirmed. (4) When a person signs in with ChatGPT and a hand-added member has the same name or was just used on this host, offer to move that member's devices to the signed-in member.
 - acceptance: tests for each message and for remove and move.
