@@ -30,12 +30,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         <ResearchProgress />
         {/* An emptied cellar still has a history. */}
         {listLog(db).length > 0 && (
-          <Link
-            href="/log"
-            className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
-          >
-            The full log
-          </Link>
+          <nav aria-label="More" className="flex gap-6">
+            <Link href="/log" className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky">
+              The full log
+            </Link>
+            <Link href="/events" className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky">
+              Events
+            </Link>
+          </nav>
         )}
         <AddBottle />
       </main>
@@ -71,6 +73,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
         >
           The full log
+        </Link>
+        <Link
+          href="/events"
+          className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+        >
+          Events
         </Link>
       </nav>
       <AddBottle />
