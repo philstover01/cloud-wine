@@ -170,7 +170,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: demo seed is deterministic and tested.
 
 ### CW-62 — Import from other apps
-- status: in-progress
+- status: in-review (PR #25)
 - depends_on: CW-33
 - goal: import CellarTracker and InVintory CSV exports; column mapping documented; duplicates detected.
 - acceptance: tests with small original sample files.
