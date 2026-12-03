@@ -1,5 +1,5 @@
-import { type Db, listLog } from "@/lib/db";
-import type { LogBottle, LogEntry } from "./log";
+import { type Db, listEventLinks, listLog } from "@/lib/db";
+import type { LogBottle, LogEntry, LogEvent } from "./log";
 
 /** Every bottle ever logged, in the cellar or drunk, in the order they were logged. This is what an export holds. */
 export function logEntries(db: Db): LogEntry[] {
@@ -30,7 +30,14 @@ function dayOf(iso: string | null): string {
   return date && !Number.isNaN(date.getTime()) ? DAY.format(date) : "";
 }
 
-/** The log as the screen shows it: each bottle with its days in words. */
+/** The log as the screen shows it: each bottle with its days in words and the event it was opened at. */
 export function logBottles(db: Db): LogBottle[] {
-  return logEntries(db).map((entry) => ({ ...entry, addedDay: dayOf(entry.addedAt), drunkDay: dayOf(entry.consumedAt) }));
+  const eventOf = new Map<number, LogEvent>();
+  for (const { event, bottle } of listEventLinks(db)) eventOf.set(bottle.id, { id: event.id, name: event.name });
+  return logEntries(db).map((entry) => ({
+    ...entry,
+    addedDay: dayOf(entry.addedAt),
+    drunkDay: dayOf(entry.consumedAt),
+    event: entry.inCellar ? null : (eventOf.get(entry.bottleId) ?? null),
+  }));
 }

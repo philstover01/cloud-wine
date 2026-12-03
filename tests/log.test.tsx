@@ -26,7 +26,7 @@ const DAYS: Record<string, string> = {
   "2026-11-28": "28 November 2026",
 };
 const day = (iso: string | null) => (iso ? DAYS[iso.slice(0, 10)] : "");
-const BOTTLES: LogBottle[] = SAMPLE_LOG.map((entry) => ({ ...entry, addedDay: day(entry.addedAt), drunkDay: day(entry.consumedAt) }));
+const BOTTLES: LogBottle[] = SAMPLE_LOG.map((entry) => ({ ...entry, addedDay: day(entry.addedAt), drunkDay: day(entry.consumedAt), event: null }));
 
 const list = () => screen.getByRole("region", { name: "Every bottle" });
 const rows = () => within(list()).queryAllByRole("listitem");
@@ -238,6 +238,10 @@ describe("the log page and the way to it", () => {
     const link = screen.getByRole("link", { name: "The full log" });
     expect(link).toHaveAttribute("href", "/log");
     expect(link).toHaveClass("min-h-11");
+    // Events sit beside it.
+    const events = screen.getByRole("link", { name: "Events" });
+    expect(events).toHaveAttribute("href", "/events");
+    expect(events).toHaveClass("min-h-11");
   });
 
   it("is still reachable when every bottle has been drunk, and absent from a brand-new cellar", async () => {
@@ -245,6 +249,7 @@ describe("the log page and the way to it", () => {
     const { unmount } = render(await HomePage({}));
     expect(screen.getByText(/Start by photographing a label/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "The full log" })).toHaveAttribute("href", "/log");
+    expect(screen.getByRole("link", { name: "Events" })).toHaveAttribute("href", "/events");
     unmount();
     closeDb();
 
