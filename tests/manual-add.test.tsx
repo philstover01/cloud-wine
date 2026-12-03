@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-import HomePage from "@/app/page";
 import { ManualAdd } from "@/components/ManualAdd";
+import { renderEmptyHome } from "./render-home";
 
 type Reply = { ok: boolean; status?: number; body: unknown };
 
@@ -30,8 +30,8 @@ afterEach(() => {
 });
 
 describe("add a bottle by hand", () => {
-  it("is one tap from home", () => {
-    render(<HomePage />);
+  it("is one tap from home", async () => {
+    await renderEmptyHome();
     const link = screen.getByRole("link", { name: "Type one in" });
     expect(link).toHaveAttribute("href", "/add/by-hand");
     expect(link.className).toContain("min-h-11");

@@ -289,7 +289,7 @@ export function DrinkingWindow({ wineId, wineName, report: initial, pollMs = 150
       ))}
 
       <Link
-        href={`/wines/${wineId}/edit`}
+        href={`/wines/${wineId}`}
         className="mx-auto flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2"
       >
         Back to the wine

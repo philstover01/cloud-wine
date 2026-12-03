@@ -1,17 +1,64 @@
+import Link from "next/link";
 import { AddBottle } from "@/components/AddBottle";
+import { Cellar } from "@/components/Cellar";
 import { ResearchProgress } from "@/components/ResearchProgress";
 import { Wordmark } from "@/components/Wordmark";
+import { cellarInventory } from "@/lib/cellar/inventory";
+import { parseCellarFilters } from "@/lib/cellar/list";
+import { getDb, listLog } from "@/lib/db";
 
-export default function HomePage() {
+// Always read from the database as it is now.
+export const dynamic = "force-dynamic";
+
+type HomePageProps = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
+
+/** The cellar home: what is in the cellar and what to drink first. Adding a bottle is one tap away. */
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const today = new Date();
+  const db = getDb();
+  const wines = cellarInventory(db, today);
+
+  if (wines.length === 0) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-4 px-6 pt-16 pb-44 text-center">
+        <h1>
+          <Wordmark className="text-6xl" />
+        </h1>
+        <p className="text-base text-ink/80">
+          Your household&rsquo;s wine list. Start by photographing a label.
+        </p>
+        <ResearchProgress />
+        {/* An emptied cellar still has a history. */}
+        {listLog(db).length > 0 && (
+          <Link
+            href="/log"
+            className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+          >
+            The full log
+          </Link>
+        )}
+        <AddBottle />
+      </main>
+    );
+  }
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-4 px-6 pt-16 pb-44 text-center">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-5 px-4 pt-8 pb-48">
       <h1>
-        <Wordmark className="text-6xl" />
+        <Wordmark className="text-5xl" />
       </h1>
-      <p className="text-base text-ink/80">
-        Your household&rsquo;s wine list. Start by photographing a label.
-      </p>
       <ResearchProgress />
+      <Cellar
+        wines={wines}
+        year={today.getFullYear()}
+        initialFilters={parseCellarFilters((await searchParams) ?? {})}
+      />
+      <Link
+        href="/log"
+        className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+      >
+        The full log
+      </Link>
       <AddBottle />
     </main>
   );
