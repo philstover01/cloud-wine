@@ -4,7 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listAccounts, type AccountSummary } from "@/lib/ai/chatgpt";
 import { isLoopbackRequest } from "@/lib/auth/host";
-import { listHousehold, syncMembersFromSignIns, type HouseholdMember } from "@/lib/auth/members";
+import { MoveDevicesOffer } from "@/components/MoveDevicesOffer";
+import { getAccountFromHeaders } from "@/lib/auth";
+import { listHousehold, moveOffers, syncMembersFromSignIns, type HouseholdMember } from "@/lib/auth/members";
 import { formatPairingCode, normalizePairingCode } from "@/lib/auth/tokens";
 import { getDb } from "@/lib/db";
 
@@ -40,7 +42,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
  * machine that runs Cloud Wine gets "not found".
  */
 export default async function HostMembersPage({ searchParams }: Props) {
-  if (!isLoopbackRequest(await headers())) notFound();
+  const requestHeaders = await headers();
+  if (!isLoopbackRequest(requestHeaders)) notFound();
 
   const params = await searchParams;
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
@@ -54,8 +57,18 @@ export default async function HostMembersPage({ searchParams }: Props) {
 
   const code = normalizePairingCode(one(params.code));
   const codeFor = code ? household.find((member) => String(member.id) === one(params.member)) : undefined;
-  const problem = one(params.error) !== "";
+  const problem = one(params.error);
   const unpaired = one(params.unpaired) !== "";
+
+  // Asked to remove someone who still has paired devices: ask before unpairing them.
+  const removing = household.find((member) => member.devices.length > 0 && String(member.id) === one(params.remove));
+  const removed = /^\d+$/.test(one(params.removed)) ? Number(one(params.removed)) : null;
+  const moved = /^\d+$/.test(one(params.moved)) ? Number(one(params.moved)) : null;
+  const movedTo = household.find((member) => String(member.id) === one(params.to));
+  // A saved sign-in is what makes someone a member, so they cannot be removed while it is here.
+  const savedSignIn = (member: HouseholdMember) => accounts.some((account) => account.id === member.accountId);
+  // Devices of a member added by hand that could move to someone who has signed in.
+  const offers = moveOffers(db, { usedHere: getAccountFromHeaders(requestHeaders, { db })?.memberId ?? null });
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 pt-12 pb-16">
@@ -81,10 +94,49 @@ export default async function HostMembersPage({ searchParams }: Props) {
           Unpaired. That device will be asked for a pairing code next time.
         </p>
       ) : null}
+      {removed !== null ? (
+        <p role="status" className="rounded-card border border-mist bg-white p-4 text-base">
+          Removed from the household.
+          {removed > 0
+            ? ` ${removed === 1 ? "Their device" : `Their ${removed} devices`} will be asked for a pairing code next time.`
+            : ""}
+        </p>
+      ) : null}
+      {moved !== null && movedTo ? (
+        <p role="status" className="rounded-card border border-mist bg-white p-4 text-base">
+          {moved === 1 ? "1 device now belongs" : `${moved} devices now belong`} to{" "}
+          <span className="break-all">{movedTo.name}</span>. Nothing needs pairing again.
+        </p>
+      ) : null}
       {problem ? (
         <p role="alert" className="rounded-card border border-mist bg-white p-4 text-base">
-          That did not work. Try again.
+          {problem === "signed_in"
+            ? "A person who joined by signing in with ChatGPT cannot be removed here yet. Sign them out and unpair their devices instead."
+            : "That did not work. Try again."}
         </p>
+      ) : null}
+      {removing ? (
+        <section role="alert" className="flex flex-col gap-3 rounded-card border border-mist bg-white p-4">
+          <h2 className="text-base font-medium break-all">Remove {removing.name}?</h2>
+          <p className="text-sm text-ink/80">
+            {removing.devices.length === 1
+              ? `Their ${removing.devices[0].label} is still paired. It will be unpaired and asked for a pairing code next time.`
+              : `Their ${removing.devices.length} devices are still paired. They will be unpaired and asked for a pairing code next time.`}{" "}
+            The cellar is not changed.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <form method="post" action="/api/host/remove">
+              <input type="hidden" name="member" value={removing.id} />
+              <input type="hidden" name="confirm" value="yes" />
+              <button type="submit" className={primaryButton}>
+                Remove and unpair
+              </button>
+            </form>
+            <Link href="/host/members" className={quietButton}>
+              Keep
+            </Link>
+          </div>
+        </section>
       ) : null}
 
       {household.length > 0 ? (
@@ -121,12 +173,28 @@ export default async function HostMembersPage({ searchParams }: Props) {
                   <p className="text-sm text-ink/80">No devices paired yet.</p>
                 )}
 
-                <form method="post" action="/api/host/pair">
-                  <input type="hidden" name="member" value={member.id} />
-                  <button type="submit" className={primaryButton} aria-label={`Pair a device for ${member.name}`}>
-                    Pair a device
-                  </button>
-                </form>
+                {offers
+                  .filter((offer) => offer.to.id === member.id)
+                  .map((offer) => (
+                    <MoveDevicesOffer key={offer.from.id} offer={offer} />
+                  ))}
+
+                <div className="flex flex-wrap gap-2">
+                  <form method="post" action="/api/host/pair">
+                    <input type="hidden" name="member" value={member.id} />
+                    <button type="submit" className={primaryButton} aria-label={`Pair a device for ${member.name}`}>
+                      Pair a device
+                    </button>
+                  </form>
+                  {savedSignIn(member) ? null : (
+                    <form method="post" action="/api/host/remove">
+                      <input type="hidden" name="member" value={member.id} />
+                      <button type="submit" className={quietButton} aria-label={`Remove ${member.name} from the household`}>
+                        Remove
+                      </button>
+                    </form>
+                  )}
+                </div>
               </li>
             );
           })}

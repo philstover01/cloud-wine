@@ -261,7 +261,22 @@ describe("POST /api/labels/read with Sign in with ChatGPT", () => {
 
     mock.fn.mockClear();
     const fromSam = await read(samCookie);
-    expect(fromSam.status).toBe(502);
+    // Sam has not signed in: the phone is told so, in plain words, and nobody's plan is used.
+    expect(fromSam.status).toBe(403);
+    expect(await fromSam.json()).toEqual({
+      error:
+        "Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine. Type the details in instead.",
+      reason: "sign_in",
+    });
+    expect(mock.fn).not.toHaveBeenCalled();
+
+    // Theo signs out on the host: his phone is told to sign in again, not that the label was unreadable.
+    await saveAccount(dataDir, { sub: "sub-theo", email: "theo@example.com", accessToken: null, refreshToken: null, expiresAt: null });
+    const afterSignOut = await read(theoCookie);
+    expect(afterSignOut.status).toBe(403);
+    expect((await afterSignOut.json()).error).toBe(
+      "Label reading is off for you until you sign in with ChatGPT again on the computer that runs Cloud Wine. Type the details in instead.",
+    );
     expect(mock.fn).not.toHaveBeenCalled();
   });
 });

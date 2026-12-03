@@ -3,7 +3,11 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listAccounts, type AccountSummary } from "@/lib/ai/chatgpt";
+import { MoveDevicesOffer } from "@/components/MoveDevicesOffer";
+import { getAccountFromHeaders } from "@/lib/auth";
 import { isLoopbackRequest } from "@/lib/auth/host";
+import { moveOffers, syncMembersFromSignIns } from "@/lib/auth/members";
+import { getDb } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Sign in with ChatGPT" };
 export const dynamic = "force-dynamic";
@@ -37,7 +41,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
  * Anyone not on the machine that runs Cloud Wine gets "not found".
  */
 export default async function HostSignInPage({ searchParams }: Props) {
-  if (!isLoopbackRequest(await headers())) notFound();
+  const requestHeaders = await headers();
+  if (!isLoopbackRequest(requestHeaders)) notFound();
 
   const params = await searchParams;
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
@@ -46,6 +51,11 @@ export default async function HostSignInPage({ searchParams }: Props) {
   const problem = problemKey ? (PROBLEMS[problemKey] ?? PROBLEMS.failed) : undefined;
 
   const accounts = await listAccounts();
+  // A completed sign-in makes the person a member. If someone added by hand looks
+  // like the same person and has devices paired, offer to move them across.
+  const db = getDb();
+  await syncMembersFromSignIns(db, { accounts });
+  const offers = moveOffers(db, { usedHere: getAccountFromHeaders(requestHeaders, { db })?.memberId ?? null });
   const provider = (process.env.AI_PROVIDER ?? "").trim().toLowerCase() || "stub";
 
   return (
@@ -67,6 +77,14 @@ export default async function HostSignInPage({ searchParams }: Props) {
         <p role="alert" className="rounded-card border border-mist bg-white p-4 text-base">
           {problem}
         </p>
+      ) : null}
+
+      {offers.length > 0 ? (
+        <section aria-label="Devices paired before signing in" className="flex flex-col gap-2">
+          {offers.map((offer) => (
+            <MoveDevicesOffer key={`${offer.from.id}-${offer.to.id}`} offer={offer} />
+          ))}
+        </section>
       ) : null}
 
       {accounts.length > 0 ? (

@@ -94,6 +94,8 @@ Phones are paired the same way once they can reach the app (section 8): make a c
 
 - `npm run member -- list` shows everyone and their paired devices.
 - To unpair a lost or old phone, use "Unpair" on the household page, or `npm run member -- unpair <device id>`. It is asked for a code again at once.
+- To remove a person, use "Remove" on the household page, or `npm run member -- remove "Rosa"`. While they still have paired devices you are asked first (in the terminal, add `--yes`); their devices are unpaired with them. The cellar is not changed. A person who joined by signing in with ChatGPT cannot be removed this way yet: sign them out and unpair their devices.
+- If you added someone by hand and they later sign in with ChatGPT, they are in the household twice: once by the name you typed, once by their email. The household and sign-in pages offer "Move devices here" beside the signed-in person, which hands the phones already paired to them, with nothing to pair again; in the terminal it is `npm run member -- move "Rosa" "rosa@example.com"`. Then remove the hand-added name.
 
 When everything works, press Control-C in the first Terminal window to stop the app; the next section starts it for good.
 

@@ -15,7 +15,7 @@ const progress = (changes: Partial<Progress> = {}): Progress => ({
 type Call = { url: string; method: string };
 
 /** Answers each request with the next reply in line; the last reply repeats. */
-function stubApi(...replies: (Progress | "fails")[]) {
+function stubApi(...replies: ((Progress & { signIn?: boolean }) | "fails")[]) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -86,5 +86,18 @@ describe("research progress", () => {
     await waitFor(() => expect(screen.queryByRole("button")).not.toBeInTheDocument());
     expect(calls.at(-1)).toEqual({ url: "/api/research/resume", method: "POST" });
     expect(screen.getByRole("status")).toHaveTextContent(/^12 of 87 researched$/);
+  });
+
+  it("tells a person who has not signed in with ChatGPT that research is off for them", async () => {
+    const paused = { reason: "sign_in" as const, until: "2026-12-01T20:15:00.000Z" };
+    // The reply to "Try again now" does not say who asked; what was known about them is kept.
+    stubApi({ ...progress({ paused }), signIn: true }, progress({ paused }));
+    render(<ResearchProgress />);
+
+    const words = "Research is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine.";
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again now" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Try again now" })).toBeEnabled());
+    expect(screen.getByText(words)).toBeInTheDocument();
   });
 });

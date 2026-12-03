@@ -1,3 +1,4 @@
+import { type AiMember, needsChatGptSignIn } from "@/lib/ai";
 import type { Confidence, DrinkStatus, ResearchSource } from "@/lib/ai/types";
 import { type Db, type Research, type ResearchPauseReason, getLatestResearchJob, getResearchPause, listResearch } from "@/lib/db";
 import type { WindowDate } from "./own-dates";
@@ -29,6 +30,11 @@ export type ResearchReport = {
   state: ResearchState;
   /** Why the queue has stopped, while this wine is waiting on it; null otherwise. */
   paused: ResearchPauseReason | null;
+  /**
+   * True when research is off for the person asking until they sign in with
+   * ChatGPT on the host. Left out otherwise.
+   */
+  signIn?: boolean;
   /** The dates in force: the person's own where they set one, the researched ones otherwise. */
   window: DrinkingWindow;
   /** Which of those dates are the person's own. */
@@ -51,7 +57,8 @@ const entry = (row: Research): ResearchEntry => ({
   createdAt: row.createdAt,
 });
 
-export function researchReport(db: Db, wineId: number, today: Date = new Date()): ResearchReport {
+/** `asker` is the household member the report is for; with it, the report says whether research is off for them. */
+export function researchReport(db: Db, wineId: number, today: Date = new Date(), asker?: AiMember): ResearchReport {
   const { research, window, own, status } = getCurrentResearch(db, wineId, today);
   const pause = getResearchPause(db);
   const state = researchStateOf(getLatestResearchJob(db, wineId)?.status, research !== null, Boolean(pause));
@@ -60,6 +67,7 @@ export function researchReport(db: Db, wineId: number, today: Date = new Date())
     researching: isResearchQueued(db, wineId) && !pause,
     state,
     paused: state === "paused" && pause ? pause.reason : null,
+    ...(asker && needsChatGptSignIn(process.env, asker) ? { signIn: true } : {}),
     window,
     own,
     research: research && entry(research),

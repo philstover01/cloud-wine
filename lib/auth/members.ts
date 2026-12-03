@@ -16,10 +16,12 @@ import {
   type Member,
   createMember,
   deleteDevice,
+  deleteMember,
   getMember,
   getMemberByAccountId,
   listDevices,
   listMembers,
+  moveDevices,
   pairDevice,
   savePairingCode,
   systemClock,
@@ -128,4 +130,103 @@ export function findMemberByName(db: Db, name: string): Member | null {
   const wanted = name.trim().toLowerCase();
   const matches = listMembers(db).filter((member) => member.name.toLowerCase() === wanted);
   return matches.length === 1 ? matches[0] : null;
+}
+
+export type RemovedMember =
+  | { ok: true; member: Member; /** How many devices were unpaired with them. */ unpaired: number }
+  | { ok: false; reason: "unknown-member" }
+  /** They still have paired devices, and nobody said to unpair them. */
+  | { ok: false; reason: "has-devices"; member: Member; devices: number }
+  /** Their Sign in with ChatGPT is still saved here, so they would be added again at once. */
+  | { ok: false; reason: "signed-in"; member: Member };
+
+export type RemoveOptions = {
+  /** True once the person removing has said the member's devices may be unpaired. */
+  confirmed?: boolean;
+  /** The Sign in with ChatGPT accounts saved on this install. */
+  accounts?: Pick<AccountSummary, "id">[];
+};
+
+/**
+ * Removes a person from the household. Refused while they have paired
+ * devices, unless `confirmed`: then the devices are unpaired with them.
+ * Refused for a person whose Sign in with ChatGPT is saved on this install:
+ * a saved sign-in is what makes someone a member (`syncMembersFromSignIns`),
+ * so they would be back at the next look.
+ */
+export function removeMember(db: Db, memberId: number, options: RemoveOptions = {}): RemovedMember {
+  const member = getMember(db, memberId);
+  if (!member) return { ok: false, reason: "unknown-member" };
+  if (member.accountId && (options.accounts ?? []).some((account) => account.id === member.accountId)) {
+    return { ok: false, reason: "signed-in", member };
+  }
+  const devices = listDevices(db).filter((device) => device.memberId === member.id).length;
+  if (devices > 0 && !options.confirmed) return { ok: false, reason: "has-devices", member, devices };
+  return deleteMember(db, member.id) ? { ok: true, member, unpaired: devices } : { ok: false, reason: "unknown-member" };
+}
+
+export type MovedDevices =
+  | { ok: true; from: Member; to: Member; moved: number }
+  | { ok: false; reason: "unknown-member" | "same-member" | "not-signed-in" };
+
+/**
+ * Moves every device paired to one member to a member who has signed in with
+ * ChatGPT, so those phones use that person's plan from their next request.
+ * The devices stay paired; the first member stays in the household, with no
+ * devices, until removed.
+ */
+export function moveMemberDevices(db: Db, fromMemberId: number, toMemberId: number): MovedDevices {
+  const from = getMember(db, fromMemberId);
+  const to = getMember(db, toMemberId);
+  if (!from || !to) return { ok: false, reason: "unknown-member" };
+  if (from.id === to.id) return { ok: false, reason: "same-member" };
+  if (!to.accountId) return { ok: false, reason: "not-signed-in" };
+  return { ok: true, from, to, moved: moveDevices(db, from.id, to.id) };
+}
+
+const tidyName = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * True when a name typed by hand ("Phil") looks like the person behind a
+ * signed-in member's name, which is their email ("phil@example.com",
+ * "phil.stover@example.com").
+ */
+export function looksLikeSamePerson(handName: string, signedInName: string): boolean {
+  const hand = tidyName(handName);
+  const signedIn = tidyName(signedInName);
+  if (!hand || !signedIn) return false;
+  if (hand === signedIn) return true;
+  const at = signedIn.indexOf("@");
+  if (at <= 0) return false;
+  const local = signedIn.slice(0, at);
+  const pieces = local.split(/[._+-]+/).filter(Boolean);
+  return hand === local || hand === pieces[0] || hand === pieces.join(" ");
+}
+
+export type MoveOffer = {
+  /** The member added by hand, with at least one paired device. */
+  from: HouseholdMember;
+  /** The member who signed in with ChatGPT. */
+  to: HouseholdMember;
+  why: "same-name" | "used-here";
+};
+
+/**
+ * Whose devices it makes sense to offer to a signed-in member: a member added
+ * by hand who has paired devices and either has the same name, or is the one
+ * this browser on the host is paired as (`usedHere`). The second is offered
+ * only to a signed-in member with no devices yet, that is, one who has just
+ * signed in. Nothing is moved here; see `moveMemberDevices`.
+ */
+export function moveOffers(db: Db, options: { usedHere?: number | null } = {}): MoveOffer[] {
+  const household = listHousehold(db);
+  const byHand = household.filter((member) => !member.accountId && member.devices.length > 0);
+  const offers: MoveOffer[] = [];
+  for (const to of household.filter((member) => member.accountId)) {
+    for (const from of byHand) {
+      if (looksLikeSamePerson(from.name, to.name)) offers.push({ from, to, why: "same-name" });
+      else if (from.id === options.usedHere && to.devices.length === 0) offers.push({ from, to, why: "used-here" });
+    }
+  }
+  return offers;
 }

@@ -123,3 +123,22 @@ export function touchDevice(db: Db, id: number, clock: Clock = systemClock): voi
 export function deleteDevice(db: Db, id: number): boolean {
   return db.delete(devices).where(eq(devices.id, id)).returning({ id: devices.id }).all().length > 0;
 }
+
+/**
+ * Removes a member. Their paired devices and pairing codes go with them (the
+ * devices are unpaired at once). Research they asked for stays. True if there
+ * was such a member.
+ */
+export function deleteMember(db: Db, id: number): boolean {
+  return db.delete(members).where(eq(members.id, id)).returning({ id: members.id }).all().length > 0;
+}
+
+/** Hands every device paired to one member to another: the devices stay paired. Returns how many moved. */
+export function moveDevices(db: Db, fromMemberId: number, toMemberId: number): number {
+  return db
+    .update(devices)
+    .set({ memberId: toMemberId })
+    .where(eq(devices.memberId, fromMemberId))
+    .returning({ id: devices.id })
+    .all().length;
+}

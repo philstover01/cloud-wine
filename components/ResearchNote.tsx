@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { PAUSED_WORDS } from "@/components/ResearchProgress";
+import { pausedWords } from "@/components/ResearchProgress";
 import { StatusChip } from "@/components/StatusChip";
 import type { Confidence } from "@/lib/ai/types";
 import { windowLine } from "@/lib/cellar/list";
@@ -85,7 +85,7 @@ export function useResearchReport(wineId: number, initial: ResearchReport | null
 /** "Researching…", and how long it is likely to be. */
 function UnderWay({ report }: { report: ResearchReport }) {
   if (report.state === "paused") {
-    return <>{report.paused ? PAUSED_WORDS[report.paused] : "Research has stopped for now and will carry on by itself."}</>;
+    return <>{report.paused ? pausedWords(report.paused, report.signIn) : "Research has stopped for now and will carry on by itself."}</>;
   }
   return (
     <>

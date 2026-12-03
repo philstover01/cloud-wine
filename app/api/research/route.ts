@@ -1,4 +1,5 @@
-import { getSignedInAccount, notSignedInResponse } from "@/lib/auth";
+import { needsChatGptSignIn } from "@/lib/ai";
+import { aiMemberOf, getSignedInAccount, notSignedInResponse } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { researchProgress } from "@/lib/research/progress";
 import { queueResearchForCellar } from "@/lib/research/queue";
@@ -8,8 +9,11 @@ import { queueResearchForCellar } from "@/lib/research/queue";
  * round are researched, and whether the queue is paused and why.
  */
 export async function GET(request: Request): Promise<Response> {
-  if (!(await getSignedInAccount(request))) return notSignedInResponse();
-  return Response.json(researchProgress(getDb()));
+  const account = await getSignedInAccount(request);
+  if (!account) return notSignedInResponse();
+  // `signIn: true` is added when research is off for the person asking until they sign in with ChatGPT on the host.
+  const signIn = needsChatGptSignIn(process.env, aiMemberOf(account));
+  return Response.json({ ...researchProgress(getDb()), ...(signIn ? { signIn } : {}) });
 }
 
 /**

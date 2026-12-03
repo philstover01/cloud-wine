@@ -162,6 +162,34 @@ describe("confirm screen", () => {
     expect(screen.getByAltText("Label photo")).toBeInTheDocument();
   });
 
+  it("says why at the top of the screen, above the empty fields, and not down by the button", async () => {
+    const words =
+      "Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine. Type the details in instead.";
+    stubApi({ read: { ok: false, status: 403, body: { error: words, reason: "sign_in" } } });
+    render(<ConfirmBottle photoId={PHOTO} />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(words);
+    // Before the photo and every field, in reading order.
+    const after = (node: Element) => Boolean(alert.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(screen.getByAltText("Label photo"))).toBe(true);
+    expect(after(field("Producer"))).toBe(true);
+    expect(after(screen.getByRole("button", { name: "Add to the cellar" }))).toBe(true);
+    expect(screen.getAllByText(words)).toHaveLength(1);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    // Nothing was read, so there is nothing to compare with the bottle.
+    expect(screen.queryByText(/Change anything that does not match/)).toBeNull();
+  });
+
+  it("keeps the reason on the screen while a typed detail is put right", async () => {
+    stubApi({ read: { ok: false, status: 502, body: { error: "We could not read this label. Type the details in instead." } } });
+    render(<ConfirmBottle photoId={PHOTO} />);
+    await screen.findByRole("alert");
+    submit();
+    expect(screen.getByRole("status")).toHaveTextContent("Some details need another look.");
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not read this label.");
+  });
+
   it("does the same when the request itself fails", async () => {
     vi.stubGlobal(
       "fetch",

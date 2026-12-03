@@ -12,7 +12,7 @@
  */
 import { spawn } from "node:child_process";
 import { loadEnvConfig } from "@next/env";
-import { syncMembersFromSignIns } from "@/lib/auth/members";
+import { moveOffers, syncMembersFromSignIns } from "@/lib/auth/members";
 import { getDb } from "@/lib/db";
 import { SignInError, listAccounts, signOut, startLoopbackSignIn, successMessage } from "@/lib/ai/chatgpt";
 
@@ -90,8 +90,13 @@ async function main(argv: string[]): Promise<number> {
   try {
     console.log(successMessage(await started.result));
     // A completed sign-in makes the person a household member.
-    for (const member of await syncMembersFromSignIns(getDb())) {
+    const db = getDb();
+    for (const member of await syncMembersFromSignIns(db)) {
       console.log(`${member.name} is now in the household. To pair their phone: npm run member -- pair "${member.name}"`);
+    }
+    // Someone added by hand who looks like the same person, with devices already paired.
+    for (const { from, to } of moveOffers(db)) {
+      console.log(`${from.name} was added by hand and has paired devices. To move them to ${to.name}: npm run member -- move "${from.name}" "${to.name}"`);
     }
     return 0;
   } catch (error) {

@@ -25,6 +25,12 @@ export type Account = {
   deviceId: number;
 };
 
+/** The member as the AI seam and the research report know them: whose plan, and whether they have signed in. */
+export const aiMemberOf = (account: Account): { name: string; accountId: string | null } => ({
+  name: account.name,
+  accountId: account.aiAccountId,
+});
+
 /** "Last used" is refreshed at most this often, so reading a page does not write to the database each time. */
 const LAST_SEEN_INTERVAL_MS = 60 * 60 * 1000;
 
