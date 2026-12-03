@@ -184,7 +184,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: route-audit test passes and would catch a new unprotected route; import of the sample files sets coordinates where the appellation is in the table.
 
 ### CW-64 — Self-host guide fixes from the first real install
-- status: ready
+- status: in-progress
 - depends_on: —
 - goal: update docs/SELF_HOST.md from the first end-to-end run on a real Mac (remove the "not yet run" note). (1) Section 4: an unpaired browser lands on "Pair this device", so say that, and move the household and pairing steps so they are followed before opening the app. (2) Section 5: the launchd agent starts at login, not at boot; say so plainly and make automatic login a numbered step. (3) Section 6: a second backup on the same day gets a time suffix; document it. (4) Data and backup folders and files must be owner-only: create `DATA_DIR`, its contents and the backup folder with 0700 / 0600 and add a test. (5) Section 2: explain or silence the npm `allowScripts` warning for the five packages with install scripts. (6) Section 7: if the Mac already has a `tailscale serve` or Funnel configuration, show how to check (`tailscale funnel status`) and clear it first, and state that the result must read "tailnet only". (7) Section 8: on iPhone with iCloud Private Relay, Safari shows a notice with "Show IP Address"; explain that it is expected for a private address and safe to accept. (8) Add `tailscale serve status` and a `curl -I` check for the certificate.
 - acceptance: guide reads correctly start to finish for a new Mac; permission test passes.
