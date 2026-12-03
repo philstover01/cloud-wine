@@ -32,8 +32,13 @@ export type LogEntry = {
   note: string | null;
 };
 
+/** The event a bottle was opened at. */
+export type LogEvent = { id: number; name: string };
+
 /** A log entry with its days put into words on the server, so every phone reads the same. */
 export type LogBottle = LogEntry & {
+  /** The event the bottle was opened at, if it belongs to one. Not part of an export. */
+  event: LogEvent | null;
   /** "1 November 2026". */
   addedDay: string;
   /** "20 November 2026"; empty for a bottle in the cellar. */
@@ -94,7 +99,7 @@ export function sortLog<T extends LogEntry>(entries: readonly T[], sort: LogSort
 
 /** What the log is narrowed to. An empty string means "do not narrow by this". */
 export type LogFilters = {
-  /** Free text: every word must appear somewhere in the wine's details or the bottle's note. */
+  /** Free text: every word must appear somewhere in the wine's details, the bottle's note or the name of its event. */
   search: string;
   /** Bottles in the cellar, bottles drunk, or both. */
   show: "cellar" | "drunk" | "";
@@ -113,7 +118,7 @@ export function hasLogFilters(filters: LogFilters): boolean {
 const COLOUR_WORDS: Record<WineColour, string> = { red: "red", white: "white", rose: "rose rosé", orange: "orange" };
 
 /** Everything a search looks through, in one normalised line. */
-function searchText(entry: LogEntry): string {
+function searchText(entry: LogEntry & { event?: LogEvent | null }): string {
   return normaliseForMatch(
     [
       entry.producer,
@@ -126,6 +131,7 @@ function searchText(entry: LogEntry): string {
       entry.colour ? COLOUR_WORDS[entry.colour] : null,
       entry.style,
       entry.note,
+      entry.event?.name ?? null,
     ]
       .filter((part) => part !== null && part !== "")
       .join(" "),
@@ -156,7 +162,7 @@ export function filterLog<T extends LogEntry>(entries: readonly T[], filters: Lo
  * Bottles of one wine in the cellar that were logged on the same day share a
  * line when they sit next to each other in the list (a case of twelve is one
  * line, "12 bottles"). A bottle that has been drunk always has its own line:
- * it has its own day, rating and note.
+ * it has its own day, rating, note and event.
  */
 export function logLines(bottles: readonly LogBottle[]): LogLine[] {
   const lines: LogLine[] = [];

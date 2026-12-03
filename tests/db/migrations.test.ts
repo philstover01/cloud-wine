@@ -48,8 +48,11 @@ describe("migrations", () => {
     expect(fs.existsSync(temp.path)).toBe(true);
     expect(tableNames(temp)).toEqual([
       "bottles",
+      "devices",
       "event_bottles",
       "events",
+      "members",
+      "pairing_codes",
       "photos",
       "research",
       "research_jobs",

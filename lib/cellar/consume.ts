@@ -1,4 +1,15 @@
-import { type Bottle, type Clock, type Db, getBottle, getWine, listBottles, systemClock, transaction, updateBottle } from "@/lib/db";
+import {
+  type Bottle,
+  type Clock,
+  type Db,
+  getBottle,
+  getWine,
+  listBottles,
+  removeBottleFromEvents,
+  systemClock,
+  transaction,
+  updateBottle,
+} from "@/lib/db";
 import { type ConsumedChanges, dayKey, middayOf } from "./consumed-details";
 
 /** A bottle that has been drunk, as the routes answer with it. */
@@ -78,7 +89,7 @@ export function changeConsumed(db: Db, bottleId: number, changes: ConsumedChange
 
 /**
  * Undo: the bottle goes back in the cellar as if it had never been drunk, so
- * its rating and note go too. Putting back a bottle that is already in the
+ * its rating and note go too, and it leaves any event it was opened at. Putting back a bottle that is already in the
  * cellar changes nothing (a second tap on Undo is not a mistake).
  */
 export function putBackBottle(db: Db, bottleId: number): PutBack {
@@ -87,6 +98,7 @@ export function putBackBottle(db: Db, bottleId: number): PutBack {
     if (!before) return { ok: false, reason: "not-found" };
     if (before.status !== "in_cellar") {
       updateBottle(tx, bottleId, { status: "in_cellar", consumedAt: null, rating: null, note: null });
+      removeBottleFromEvents(tx, bottleId);
     }
     return { ok: true, wineId: before.wineId, bottlesInCellar: countInCellar(tx, before.wineId) };
   });

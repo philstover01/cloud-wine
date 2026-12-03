@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { Db } from "../client";
 import { type Clock, systemClock, timestamp } from "../clock";
 import { type Bottle, type CellarEvent, bottles, eventBottles, events } from "../schema";
@@ -53,4 +53,37 @@ export function listEventBottles(db: Db, eventId: number): Bottle[] {
     .orderBy(asc(bottles.id))
     .all()
     .map((row) => row.bottle);
+}
+
+/** Removes an event. The bottles opened at it stay as they are. */
+export function deleteEvent(db: Db, id: number): boolean {
+  return db.delete(events).where(eq(events.id, id)).returning({ id: events.id }).all().length > 0;
+}
+
+/** A bottle opened at an event. */
+export type EventLink = { event: CellarEvent; bottle: Bottle };
+
+/**
+ * Which bottles were opened at which events: all of them, or those of one
+ * event or one wine. Newest event first, then bottles in the order they were
+ * logged. One query.
+ */
+export function listEventLinks(db: Db, filter: { eventId?: number; wineId?: number } = {}): EventLink[] {
+  const conditions = [
+    filter.eventId === undefined ? undefined : eq(eventBottles.eventId, filter.eventId),
+    filter.wineId === undefined ? undefined : eq(bottles.wineId, filter.wineId),
+  ];
+  return db
+    .select({ event: events, bottle: bottles })
+    .from(eventBottles)
+    .innerJoin(events, eq(eventBottles.eventId, events.id))
+    .innerJoin(bottles, eq(eventBottles.bottleId, bottles.id))
+    .where(and(...conditions))
+    .orderBy(desc(events.date), desc(events.id), asc(bottles.id))
+    .all();
+}
+
+/** Takes a bottle out of every event it was opened at (it went back in the cellar). */
+export function removeBottleFromEvents(db: Db, bottleId: number): void {
+  db.delete(eventBottles).where(eq(eventBottles.bottleId, bottleId)).run();
 }

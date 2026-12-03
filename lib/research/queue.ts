@@ -1,4 +1,4 @@
-import { type AiProvider, getAiProvider } from "@/lib/ai";
+import { type AiMember, type AiProvider, getAiProvider } from "@/lib/ai";
 import {
   type Clock,
   type Db,
@@ -6,6 +6,7 @@ import {
   enqueueResearchJobs,
   finishResearchJob,
   getLatestResearch,
+  getMember,
   getResearchPause,
   isResearchJobOutstanding,
   listWineIdsInCellar,
@@ -238,7 +239,8 @@ async function step(runner: Runner): Promise<"again" | "idle" | number> {
 
   try {
     if (job.again || !getLatestResearch(db, job.wineId)) {
-      const provider = runner.provider ?? getAiProvider();
+      // Research runs as the member who queued it: with Sign in with ChatGPT, on their plan and nobody else's.
+      const provider = runner.provider ?? getAiProvider(process.env, memberWhoQueued(db, job));
       try {
         await researchAndStore(db, job.wineId, { provider, createdBy: job.createdBy, clock: runner.stamp });
       } finally {
@@ -251,6 +253,18 @@ async function step(runner: Runner): Promise<"again" | "idle" | number> {
   }
   // The next step works out what comes next: a pause, the pacing gap, or the next wine.
   return "again";
+}
+
+/**
+ * The household member a job was queued by (`created_by` holds their member
+ * id), or undefined when it does not say or they are no longer a member.
+ * Without a member, Sign in with ChatGPT refuses the request and the queue
+ * pauses; it never borrows another member's plan.
+ */
+function memberWhoQueued(db: Db, job: ResearchJob): AiMember | undefined {
+  if (!/^[1-9]\d*$/.test(job.createdBy ?? "")) return undefined;
+  const member = getMember(db, Number(job.createdBy));
+  return member ? { name: member.name, accountId: member.accountId } : undefined;
 }
 
 /** Records a failure: pauses the whole queue, or sends the wine back to be tried later, or gives up on it. */
