@@ -14,16 +14,16 @@ import type { LogBottle } from "@/lib/log/log";
 import { SAMPLE_LOG } from "./log/sample";
 
 const DAYS: Record<string, string> = {
-  "2026-09-01": "1 September 2026",
-  "2026-09-15": "15 September 2026",
-  "2026-10-01": "1 October 2026",
-  "2026-10-05": "5 October 2026",
-  "2026-10-30": "30 October 2026",
-  "2026-11-10": "10 November 2026",
-  "2026-11-12": "12 November 2026",
-  "2026-11-15": "15 November 2026",
-  "2026-11-20": "20 November 2026",
-  "2026-11-28": "28 November 2026",
+  "2026-09-01": "September 1, 2026",
+  "2026-09-15": "September 15, 2026",
+  "2026-10-01": "October 1, 2026",
+  "2026-10-05": "October 5, 2026",
+  "2026-10-30": "October 30, 2026",
+  "2026-11-10": "November 10, 2026",
+  "2026-11-12": "November 12, 2026",
+  "2026-11-15": "November 15, 2026",
+  "2026-11-20": "November 20, 2026",
+  "2026-11-28": "November 28, 2026",
 };
 const day = (iso: string | null) => (iso ? DAYS[iso.slice(0, 10)] : "");
 const BOTTLES: LogBottle[] = SAMPLE_LOG.map((entry) => ({ ...entry, addedDay: day(entry.addedAt), drunkDay: day(entry.consumedAt), event: null }));
@@ -56,8 +56,8 @@ describe("the full log", () => {
     expect(drunk).toHaveTextContent("Tarn Hollow");
     expect(drunk).toHaveTextContent("Old Vine Grenache 2014");
     expect(drunk).toHaveTextContent("Barossa · Australia");
-    expect(drunk).toHaveTextContent("Drunk 20 November 2026");
-    expect(drunk).toHaveTextContent("Added 1 October 2026");
+    expect(drunk).toHaveTextContent("Drunk November 20, 2026");
+    expect(drunk).toHaveTextContent("Added October 1, 2026");
     expect(drunk).toHaveTextContent("Rated 4 out of 5");
     expect(drunk).toHaveTextContent("★★★★☆");
     expect(drunk).toHaveTextContent("Opened with the lamb.");
@@ -65,7 +65,7 @@ describe("the full log", () => {
     const kept = rows()[0];
     expect(kept).toHaveTextContent("In the cellar");
     expect(kept).toHaveTextContent("Vintage 2019");
-    expect(kept).toHaveTextContent("Added 15 November 2026");
+    expect(kept).toHaveTextContent("Added November 15, 2026");
     expect(kept).not.toHaveTextContent("Rated");
 
     // Non-vintage says so; a drunk bottle with no rating shows none.
@@ -119,7 +119,7 @@ describe("the full log", () => {
     expect(rows()).toHaveLength(4);
     expect(screen.getByRole("status")).toHaveTextContent("4 bottles of 4 wines match: 0 in the cellar, 4 drunk");
 
-    fireEvent.change(select("Colour"), { target: { value: "white" } });
+    fireEvent.change(select("Color"), { target: { value: "white" } });
     expect(producers()).toEqual(["Cave Lumière", "Clos des Alouettes"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Show everything" }));
@@ -140,7 +140,7 @@ describe("the full log", () => {
   it("keeps the order when the filters are cleared", () => {
     render(<Log bottles={BOTTLES} />);
     fireEvent.change(select("Order"), { target: { value: "oldest" } });
-    fireEvent.change(select("Colour"), { target: { value: "red" } });
+    fireEvent.change(select("Color"), { target: { value: "red" } });
     fireEvent.click(screen.getByRole("button", { name: "Show everything" }));
     expect(select("Order")).toHaveValue("oldest");
     expect(producers()[0]).toBe("Bodega Sin Lugar");
@@ -171,7 +171,7 @@ describe("the full log", () => {
 
   it("has nothing to tap under 44px tall, and a search field that does not zoom the phone", () => {
     render(<Log bottles={BOTTLES} />);
-    for (const name of ["In the cellar or drunk", "Colour", "Country or region", "Order"]) expect(select(name)).toHaveClass("min-h-11");
+    for (const name of ["In the cellar or drunk", "Color", "Country or region", "Order"]) expect(select(name)).toHaveClass("min-h-11");
     expect(screen.getByRole("searchbox")).toHaveClass("min-h-12", "text-base");
     for (const name of ["Export CSV", "Export JSON"]) expect(screen.getByRole("link", { name })).toHaveClass("min-h-12");
   });
@@ -214,8 +214,8 @@ describe("the log page and the way to it", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The full log");
     expect(screen.getByRole("link", { name: "Back to the cellar" })).toHaveAttribute("href", "/");
     expect(rows()).toHaveLength(2);
-    expect(rows()[0]).toHaveTextContent("Added 2 November 2026");
-    expect(rows()[1]).toHaveTextContent("Drunk 20 November 2026");
+    expect(rows()[0]).toHaveTextContent("Added November 2, 2026");
+    expect(rows()[1]).toHaveTextContent("Drunk November 20, 2026");
     expect(screen.getByRole("status")).toHaveTextContent("2 bottles of 1 wine: 1 in the cellar, 1 drunk");
   });
 

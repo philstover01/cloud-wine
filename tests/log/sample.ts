@@ -28,7 +28,7 @@ export function entry(changes: Partial<LogEntry> = {}): LogEntry {
 
 /** The same with its days in words, as the screen gets it. */
 export function bottle(changes: Partial<LogBottle> = {}): LogBottle {
-  return { ...entry(changes), addedDay: "1 November 2026", drunkDay: "", event: null, ...changes };
+  return { ...entry(changes), addedDay: "November 1, 2026", drunkDay: "", event: null, ...changes };
 }
 
 /** A small log with a bit of everything. */

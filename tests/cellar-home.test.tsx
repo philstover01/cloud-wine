@@ -134,7 +134,7 @@ describe("cellar list", () => {
 
   it("filters by colour, by country or region, and by status", () => {
     render(<Cellar wines={CELLAR} year={2026} />);
-    const colour = screen.getByRole("combobox", { name: "Colour" });
+    const colour = screen.getByRole("combobox", { name: "Color" });
     const place = screen.getByRole("combobox", { name: "Country or region" });
     const status = screen.getByRole("combobox", { name: "Status" });
 
@@ -158,7 +158,7 @@ describe("cellar list", () => {
   it("offers only the colours, places and statuses that are in the cellar", () => {
     render(<Cellar wines={CELLAR} year={2026} />);
     const options = (name: string) => within(screen.getByRole("combobox", { name })).getAllByRole("option").map((o) => o.textContent?.trim());
-    expect(options("Colour")).toEqual(["Any colour", "Red", "White"]);
+    expect(options("Color")).toEqual(["Any color", "Red", "White"]);
     expect(options("Country or region")).toEqual(["Anywhere", "Australia", "Barossa", "France", "Loire", "Rhône", "Italy", "Tuscany", "Portugal", "Douro"]);
     expect(options("Status")).toEqual(["Any status", "Past", "Drink up", "Peak", "Ready", "Hold", "No window yet"]);
   });

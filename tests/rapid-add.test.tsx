@@ -139,7 +139,7 @@ describe("rapid add", () => {
     fireEvent.click(more);
     expect(card(2, 2).getByRole("button", { name: "Fewer details" })).toHaveAttribute("aria-expanded", "true");
     expect(card(2, 2).getByLabelText("Appellation")).toHaveValue("Gevrey-Chambertin");
-    expect(card(2, 2).getByLabelText("Colour")).toHaveValue("red");
+    expect(card(2, 2).getByLabelText("Color")).toHaveValue("red");
   });
 
   it("adds the whole batch at once, with corrections, and says what was added", async () => {

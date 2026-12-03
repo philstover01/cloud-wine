@@ -111,7 +111,7 @@ export async function getAccessToken(id: string, options: AccessTokenOptions = {
       }
       if (error instanceof OAuthError && error.code === "invalid_client") {
         throw new AiConfigurationError(
-          "OpenAI did not recognise this install's app registration (invalid_client). The saved client ID is wrong.",
+          "OpenAI did not recognize this install's app registration (invalid_client). The saved client ID is wrong.",
         );
       }
       if (error instanceof OAuthError) {

@@ -67,11 +67,11 @@ describe("POST /api/events", () => {
       id: expect.any(Number),
       name: "Sunday dinner",
       date: "2026-11-29",
-      day: "29 November 2026",
+      day: "November 29, 2026",
       note: "Six of us.",
       bottles: [
-        { bottleId: drunk, wineId, wine: "Hollow Oak Cellars Estate Syrah 2021", drunkDay: "20 November 2026", rating: 4 },
-        { bottleId: first, wineId, wine: "Hollow Oak Cellars Estate Syrah 2021", drunkDay: "29 November 2026", rating: null },
+        { bottleId: drunk, wineId, wine: "Hollow Oak Cellars Estate Syrah 2021", drunkDay: "November 20, 2026", rating: 4 },
+        { bottleId: first, wineId, wine: "Hollow Oak Cellars Estate Syrah 2021", drunkDay: "November 29, 2026", rating: null },
       ],
     });
     expect(getBottle(getDb(), first)).toMatchObject({ status: "consumed" });
@@ -142,8 +142,8 @@ describe("GET /api/events and /api/events/:id", () => {
     const response = await list();
     expect(response.status).toBe(200);
     expect((await response.json()).events).toEqual([
-      { id: expect.any(Number), name: "Birthday", date: "2026-12-01", day: "1 December 2026", bottles: 0 },
-      { id: expect.any(Number), name: "Sunday dinner", date: "2026-11-29", day: "29 November 2026", bottles: 2 },
+      { id: expect.any(Number), name: "Birthday", date: "2026-12-01", day: "December 1, 2026", bottles: 0 },
+      { id: expect.any(Number), name: "Sunday dinner", date: "2026-11-29", day: "November 29, 2026", bottles: 2 },
     ]);
   });
 
@@ -183,7 +183,7 @@ describe("PUT /api/events/:id", () => {
       name: "Sunday roast",
       date: "2026-11-28",
       note: "Rain.",
-      bottles: [{ bottleId: first, drunkDay: "28 November 2026" }],
+      bottles: [{ bottleId: first, drunkDay: "November 28, 2026" }],
     });
     // The bottle taken out of the event is still drunk.
     expect(getBottle(getDb(), drunk)).toMatchObject({ status: "consumed" });

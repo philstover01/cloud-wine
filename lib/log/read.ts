@@ -23,8 +23,8 @@ export function logEntries(db: Db): LogEntry[] {
   }));
 }
 
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
-/** "1 December 2026", in the server's own time zone, as on the wine page. Empty for a date that cannot be read. */
+const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric" });
+/** "December 1, 2026", in the server's own time zone, as on the wine page. Empty for a date that cannot be read. */
 function dayOf(iso: string | null): string {
   const date = iso ? new Date(iso) : null;
   return date && !Number.isNaN(date.getTime()) ? DAY.format(date) : "";

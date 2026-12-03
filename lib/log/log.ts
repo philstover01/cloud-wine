@@ -39,9 +39,9 @@ export type LogEvent = { id: number; name: string };
 export type LogBottle = LogEntry & {
   /** The event the bottle was opened at, if it belongs to one. Not part of an export. */
   event: LogEvent | null;
-  /** "1 November 2026". */
+  /** "November 1, 2026". */
   addedDay: string;
-  /** "20 November 2026"; empty for a bottle in the cellar. */
+  /** "November 20, 2026"; empty for a bottle in the cellar. */
   drunkDay: string;
 };
 

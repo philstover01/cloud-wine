@@ -11,9 +11,9 @@ import { countOf } from "@/lib/cellar/list";
 export type BottleView = {
   id: number;
   inCellar: boolean;
-  /** "1 November 2026". */
+  /** "November 1, 2026". */
   addedDay: string;
-  /** "20 November 2026"; empty for a bottle in the cellar. */
+  /** "November 20, 2026"; empty for a bottle in the cellar. */
   drunkDay: string;
   /** "2026-11-20", for the date field; null for a bottle in the cellar. */
   drunkOn: string | null;

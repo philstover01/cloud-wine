@@ -3,7 +3,7 @@
 Read this before any UI work. Set 2026-11-30.
 
 ## Name
-- **Cloud Wine.** Always two words, both capitalised. Never "CloudWine".
+- **Cloud Wine.** Always two words, both capitalized. Never "CloudWine".
 - A double up-arrow may appear as a small in-app detail (for example the add-a-bottle button). It is optional and never a logo.
 
 ## Wordmark
@@ -12,7 +12,7 @@ Read this before any UI work. Set 2026-11-30.
 - Minimum wordmark height 20px. Below that use the CW fallback.
 
 ## App icon
-- Rounded square, Burgundy fill, "Cloud" over "Wine" stacked on two lines in Parisienne, Canvas colour, leading about 0.95.
+- Rounded square, Burgundy fill, "Cloud" over "Wine" stacked on two lines in Parisienne, Canvas color, leading about 0.95.
 - 32px and under (browser tab icon, notification badge): "CW" in Parisienne, Canvas on Burgundy.
 
 ## Palette
@@ -28,17 +28,17 @@ Read this before any UI work. Set 2026-11-30.
 Light mode is the default. Dark mode uses Ink-family backgrounds and Canvas text. All text meets WCAG AA.
 
 ### Drinking status
-Always a word plus colour, never colour alone.
-| Status | Meaning | Colour |
+Always a word plus color, never color alone.
+| Status | Meaning | Color |
 |---|---|---|
 | Hold | Too young | Sky `#4A6FA5` |
 | Ready | Inside the window | Green `#3F7D5A` |
 | Peak | At its best now | Burgundy `#6B1F3A` |
 | Drink up | Near the end of the window | Amber `#B7791F` |
-| Past | Window has closed | Grey `#6B7280` |
+| Past | Window has closed | Gray `#6B7280` |
 
 ### Confidence
-High / Medium / Low as a word with three, two or one filled dots. No colour coding.
+High / Medium / Low as a word with three, two or one filled dots. No color coding.
 
 ## Type
 - Display: Parisienne (wordmark and rare headings).

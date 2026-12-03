@@ -26,7 +26,7 @@ export const EXPORT_COLUMNS = [
   "region",
   "country",
   "grapes",
-  "colour",
+  "color",
   "style",
   "status",
   "added_at",
@@ -51,7 +51,8 @@ export type ExportRecord = {
   region: string | null;
   country: string | null;
   grapes: string[];
-  colour: WineColour | null;
+  /** Files made before the app took American spelling call this "colour"; both are read. */
+  color: WineColour | null;
   style: string | null;
   status: "in_cellar" | "consumed";
   added_at: string;
@@ -80,7 +81,7 @@ const toRecord = (entry: LogEntry): ExportRecord => ({
   region: entry.region,
   country: entry.country,
   grapes: [...entry.grapes],
-  colour: entry.colour,
+  color: entry.colour,
   style: entry.style,
   status: entry.inCellar ? "in_cellar" : "consumed",
   added_at: entry.addedAt,
@@ -99,7 +100,7 @@ const fromRecord = (record: ExportRecord): LogEntry => ({
   region: record.region,
   country: record.country,
   grapes: [...record.grapes],
-  colour: record.colour,
+  colour: record.color,
   style: record.style,
   inCellar: record.status === "in_cellar",
   addedAt: record.added_at,
@@ -127,10 +128,15 @@ const isWholeNumber = (value: unknown): value is number => typeof value === "num
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
 const isTime = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
 
+/** The older name for the color column, still read from files made before it was renamed. */
+const OLD_COLOR_COLUMN = "colour";
+const colorOf = (record: Record<string, unknown>): unknown => (record.color !== undefined ? record.color : record[OLD_COLOR_COLUMN]);
+
 /** Says what is wrong with a record, or null when it can be read. */
 function recordFault(record: unknown): string | null {
   if (!isObject(record)) return "is not an object";
   const r = record;
+  const color = colorOf(r);
   if (!isWholeNumber(r.bottle_id) || r.bottle_id < 1) return "has no bottle_id";
   if (!isWholeNumber(r.wine_id) || r.wine_id < 1) return "has no wine_id";
   if (typeof r.producer !== "string") return "has no producer";
@@ -140,7 +146,7 @@ function recordFault(record: unknown): string | null {
     if (!isTextOrNull(r[column])) return `has ${column} that is not text`;
   }
   if (!Array.isArray(r.grapes) || !r.grapes.every((grape) => typeof grape === "string")) return "has grapes that are not a list of names";
-  if (r.colour !== null && !(WINE_COLOURS as readonly unknown[]).includes(r.colour)) return "has a colour that is not red, white, rose or orange";
+  if (color !== null && !(WINE_COLOURS as readonly unknown[]).includes(color)) return "has a color that is not red, white, rose or orange";
   if (r.status !== "in_cellar" && r.status !== "consumed") return "has a status that is not in_cellar or consumed";
   if (!isTime(r.added_at)) return "has no added_at time";
   if (r.consumed_at !== null && !isTime(r.consumed_at)) return "has a consumed_at that is not a time";
@@ -153,7 +159,7 @@ function readRecords(records: readonly unknown[], lineOf: (index: number) => str
   for (const [index, record] of records.entries()) {
     const fault = recordFault(record);
     if (fault) return { ok: false, error: `${lineOf(index)} ${fault}.` };
-    entries.push(fromRecord(record as ExportRecord));
+    entries.push(fromRecord({ ...(record as ExportRecord), color: colorOf(record as Record<string, unknown>) as WineColour | null }));
   }
   return { ok: true, entries };
 }
@@ -258,7 +264,7 @@ export function parseCsvExport(text: string): ParsedExport {
   if (!rows) return { ok: false, error: "A quoted field in this file is never closed." };
   const [heading, ...lines] = rows;
   if (!heading) return { ok: false, error: "This file is empty." };
-  const columns = heading.map((name) => name.trim().toLowerCase());
+  const columns = heading.map((name) => name.trim().toLowerCase()).map((name) => (name === OLD_COLOR_COLUMN ? "color" : name));
   const missing = EXPORT_COLUMNS.filter((column) => !columns.includes(column));
   if (missing.length > 0) return { ok: false, error: `This is not a Cloud Wine log: there is no ${missing.join(", ")} column.` };
   const at = Object.fromEntries(EXPORT_COLUMNS.map((column) => [column, columns.indexOf(column)])) as Record<ExportColumn, number>;
@@ -278,7 +284,7 @@ export function parseCsvExport(text: string): ParsedExport {
         .split(";")
         .map((grape) => grape.trim())
         .filter(Boolean),
-      colour: textOrNull(field("colour").trim().toLowerCase()),
+      color: textOrNull(field("color").trim().toLowerCase()),
       style: textOrNull(field("style")),
       status: field("status").trim().toLowerCase(),
       added_at: field("added_at").trim(),

@@ -35,7 +35,7 @@ npm run build
 - **Nothing private in the repository.** No secrets, tokens or personal data, in code, fixtures or logs. Nothing under `data/`. Keys belong in `.env.local`, which is never committed.
 - **Original sample data only.** Do not copy text from wine critics or other sources into fixtures, and do not use real wineries in sample data; invent them.
 - **No hosted services.** The app runs on its owner's machine. Do not add a dependency on a hosting platform, a hosted database or a service that needs an API key to show the page. Fonts are bundled, so the app asks nothing of Google.
-- **Follow [DESIGN.md](DESIGN.md) for anything on screen**: the palette and type, a word with every status colour, sentence case, plain language, tap targets of at least 44px, and a layout that works on a phone at 375px wide.
+- **Follow [DESIGN.md](DESIGN.md) for anything on screen**: the palette and type, a word with every status color, sentence case, plain language, tap targets of at least 44px, and a layout that works on a phone at 375px wide.
 
 [CLAUDE.md](CLAUDE.md) has a map of where things live in the code.
 
@@ -50,5 +50,5 @@ They are taken from `npm run demo` at phone size (390 by 844, light mode): the c
 ## Reporting a problem
 Open an issue with what you did, what you expected and what happened. Leave out anything private: no keys, no sign-in files, and no cellar data you would not want public.
 
-## Licence
-Cloud Wine is [MIT-licensed](LICENSE). By contributing you agree that your contribution is under the same licence.
+## License
+Cloud Wine is [MIT-licensed](LICENSE). By contributing you agree that your contribution is under the same license.

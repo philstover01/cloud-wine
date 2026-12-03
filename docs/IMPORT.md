@@ -2,7 +2,7 @@
 
 Cloud Wine can read a cellar exported as a CSV file from **CellarTracker** or **InVintory**. Open **Bring in a cellar from another app** (on "Add a bottle by hand" and under the full log, or go to `/import`), choose the file, look over what was read, then add it. Nothing is saved until you press the button.
 
-What comes in: each wine (producer, name, vintage, appellation, region, country, grapes, colour, style) and how many bottles of it are in the cellar. Each wine new to the list then has its drinking window researched in the background, like any other new wine.
+What comes in: each wine (producer, name, vintage, appellation, region, country, grapes, color, style) and how many bottles of it are in the cellar. Each wine new to the list then has its drinking window researched in the background, like any other new wine.
 
 What does not come in: prices, bottle sizes, storage locations, purchase dates, notes, scores, the other app's own drinking windows, and bottles already drunk. Magnums and half bottles count as bottles of the same wine.
 
@@ -26,7 +26,7 @@ Headings are matched without regard to case, spaces or punctuation (`Wine Name` 
 
 ### CellarTracker
 
-Recognised by an `iWine` column, or a `Wine` column beside `Locale`, `MasterVarietal` or `SortProducer`.
+Recognized by an `iWine` column, or a `Wine` column beside `Locale`, `MasterVarietal` or `SortProducer`.
 
 | Cloud Wine | CellarTracker column | Notes |
 |---|---|---|
@@ -38,14 +38,14 @@ Recognised by an `iWine` column, or a `Wine` column beside `Locale`, `MasterVari
 | Region | `Region` | `SubRegion` is not brought in. |
 | Country | `Country` | |
 | Grapes | `Varietal`, else `MasterVarietal` | Split on commas; a blend's name ("Red Bordeaux Blend") is dropped. |
-| Colour | `Color`, `Type` | Red, white, rosé or orange. |
+| Color | `Color`, `Type` | Red, white, rosé or orange. |
 | Style | `Category`, `Type` | Sparkling, fortified, sweet (Sweet/Dessert), off-dry, or still (Dry). |
 
 `Unknown` in any column counts as empty.
 
 ### InVintory
 
-Recognised by a `Wine Name`, `Storage Name`, `Bottle Code`, `Market Price` or `Drink Window` column.
+Recognized by a `Wine Name`, `Storage Name`, `Bottle Code`, `Market Price` or `Drink Window` column.
 
 | Cloud Wine | InVintory column (first found) | Notes |
 |---|---|---|
@@ -57,7 +57,7 @@ Recognised by a `Wine Name`, `Storage Name`, `Bottle Code`, `Market Price` or `D
 | Region | `Region` | |
 | Country | `Country` | |
 | Grapes | `Grapes`, `Grape`, `Varietal`, `Variety` | Split on commas or semicolons. |
-| Colour and style | `Wine Type`, `Type`, `Color`, `Style` | "Red" gives the colour; "Sparkling", "Dessert", "Fortified" give the style. |
+| Color and style | `Wine Type`, `Type`, `Color`, `Style` | "Red" gives the color; "Sparkling", "Dessert", "Fortified" give the style. |
 
 InVintory does not publish its exact column headings, so these were written from its description of the export and are matched loosely. If your file is not read as expected, "How the columns were read" on the screen shows what was found; please open an issue with the heading line of your file (no wines needed).
 

@@ -20,7 +20,7 @@ const day = (iso: string) => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    : date.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 };
 
 function planLine(member: HouseholdMember, accounts: AccountSummary[], provider: string): string | null {

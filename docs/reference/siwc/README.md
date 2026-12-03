@@ -1,6 +1,6 @@
 # Sign in with ChatGPT — implementation reference for Cloud Wine
 
-A working summary, in our own words, of OpenAI's docs for ChatGPT plan usage in open-source, locally hosted apps. Written 2026-12-01 from the pages listed at the bottom. It is not a copy of those pages and may be out of date: where this file and live behaviour disagree, live behaviour wins, and CW-06 (the live test) records the difference.
+A working summary, in our own words, of OpenAI's docs for ChatGPT plan usage in open-source, locally hosted apps. Written 2026-12-01 from the pages listed at the bottom. It is not a copy of those pages and may be out of date: where this file and live behavior disagree, live behavior wins, and CW-06 (the live test) records the difference.
 
 Items marked **unverified** were not stated in the docs as read and must be confirmed in CW-06.
 

@@ -238,7 +238,7 @@ export function WineMoreFields({ values, errors, set }: WineFieldsProps) {
         )}
       </Field>
 
-      <Field label="Colour" error={errors.colour}>
+      <Field label="Color" error={errors.colour}>
         {(props) => (
           <select
             {...props}

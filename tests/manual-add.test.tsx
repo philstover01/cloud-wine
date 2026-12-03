@@ -42,7 +42,7 @@ describe("add a bottle by hand", () => {
     for (const name of ["Producer", "Wine", "Vintage", "Appellation", "Region", "Country", "Grapes", "Style"]) {
       expect(field(name)).toHaveValue("");
     }
-    expect(field("Colour")).toHaveValue("");
+    expect(field("Color")).toHaveValue("");
     expect(field("Bottles")).toHaveValue("1");
     expect(screen.getByRole("checkbox", { name: /Non-vintage/ })).not.toBeChecked();
   });
@@ -103,7 +103,7 @@ describe("add a bottle by hand", () => {
     type("Vintage", "2020");
     type("Grapes", "Touriga Nacional, Tinta Roriz");
     type("Country", "Portugal");
-    fireEvent.change(field("Colour"), { target: { value: "red" } });
+    fireEvent.change(field("Color"), { target: { value: "red" } });
     fireEvent.click(screen.getByRole("button", { name: "One more" }));
     fireEvent.click(screen.getByRole("button", { name: "One more" }));
     expect(field("Bottles")).toHaveValue("3");

@@ -50,10 +50,10 @@ describe("change a wine", () => {
     expect(field("Region")).toHaveValue("Santa Barbara County");
     expect(field("Country")).toHaveValue("United States");
     expect(field("Grapes")).toHaveValue("Pinot Noir");
-    expect(field("Colour")).toHaveValue("red");
+    expect(field("Color")).toHaveValue("red");
     expect(field("Style")).toHaveValue("still");
     expect(field("Bottles in the cellar")).toHaveValue("3");
-    for (const name of ["Producer", "Wine", "Vintage", "Appellation", "Region", "Country", "Grapes", "Colour", "Style"]) {
+    for (const name of ["Producer", "Wine", "Vintage", "Appellation", "Region", "Country", "Grapes", "Color", "Style"]) {
       expect(field(name)).toBeEnabled();
     }
   });

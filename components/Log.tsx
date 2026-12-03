@@ -185,9 +185,9 @@ export function Log({ bottles, initialView = NO_VIEW }: LogProps) {
               </select>
             </label>
             <label>
-              <span className="sr-only">Colour</span>
+              <span className="sr-only">Color</span>
               <select value={filters.colour} onChange={(event) => change({ colour: event.target.value as LogFilters["colour"] })} className={SELECT}>
-                <option value="">Any colour</option>
+                <option value="">Any color</option>
                 {colours.map((colour) => (
                   <option key={colour} value={colour}>
                     {COLOUR_NAMES[colour]}
