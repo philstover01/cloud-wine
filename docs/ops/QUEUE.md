@@ -202,7 +202,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: unit tests on the stub and on mocked provider responses for both rules.
 
 ### CW-67 — Getting around: navigation and the after-add screen
-- status: ready
+- status: in-progress
 - depends_on: —
 - goal: first-use feedback from Phil's phone. (1) After "Added to the cellar" there is no way to reach the cellar or see the research: add "See it in the cellar" (to the wine page) beside "Add another bottle", and show research progress on that screen ("Researching… about a minute", then the window, confidence and reason when it lands, without a manual reload). (2) Every screen needs a way home: a small, consistent header or bottom bar per DESIGN.md with Cellar, Add, and More (map, log, events, what to open). (3) On the wine page and cellar row, show "Researching…" while a wine's research is queued or running, and a plain message if it failed, with "Try again".
 - acceptance: tests for the links, the progress states (queued, running, done, failed) and that the after-add screen updates when research completes.
