@@ -9,15 +9,20 @@
 // SQLite files are snapshotted with the `sqlite3` command when it is installed
 // (macOS ships it), which is safe while the app is running. Without it they are
 // copied as plain files together with their -wal and -shm companions.
+// Copies are for their owner only: folders 0700 and files 0600, whatever the
+// originals were, and the backup folder is made 0700 when this script creates it.
 // See docs/SELF_HOST.md.
 import { execFile } from "node:child_process";
-import { cp, mkdir, readdir, rename, rm, stat } from "node:fs/promises";
+import { chmod, cp, mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const BACKUP_PREFIX = "cloud-wine-";
 export const DEFAULT_KEEP = 14;
+
+const PRIVATE_DIR = 0o700;
+const PRIVATE_FILE = 0o600;
 
 const BACKUP_NAME = /^cloud-wine-\d{4}-\d{2}-\d{2}(-\d{6})?$/;
 const SQLITE_FILE = /\.(sqlite3?|db)$/i;
@@ -66,8 +71,14 @@ function isInside(child, parent) {
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
+// A drive without Unix permissions refuses chmod; the copy is still worth having.
+async function ownerOnly(target, mode) {
+  await chmod(target, mode).catch(() => {});
+}
+
 async function copyTree(source, destination, sqliteBackup, counts) {
-  await mkdir(destination, { recursive: true });
+  await mkdir(destination, { recursive: true, mode: PRIVATE_DIR });
+  await ownerOnly(destination, PRIVATE_DIR);
   const entries = await readdir(source, { withFileTypes: true });
   const snapshotted = new Set();
 
@@ -82,6 +93,7 @@ async function copyTree(source, destination, sqliteBackup, counts) {
     } else {
       await cp(from, to, { preserveTimestamps: true });
     }
+    await ownerOnly(to, PRIVATE_FILE);
     counts.files += 1;
   }
 
@@ -94,6 +106,7 @@ async function copyTree(source, destination, sqliteBackup, counts) {
       const base = entry.name.replace(SQLITE_COMPANION, "");
       if (base !== entry.name && snapshotted.has(base)) continue;
       await cp(from, to, { preserveTimestamps: true });
+      await ownerOnly(to, PRIVATE_FILE);
       counts.files += 1;
     }
     // Symlinks and other special files are left out.
@@ -125,7 +138,9 @@ export async function backupDataDir({
     throw new Error(`The backup folder (${root}) must be outside the data folder (${source}).`);
   }
 
-  await mkdir(root, { recursive: true });
+  // Owner-only when this script makes it. A folder that was already there is
+  // left as it is (it may be a shared drive); the dated copies inside are closed.
+  await mkdir(root, { recursive: true, mode: PRIVATE_DIR });
   let name = backupName(now);
   if (await exists(path.join(root, name))) name = backupName(now, true);
   const target = path.join(root, name);
