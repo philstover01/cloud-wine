@@ -159,7 +159,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 6 — Open-source polish
 
 ### CW-60 — README and screenshots
-- status: in-progress
+- status: in-review (PR #24)
 - depends_on: CW-30, CW-61 (added 2026-12-02 by a worker: the screenshots are "from demo data", which CW-61 makes)
 - goal: README with what it is, screenshots from demo data, quick start, and how Sign in with ChatGPT is used; CONTRIBUTING.md.
 
