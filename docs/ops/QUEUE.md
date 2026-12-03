@@ -190,7 +190,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: guide reads correctly start to finish for a new Mac; permission test passes.
 
 ### CW-65 — Confirm screen: more than one way forward
-- status: ready
+- status: in-progress (claimed 2026-12-03 PT)
 - depends_on: —
 - goal: first-use feedback from Phil: after photographing a label, the confirm screen offers only "Add to cellar". Add a clear "Retake photo" and a "Cancel" (discarding the uploaded photo), sized and placed per DESIGN.md for one-handed use, without weakening the primary action.
 - acceptance: tests for retake and cancel, including that a cancelled photo is removed from DATA_DIR/photos.
