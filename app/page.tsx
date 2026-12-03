@@ -59,12 +59,20 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         year={today.getFullYear()}
         initialFilters={parseCellarFilters((await searchParams) ?? {})}
       />
-      <Link
-        href="/log"
-        className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
-      >
-        The full log
-      </Link>
+      <nav aria-label="More" className="flex flex-wrap justify-center gap-x-6">
+        <Link
+          href="/map"
+          className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+        >
+          The map
+        </Link>
+        <Link
+          href="/log"
+          className="flex min-h-11 items-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+        >
+          The full log
+        </Link>
+      </nav>
       <AddBottle />
     </main>
   );
