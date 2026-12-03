@@ -133,6 +133,52 @@ export function lookupOrigin(place: Place): Origin | null {
   return null;
 }
 
+// States and other areas as wide as one, as an appellation or region may name them. Countries are in COUNTRY_NAMES.
+const WIDE_AREAS = [
+  "California",
+  "Oregon",
+  "Washington",
+  "Washington State",
+  "New York",
+  "New York State",
+  "Virginia",
+  "Texas",
+  "Michigan",
+  "Idaho",
+  "Arizona",
+  "New Mexico",
+  "Colorado",
+  "Pennsylvania",
+  "Ohio",
+  "Missouri",
+  "North Carolina",
+  "American",
+  "British Columbia",
+  "Ontario",
+  "South Australia",
+  "Western Australia",
+  "New South Wales",
+  "Victoria",
+  "South Eastern Australia",
+  "Western Cape",
+  "Vin de France",
+];
+const wideAreaKeys = new Set(WIDE_AREAS.map((name) => placeKey(name)));
+
+/**
+ * True when the narrowest place a wine names is a whole state or a whole
+ * country: "California", "Vin de France", or a country and nothing else. The
+ * middle of such an area says nothing about the wine, so a researched point
+ * for it is taken only when it is the producer's or a smaller wine region's
+ * (`place.ts`). False when the wine names no place at all.
+ */
+export function isWholeArea(place: Place): boolean {
+  const narrowest = place.appellation?.trim() || place.region?.trim();
+  if (!narrowest) return Boolean(place.country?.trim());
+  const key = placeKey(narrowest);
+  return wideAreaKeys.has(key) || countryByKey.has(key);
+}
+
 /** True for a point that can go on a map. */
 export function isValidCoordinates(value: { lat: unknown; lng: unknown } | null | undefined): value is Coordinates {
   if (!value) return false;

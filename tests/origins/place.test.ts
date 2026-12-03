@@ -5,7 +5,7 @@ import { createStubProvider } from "@/lib/ai/stub";
 import { saveConfirmedBottle } from "@/lib/cellar/confirm";
 import { addBottlesByHand, editWine } from "@/lib/cellar/manual";
 import { createWine, getWine, updateWine } from "@/lib/db";
-import { placeWine, placeWinesFromTable } from "@/lib/origins/place";
+import { placeWine, placeWinesFromTable, researchedPointFor } from "@/lib/origins/place";
 import { researchAndStore } from "@/lib/research/pipeline";
 import { type TempDatabase, openTempDatabase } from "../db/helpers";
 
@@ -116,20 +116,20 @@ describe("editing a wine's place", () => {
 describe("research as the fallback", () => {
   it("stores the research's point on a wine the table could not place", async () => {
     const wine = createWine(temp.db, offTheTable);
-    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 41.1, lng: -7.3 }) });
+    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 41.1, lng: -7.3, basis: "appellation" }) });
     expect(point(wine.id)).toEqual({ lat: 41.1, lng: -7.3 });
   });
 
   it("prefers the table to the research", async () => {
     // Saved before the table existed, so it has no point yet.
     const wine = createWine(temp.db, staRita);
-    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 10, lng: 10 }) });
+    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 10, lng: 10, basis: "appellation" }) });
     expect(point(wine.id)).toEqual({ lat: 34.65, lng: -120.25 });
   });
 
   it("leaves a point that is already there", async () => {
     const wine = createWine(temp.db, { ...offTheTable, lat: 41.1, lng: -7.3 });
-    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 10, lng: 10 }) });
+    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 10, lng: 10, basis: "appellation" }) });
     expect(point(wine.id)).toEqual({ lat: 41.1, lng: -7.3 });
   });
 
@@ -137,14 +137,62 @@ describe("research as the fallback", () => {
     const wine = createWine(temp.db, offTheTable);
     await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin(null) });
     expect(point(wine.id)).toEqual({ lat: null, lng: null });
-    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 144, lng: 7 }) });
+    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 144, lng: 7, basis: "appellation" }) });
     expect(point(wine.id)).toEqual({ lat: null, lng: null });
   });
 
   it("still stores the research itself", async () => {
     const wine = createWine(temp.db, offTheTable);
-    const stored = await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 41.1, lng: -7.3 }) });
+    const stored = await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 41.1, lng: -7.3, basis: "appellation" }) });
     expect(stored).toMatchObject({ wineId: wine.id, rung: 4 });
+  });
+});
+
+describe("a wine whose place is a whole state or country", () => {
+  // Original sample wines; not real producers.
+  const california: WineDetails = { ...staRita, name: "State Red", appellation: "California", region: null };
+  const wholeCountry: WineDetails = { ...offTheTable, name: "Tinto da Casa", appellation: null, region: null };
+  const vinDeFrance: WineDetails = { ...offTheTable, name: "Rouge de Soif", appellation: "Vin de France", region: null, country: "France" };
+
+  it("takes the table's point for the area, whatever the research found", async () => {
+    const wine = createWine(temp.db, california);
+    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 36.78, lng: -119.42, basis: "producer" }) });
+    expect(point(wine.id)).toEqual({ lat: 37, lng: -120 });
+  });
+
+  it("is placed from the table with the stub, which gives no point for a wine it does not know", async () => {
+    const stub = createStubProvider();
+    expect(await stub.researchWine(california)).toMatchObject({ origin: null, sources: [] });
+    const wine = createWine(temp.db, california);
+    await researchAndStore(temp.db, wine.id, { provider: stub });
+    expect(point(wine.id)).toEqual({ lat: 37, lng: -120 });
+  });
+
+  it.each([wholeCountry, vinDeFrance])("does not take the middle of the area from research ($name)", async (details) => {
+    const wine = createWine(temp.db, details);
+    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 39.5, lng: -8, basis: "appellation" }) });
+    expect(point(wine.id)).toEqual({ lat: null, lng: null });
+  });
+
+  it.each(["producer", "region"] as const)("takes the %s's location from research when the table has no point", async (basis) => {
+    const wine = createWine(temp.db, wholeCountry);
+    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 41.1, lng: -7.3, basis }) });
+    expect(point(wine.id)).toEqual({ lat: 41.1, lng: -7.3 });
+  });
+
+  it("takes any wine-related point when the wine names no place at all", async () => {
+    const wine = createWine(temp.db, { ...wholeCountry, country: null });
+    await researchAndStore(temp.db, wine.id, { provider: providerWithOrigin({ lat: 41.1, lng: -7.3, basis: "appellation" }) });
+    expect(point(wine.id)).toEqual({ lat: 41.1, lng: -7.3 });
+  });
+
+  it("says which points may stand for a wine", () => {
+    const centre = { lat: 39.5, lng: -8, basis: "appellation" } as const;
+    expect(researchedPointFor(wholeCountry, centre)).toBeNull();
+    expect(researchedPointFor(wholeCountry, { lat: 39.5, lng: -8 })).toBeNull();
+    expect(researchedPointFor(offTheTable, centre)).toEqual({ lat: 39.5, lng: -8 });
+    expect(researchedPointFor(offTheTable, { lat: 144, lng: 7, basis: "producer" })).toBeNull();
+    expect(researchedPointFor(offTheTable, null)).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { STUB_FIXTURES } from "@/lib/ai/stub";
-import { COUNTRY_NAMES, isValidCoordinates, knownCountry, lookupOrigin, samePlace } from "@/lib/origins/lookup";
+import { COUNTRY_NAMES, isValidCoordinates, isWholeArea, knownCountry, lookupOrigin, samePlace } from "@/lib/origins/lookup";
 import { ORIGIN_ROWS } from "@/lib/origins/table";
 import { normaliseForMatch } from "@/lib/wines/identity";
 
@@ -193,6 +193,36 @@ describe("looking up a wine's place", () => {
     expect(knownCountry("España")).toBe("Spain");
     expect(knownCountry("Atlantis")).toBeNull();
     expect(knownCountry(null)).toBeNull();
+  });
+});
+
+describe("a whole state or country", () => {
+  it.each([
+    { appellation: "California" },
+    { appellation: "California AVA", region: null, country: "USA" },
+    { appellation: null, region: "Oregon", country: "United States" },
+    { appellation: "Vin de France", country: "France" },
+    { appellation: "South Eastern Australia" },
+    { appellation: "France" },
+    { appellation: null, region: "España" },
+    { appellation: " ", region: "", country: "Portugal" },
+  ])("is a whole area: %o", (place) => {
+    expect(isWholeArea(place)).toBe(true);
+  });
+
+  it.each([
+    { appellation: "Napa Valley", region: "California", country: "United States" },
+    { appellation: "Sta. Rita Hills", region: "California" },
+    { appellation: null, region: "Sonoma County", country: "USA" },
+    { appellation: "Vale Inventado", country: "Portugal" },
+    { appellation: null, region: null, country: null },
+    {},
+  ])("is not a whole area: %o", (place) => {
+    expect(isWholeArea(place)).toBe(false);
+  });
+
+  it("has the table's point for the states it lists, so they never wait on research", () => {
+    expect(lookupOrigin({ appellation: "California", country: "USA" })).toMatchObject({ name: "California", lat: 37, lng: -120 });
   });
 });
 

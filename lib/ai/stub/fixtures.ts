@@ -42,7 +42,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "high",
       reason: "The producer's own note for the 2019 gives this window.",
       sources: [source("Producer note, Clos du Verger 2019", "trois-merles-2019")],
-      origin: { lat: 47.23, lng: 4.97 },
+      origin: { lat: 47.23, lng: 4.97, basis: "appellation" },
     },
   },
   {
@@ -69,7 +69,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
         source("Review, Rocche Alte 2016", "vennaro-2016-review"),
         source("Vintage report, Barolo 2016", "barolo-2016"),
       ],
-      origin: { lat: 44.61, lng: 7.94 },
+      origin: { lat: 44.61, lng: 7.94, basis: "appellation" },
     },
   },
   {
@@ -93,7 +93,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "high",
       reason: "The winery's tech sheet for the 2018 states this window.",
       sources: [source("Tech sheet, Estate Cabernet 2018", "halloran-2018")],
-      origin: { lat: 38.5, lng: -122.32 },
+      origin: { lat: 38.5, lng: -122.32, basis: "appellation" },
     },
   },
   {
@@ -117,7 +117,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "high",
       reason: "A published review of the 2021 gives this window.",
       sources: [source("Review, Sonnenhang Spätlese 2021", "lindenhof-2021")],
-      origin: { lat: 49.92, lng: 7.07 },
+      origin: { lat: 49.92, lng: 7.07, basis: "appellation" },
     },
   },
 
@@ -146,7 +146,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
         source("Review, Bellerive-Laurent 2018", "bellerive-2018"),
         source("Vintage report, Bordeaux 2020", "bordeaux-2020"),
       ],
-      origin: { lat: 45.16, lng: -0.74 },
+      origin: { lat: 45.16, lng: -0.74, basis: "appellation" },
     },
   },
   {
@@ -170,7 +170,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "medium",
       reason: "Based on the 2015 Reserva, shortened for a frost-hit 2017.",
       sources: [source("Review, Peñalara Reserva 2015", "penalara-2015")],
-      origin: { lat: 42.47, lng: -2.45 },
+      origin: { lat: 42.47, lng: -2.45, basis: "appellation" },
     },
   },
   {
@@ -194,7 +194,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "medium",
       reason: "Based on the 2019 Fog Line; 2021 was a cool, even year.",
       sources: [source("Review, Fog Line 2019", "tidewater-2019")],
-      origin: { lat: 34.65, lng: -120.25 },
+      origin: { lat: 34.65, lng: -120.25, basis: "appellation" },
     },
   },
   {
@@ -218,7 +218,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "medium",
       reason: "Non-vintage: based on how earlier releases of this cuvée aged.",
       sources: [source("Review, Brut Réserve (earlier release)", "aubrac-tessier-nv")],
-      origin: { lat: 49.05, lng: 3.95 },
+      origin: { lat: 49.05, lng: 3.95, basis: "appellation" },
     },
   },
 
@@ -244,7 +244,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "medium",
       reason: "Nothing on this wine; typical for an estate Douro red from a warm 2020.",
       sources: [source("Vintage report, Douro 2020", "douro-2020")],
-      origin: { lat: 41.16, lng: -7.55 },
+      origin: { lat: 41.16, lng: -7.55, basis: "appellation" },
     },
   },
   {
@@ -268,7 +268,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "low",
       reason: "Nothing on this wine; a guess from Barossa Shiraz in a dry 2019.",
       sources: [source("Vintage report, Barossa 2019", "barossa-2019")],
-      origin: { lat: -34.53, lng: 138.96 },
+      origin: { lat: -34.53, lng: 138.96, basis: "appellation" },
     },
   },
   {
@@ -292,7 +292,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "medium",
       reason: "Nothing on this wine; village Sancerre is best in its first few years.",
       sources: [source("Guide to Sancerre", "sancerre-guide")],
-      origin: { lat: 47.33, lng: 2.84 },
+      origin: { lat: 47.33, lng: 2.84, basis: "appellation" },
     },
   },
   {
@@ -316,7 +316,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       confidence: "low",
       reason: "Nothing on this wine; a guess from high-altitude Malbec in a cool 2021.",
       sources: [source("Vintage report, Mendoza 2021", "mendoza-2021")],
-      origin: { lat: -33.6, lng: -69.2 },
+      origin: { lat: -33.6, lng: -69.2, basis: "appellation" },
     },
   },
 

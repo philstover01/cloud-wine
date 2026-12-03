@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { isWholeArea } from "@/lib/origins/lookup";
 import {
   CONFIDENCE_LEVELS,
+  ORIGIN_BASES,
   RUNGS,
   WINE_COLOURS,
   type CellarBottle,
@@ -75,6 +77,22 @@ describe("stub fixtures", () => {
         expect(Math.abs(research.origin.lat), id).toBeLessThanOrEqual(90);
         expect(Math.abs(research.origin.lng), id).toBeLessThanOrEqual(180);
       }
+    }
+  });
+
+  it("lists only pages about the wine as sources, never one used to find a place", () => {
+    for (const { id, research } of STUB_FIXTURES) {
+      for (const s of research.sources) {
+        expect(`${s.title} ${s.url}`, id).not.toMatch(/\b(coordinates|latitude|longitude|map)\b/i);
+      }
+    }
+  });
+
+  it("gives a point only with what it is the location of, and never the middle of a state or country", () => {
+    for (const { id, label, research } of STUB_FIXTURES) {
+      if (!research.origin) continue;
+      expect(ORIGIN_BASES, id).toContain(research.origin.basis);
+      expect(isWholeArea(label), id).toBe(false);
     }
   });
 });

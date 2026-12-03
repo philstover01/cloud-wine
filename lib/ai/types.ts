@@ -50,6 +50,21 @@ export type ResearchSource = { title: string; url: string };
 
 export type Coordinates = { lat: number; lng: number };
 
+/**
+ * What a researched point on the map is the location of: the producer's winery
+ * or vineyards, the wine's appellation, or the wine region it comes from. A
+ * point with none of these (the middle of a state or a country, say) is not
+ * kept.
+ */
+export const ORIGIN_BASES = ["producer", "appellation", "region"] as const;
+export type OriginBasis = (typeof ORIGIN_BASES)[number];
+
+export type ResearchOrigin = Coordinates & { basis: OriginBasis };
+
+/** What a page the research relied on is about. Pages about anything else are not sources. */
+export const SOURCE_SUBJECTS = ["wine", "producer", "vintage", "region"] as const;
+export type SourceSubject = (typeof SOURCE_SUBJECTS)[number];
+
 export type ResearchResult = {
   // The drinking window, as calendar years. Null when the research could not say.
   readyFrom: number | null;
@@ -59,9 +74,10 @@ export type ResearchResult = {
   confidence: Confidence;
   /** The one-line reason shown beside the window. */
   reason: string;
+  /** Pages about the wine, its producer, its vintage or its region; never a page used only to find coordinates. */
   sources: ResearchSource[];
-  /** Appellation-level coordinates for the map, when the research can supply them. */
-  origin: Coordinates | null;
+  /** Coordinates for the map, with what they are the location of, when the research can supply them. */
+  origin: ResearchOrigin | null;
 };
 
 /** One bottle that is in the cellar and could be opened. */
