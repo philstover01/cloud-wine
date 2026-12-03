@@ -1,0 +1,1 @@
+ALTER TABLE `wines` ADD `from_research` text DEFAULT '[]' NOT NULL;

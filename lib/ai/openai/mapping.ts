@@ -19,6 +19,7 @@ import {
   type ResearchOrigin,
   type LabelReadResult,
   type Recommendation,
+  type ResearchDetails,
   type ResearchResult,
   type ResearchSource,
   type Rung,
@@ -154,6 +155,32 @@ function origin(value: unknown): ResearchOrigin | null {
   return { lat, lng, basis: basis as OriginBasis };
 }
 
+// Longer than any place or grape name; the limits the edit form applies (lib/wines/details.ts).
+const MAX_DETAIL = 200;
+const MAX_GRAPES = 20;
+
+function detail(value: unknown): string | null {
+  const text = line(value);
+  return text && text.length <= MAX_DETAIL ? text : null;
+}
+
+/** The wine's place and grapes as the research found them, or null when it found none of them. */
+function details(value: unknown): ResearchDetails | null {
+  if (!isObject(value)) return null;
+  const grapes: string[] = [];
+  for (const entry of Array.isArray(value.grapes) ? value.grapes : []) {
+    const grape = detail(entry);
+    if (grape && !grapes.some((seen) => seen.toLowerCase() === grape.toLowerCase())) grapes.push(grape);
+  }
+  const found: ResearchDetails = {
+    appellation: detail(value.appellation),
+    region: detail(value.region),
+    country: detail(value.country),
+    grapes: grapes.slice(0, MAX_GRAPES),
+  };
+  return found.appellation || found.region || found.country || found.grapes.length > 0 ? found : null;
+}
+
 /** The same page however its address was written: no fragment, no trailing slash, host in lower case. */
 function pageKey(url: string): string {
   const parsed = new URL(url);
@@ -249,6 +276,7 @@ export function parseResearch(output: ResponsesOutput): ResearchResult {
     reason,
     sources: sources(doc.sources, output.citations),
     origin: origin(doc.origin),
+    details: details(doc.details),
   };
 }
 

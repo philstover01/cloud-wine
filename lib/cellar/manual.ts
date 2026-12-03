@@ -14,6 +14,7 @@ import {
   updateWine,
 } from "@/lib/db";
 import { originColumnsAfterEdit } from "@/lib/origins/place";
+import { stillFromResearch } from "@/lib/wines/from-research";
 import { wineIdentityKey } from "@/lib/wines/identity";
 import { saveConfirmedBottles } from "./confirm";
 
@@ -84,7 +85,10 @@ export function editWine(db: Db, wineId: number, edit: WineEdit, clock: Clock = 
       const other = listWines(tx).find((w) => w.id !== wineId && wineIdentityKey(w) === key);
       if (other) return { ok: false, reason: "duplicate", other };
       // The point on the map follows the place.
-      wine = updateWine(tx, wineId, { ...edit.wine, ...originColumnsAfterEdit(wine, edit.wine) }, clock) ?? wine;
+      // A detail research filled in stays marked as such only while the person leaves it as it was.
+      const fromResearch = stillFromResearch(wine.fromResearch, wine, edit.wine);
+      wine =
+        updateWine(tx, wineId, { ...edit.wine, fromResearch, ...originColumnsAfterEdit(wine, edit.wine) }, clock) ?? wine;
     }
 
     if (edit.bottlesInCellar !== undefined) {

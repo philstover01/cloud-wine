@@ -65,6 +65,18 @@ export type ResearchOrigin = Coordinates & { basis: OriginBasis };
 export const SOURCE_SUBJECTS = ["wine", "producer", "vintage", "region"] as const;
 export type SourceSubject = (typeof SOURCE_SUBJECTS)[number];
 
+/**
+ * What research found out about the wine itself, for details the label did not
+ * give. Null (or no grapes) where the research could not say. These only ever
+ * fill details that are empty; see `lib/research/fill.ts`.
+ */
+export type ResearchDetails = {
+  appellation: string | null;
+  region: string | null;
+  country: string | null;
+  grapes: string[];
+};
+
 export type ResearchResult = {
   // The drinking window, as calendar years. Null when the research could not say.
   readyFrom: number | null;
@@ -78,6 +90,8 @@ export type ResearchResult = {
   sources: ResearchSource[];
   /** Coordinates for the map, with what they are the location of, when the research can supply them. */
   origin: ResearchOrigin | null;
+  /** The wine's place and grapes as the research found them. Left out or null when it found none. */
+  details?: ResearchDetails | null;
 };
 
 /** One bottle that is in the cellar and could be opened. */

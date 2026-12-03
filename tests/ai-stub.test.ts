@@ -134,10 +134,16 @@ describe("stub readLabel", () => {
   });
 });
 
+/** What research on a wine the stub knows says about the wine itself. */
+function placeAndGrapes(f: (typeof STUB_FIXTURES)[number]) {
+  const { appellation, region, country, grapes } = f.label;
+  return { appellation, region, country, grapes };
+}
+
 describe("stub researchWine", () => {
   it("returns the fixture research for a known wine", async () => {
     for (const f of STUB_FIXTURES) {
-      expect(await stub.researchWine(f.label)).toEqual(f.research);
+      expect(await stub.researchWine(f.label)).toEqual({ ...f.research, details: placeAndGrapes(f) });
     }
   });
 
@@ -148,7 +154,9 @@ describe("stub researchWine", () => {
       name: "reserva",
       appellation: null,
     };
-    expect(await stub.researchWine(typed)).toEqual(fixture("penalara-rioja-2017").research);
+    const known = fixture("penalara-rioja-2017");
+    // The place and grapes are the wine's own, not what was typed: the appellation left out comes back.
+    expect(await stub.researchWine(typed)).toEqual({ ...known.research, details: placeAndGrapes(known) });
   });
 
   it("treats another vintage of a known wine as unknown", async () => {
@@ -214,7 +222,10 @@ describe("stub researchWine", () => {
     const result = await stub.researchWine(wine);
     result.sources.pop();
     result.origin!.lat = 0;
-    expect(await stub.researchWine(wine)).toEqual(fixture("vennaro-barolo-2016").research);
+    result.details!.grapes.push("Changed");
+    const known = fixture("vennaro-barolo-2016");
+    expect(await stub.researchWine(wine)).toEqual({ ...known.research, details: placeAndGrapes(known) });
+    expect(known.label.grapes).not.toContain("Changed");
   });
 });
 

@@ -1,6 +1,6 @@
 import type { WineColour } from "@/lib/ai/types";
 import { dayKey } from "@/lib/cellar/consumed-details";
-import { type Db, getWine, listBottles, listEventLinks, listPhotos } from "@/lib/db";
+import { type Db, type ResearchedField, getWine, listBottles, listEventLinks, listPhotos } from "@/lib/db";
 import { eventDay } from "@/lib/events/events";
 import { type ResearchReport, researchReport } from "@/lib/research/report";
 
@@ -43,6 +43,8 @@ export type WinePageData = {
   grapes: string[];
   colour: WineColour | null;
   style: string | null;
+  /** The details research filled in because the label did not give them. */
+  fromResearch: ResearchedField[];
   /** Address of the newest label photo, if the wine has one. */
   photo: string | null;
   /** The window, where the wine stands today, and the research behind it. */
@@ -108,6 +110,7 @@ export function winePage(db: Db, wineId: number, today: Date = new Date()): Wine
     grapes: [...wine.grapes],
     colour: wine.colour,
     style: wine.style,
+    fromResearch: [...wine.fromResearch],
     photo: newest && photoAddress(newest.path),
     report: researchReport(db, wine.id, today),
     bottles: [...inCellar, ...drunk],

@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import type { Db } from "../client";
 import { type Clock, systemClock, timestamp } from "../clock";
-import { type Wine, type WineColour, wines } from "../schema";
+import { type ResearchedField, type Wine, type WineColour, wines } from "../schema";
 
 export type WineInput = {
   producer: string;
@@ -16,6 +16,8 @@ export type WineInput = {
   style?: string | null;
   lat?: number | null;
   lng?: number | null;
+  /** The details research filled in. Omitted means none. */
+  fromResearch?: ResearchedField[];
 };
 
 export function createWine(db: Db, input: WineInput, clock: Clock = systemClock): Wine {
