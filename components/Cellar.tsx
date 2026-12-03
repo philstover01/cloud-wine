@@ -65,7 +65,8 @@ function readPlace(value: string): Pick<CellarFilters, "country" | "region"> {
   return { country, region };
 }
 
-function LabelPhoto({ wine, className }: { wine: CellarWine; className: string }) {
+/** The newest label photo of a wine, or a quiet bottle shape when it has none. */
+export function LabelPhoto({ wine, className }: { wine: CellarWine; className: string }) {
   return (
     <span className={`block shrink-0 overflow-hidden rounded-lg bg-canvas ${className}`}>
       {wine.photo ? (
