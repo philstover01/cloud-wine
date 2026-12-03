@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { QuantityField } from "@/components/QuantityField";
+import { AddedResearch } from "@/components/ResearchNote";
 import {
   EMPTY_FORM,
   type FormValues,
@@ -21,10 +22,12 @@ const LOOK_AGAIN = "Some details need another look.";
 
 const PRIMARY =
   "flex min-h-14 w-full items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90 disabled:opacity-60";
+const SECOND =
+  "flex min-h-12 w-full items-center justify-center rounded-card border border-mist bg-white px-6 text-base font-medium text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:bg-mist/40";
 const QUIET = "mx-auto flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2";
 
 /** Add a bottle by typing: the same details as a label read, with no photo. */
-export function ManualAdd() {
+export function ManualAdd({ researchPollMs }: { /** How often the saved screen asks whether the research has arrived. For tests. */ researchPollMs?: number } = {}) {
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [quantity, setQuantity] = useState("1");
   const [errors, setErrors] = useState<WineFieldErrors>({});
@@ -101,9 +104,13 @@ export function ManualAdd() {
               ? "A new wine for the list, one bottle."
               : `A new wine for the list, ${saved.added} bottles.`}
         </p>
+        <AddedResearch wineId={saved.wineId} pollMs={researchPollMs} />
         <button type="button" className={PRIMARY} onClick={another}>
           Add another by hand
         </button>
+        <Link href={`/wines/${saved.wineId}`} className={SECOND}>
+          See it in the cellar
+        </Link>
         <Link href={`/wines/${saved.wineId}/edit`} className={QUIET}>
           Change this wine
         </Link>

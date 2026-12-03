@@ -32,6 +32,7 @@ function wine(changes: Partial<CellarWine>): CellarWine {
     own: { readyFrom: false, peak: false, drinkBy: false },
     confidence: "medium",
     photo: null,
+    research: "done",
     ...changes,
   };
 }

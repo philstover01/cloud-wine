@@ -15,7 +15,7 @@ export default async function EditWinePage({ params }: EditWinePageProps) {
   const wine = /^[1-9]\d{0,14}$/.test(id) ? getWine(db, Number(id)) : undefined;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-6 pt-8">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 pt-8">
       {wine ? (
         <EditWine
           // A fresh form whenever the stored wine changes.

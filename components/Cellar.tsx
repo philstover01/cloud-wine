@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { NO_WINDOW_WORD, STATUS_WORDS, StatusChip } from "@/components/StatusChip";
 import { type Confidence, type DrinkStatus, WINE_COLOURS, type WineColour } from "@/lib/ai/types";
@@ -19,6 +20,7 @@ import {
   parseCellarFilters,
   windowLine,
 } from "@/lib/cellar/list";
+import { isUnderWay } from "@/lib/research/state";
 
 type CellarProps = {
   /** Every wine with a bottle in the cellar, already in the order to show. */
@@ -27,6 +29,8 @@ type CellarProps = {
   year: number;
   /** The filters in the page address, for the first render on the server. */
   initialFilters?: CellarFilters;
+  /** How often to ask whether research has moved on, while any wine is waiting for it. For tests. */
+  pollMs?: number;
 };
 
 const COLOUR_NAMES: Record<WineColour, string> = { red: "Red", white: "White", rose: "Rosé", orange: "Orange" };
@@ -81,11 +85,31 @@ export function LabelPhoto({ wine, className }: { wine: CellarWine; className: s
   );
 }
 
-function WineRow({ wine, year }: { wine: CellarWine; year: number }) {
+function WineRow({ wine, year, onResearched }: { wine: CellarWine; year: number; onResearched: () => void }) {
   const line = windowLine(wine.status, wine.window, year);
   const place = placeOf(wine);
+  const [asking, setAsking] = useState(false);
+  const [notAsked, setNotAsked] = useState(false);
+
+  async function tryAgain() {
+    setAsking(true);
+    setNotAsked(false);
+    try {
+      const response = await fetch(`/api/wines/${wine.id}/research`, { method: "POST" });
+      if (!response.ok) throw new Error();
+      onResearched();
+    } catch {
+      setNotAsked(true);
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  // With no window to show yet, the research itself is the news.
+  const waiting = isUnderWay(wine.research);
+  const waitingWord = wine.research === "paused" ? "Research paused" : "Researching…";
   return (
-    <li>
+    <li className="flex flex-col">
       <Link
         href={wineAddress(wine)}
         className={`flex gap-3 rounded-card border border-mist bg-white p-3 text-left active:bg-mist/30 ${FOCUS}`}
@@ -101,8 +125,19 @@ function WineRow({ wine, year }: { wine: CellarWine; year: number }) {
           </span>
           {place && <span className="truncate text-sm text-ink/70">{place}</span>}
           <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <StatusChip status={wine.status} />
+            {waiting && wine.status === null ? (
+              <span data-research={wine.research} className="text-sm text-ink/80">
+                {waitingWord}
+              </span>
+            ) : (
+              <StatusChip status={wine.status} />
+            )}
             {line && <span className="text-sm text-ink">{line.text}</span>}
+            {waiting && wine.status !== null && (
+              <span data-research={wine.research} className="text-sm text-ink/70">
+                {waitingWord}
+              </span>
+            )}
             {line && wine.own[line.date] ? (
               <span className="text-sm text-ink/70">your date</span>
             ) : (
@@ -120,6 +155,22 @@ function WineRow({ wine, year }: { wine: CellarWine; year: number }) {
           </span>
         </span>
       </Link>
+      {wine.research === "failed" && (
+        // Outside the link: a button inside a link cannot be pressed on its own.
+        <div className="flex flex-wrap items-center justify-between gap-x-3 px-3">
+          <p role="status" data-research="failed" className="text-sm text-ink">
+            {notAsked ? "That did not go through." : "The research did not work."}
+          </p>
+          <button
+            type="button"
+            onClick={() => void tryAgain()}
+            disabled={asking}
+            className={`min-h-11 shrink-0 px-2 text-sm font-medium text-sky underline underline-offset-2 disabled:opacity-60 ${FOCUS}`}
+          >
+            {asking ? "Trying…" : "Try again"}
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -129,7 +180,36 @@ function WineRow({ wine, year }: { wine: CellarWine; year: number }) {
  * status, and every wine in the cellar with its bottle count and status, most
  * urgent first.
  */
-export function Cellar({ wines, year, initialFilters = NO_FILTERS }: CellarProps) {
+export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000 }: CellarProps) {
+  const router = useRouter();
+
+  // While any wine is waiting for research, ask how far the queue has got and
+  // read the list again each time a wine is finished, so "Researching…" turns
+  // into a window (or a plain "did not work") without a reload.
+  const researching = wines.some((wine) => isUnderWay(wine.research));
+  useEffect(() => {
+    if (!researching) return;
+    let stopped = false;
+    let finished: number | null = null;
+    const ask = async () => {
+      try {
+        const response = await fetch("/api/research");
+        const reply = (await response.json().catch(() => null)) as { researched?: unknown; failed?: unknown; waiting?: unknown } | null;
+        if (stopped || !response.ok || typeof reply?.researched !== "number" || typeof reply.failed !== "number") return;
+        const now = reply.researched + reply.failed;
+        if ((finished !== null && now !== finished) || reply.waiting === 0) router.refresh();
+        finished = now;
+      } catch {
+        // A dropped connection: ask again on the next round.
+      }
+    };
+    const timer = setInterval(ask, pollMs);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [researching, pollMs, router]);
+
   // On the phone the page address wins over what the server was given: coming
   // back to the list can reuse an earlier render, and the address is what was
   // kept up to date (below).
@@ -281,7 +361,7 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS }: CellarProps
 
         <ul className="flex flex-col gap-2">
           {shown.map((wine) => (
-            <WineRow key={wine.id} wine={wine} year={year} />
+            <WineRow key={wine.id} wine={wine} year={year} onResearched={() => router.refresh()} />
           ))}
         </ul>
       </section>

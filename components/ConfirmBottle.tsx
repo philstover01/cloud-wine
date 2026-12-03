@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import type { WineDetails } from "@/lib/ai/types";
+import { AddedResearch } from "@/components/ResearchNote";
 import {
   EMPTY_FORM,
   type FormValues,
@@ -21,6 +22,8 @@ type ConfirmBottleProps = {
   photoId: string;
   /** Replaced in tests. Shrinks a retaken photo in the browser before upload. */
   prepare?: (file: Blob) => Promise<Blob>;
+  /** How often the saved screen asks whether the research has arrived. For tests. */
+  researchPollMs?: number;
 };
 
 type Phase = "reading" | "editing" | "saving" | "saved";
@@ -44,7 +47,7 @@ const SECOND_CHOICE =
  * that is not wanted. The page gives each photo its own copy of this screen
  * (`key`), so a retake starts from a fresh read.
  */
-export function ConfirmBottle({ photoId, prepare = downscalePhoto }: ConfirmBottleProps) {
+export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollMs }: ConfirmBottleProps) {
   const router = useRouter();
   const retakeId = useId();
   const [busy, setBusy] = useState<Busy>(null);
@@ -218,12 +221,24 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto }: ConfirmBott
               : `You already had this wine. That makes ${saved.bottlesInCellar} bottles in the cellar.`
             : "A new wine for the list."}
         </p>
-        <Link
-          href="/"
-          className="flex min-h-14 items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas active:opacity-90"
-        >
-          Add another bottle
-        </Link>
+        {saved.wineId !== null && <AddedResearch wineId={saved.wineId} pollMs={researchPollMs} />}
+        {/* Side by side, both within reach of a thumb; the main one keeps the Burgundy. */}
+        <div className="flex gap-2">
+          <Link
+            href="/add"
+            className="flex min-h-14 flex-1 items-center justify-center rounded-card bg-burgundy px-3 text-center text-base font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90"
+          >
+            Add another bottle
+          </Link>
+          {saved.wineId !== null && (
+            <Link
+              href={`/wines/${saved.wineId}`}
+              className="flex min-h-14 flex-1 items-center justify-center rounded-card border border-mist bg-white px-3 text-center text-base font-medium text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:bg-mist/40"
+            >
+              See it in the cellar
+            </Link>
+          )}
+        </div>
         {saved.wineId !== null && (
           <Link
             href={`/wines/${saved.wineId}/edit`}

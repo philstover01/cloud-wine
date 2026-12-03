@@ -19,6 +19,8 @@ const TODAY = new Date(2026, 11, 2);
 const NO_REPORT: ResearchReport = {
   status: null,
   researching: false,
+  state: "none",
+  paused: null,
   window: { readyFrom: null, peak: null, drinkBy: null },
   own: { readyFrom: false, peak: false, drinkBy: false },
   research: null,
@@ -118,9 +120,21 @@ describe("wine page", () => {
     expect(within(card).getByRole("link", { name: "Research this wine or set dates" })).toHaveAttribute("href", "/wines/12/window");
   });
 
-  it("says research is on its way while the wine is waiting for it", () => {
-    show(fromFixture(firstOnRung(1), { report: { ...NO_REPORT, researching: true } }));
-    expect(within(windowCard()).getByText(/The research is on its way/)).toBeInTheDocument();
+  it("says it is researching while the wine is waiting for it or being researched", () => {
+    const { unmount } = show(fromFixture(firstOnRung(1), { report: { ...NO_REPORT, researching: true, state: "running" } }));
+    expect(within(windowCard()).getByRole("status")).toHaveTextContent("Researching… about a minute");
+    expect(within(windowCard()).queryByText(/has not been researched yet/)).toBeNull();
+    unmount();
+
+    show(fromFixture(firstOnRung(1), { report: { ...NO_REPORT, researching: true, state: "queued" } }));
+    expect(within(windowCard()).getByRole("status")).toHaveTextContent("Researching… other wines are ahead of this one");
+  });
+
+  it("says plainly when the research failed, with a way to try again", () => {
+    show(fromFixture(firstOnRung(1), { report: { ...NO_REPORT, state: "failed" } }));
+    expect(within(windowCard()).getByRole("status")).toHaveTextContent("The research did not work.");
+    expect(within(windowCard()).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(within(windowCard()).queryByText(/has not been researched yet/)).toBeNull();
   });
 
   it("marks a person's own dates, with or without research", () => {

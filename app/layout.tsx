@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource/parisienne/400.css";
 import "@fontsource-variable/dm-sans/index.css";
 import "./globals.css";
+import { SiteNav } from "@/components/SiteNav";
 
 export const metadata: Metadata = {
   title: "Cloud Wine",
@@ -26,7 +27,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="bg-canvas font-sans text-ink antialiased">{children}</body>
+      <body className="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+        <SiteNav />
+        {children}
+      </body>
     </html>
   );
 }

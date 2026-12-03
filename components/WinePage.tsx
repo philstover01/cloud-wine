@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { type BottleView, Bottles } from "@/components/Bottles";
+import { WineResearchNote } from "@/components/ResearchNote";
 import { StatusChip } from "@/components/StatusChip";
 import type { Confidence, WineColour } from "@/lib/ai/types";
 import { dayKey } from "@/lib/cellar/consumed-details";
 import { windowLine } from "@/lib/cellar/list";
 import { WINDOW_DATES, type WindowDate } from "@/lib/research/own-dates";
 import type { ResearchEntry } from "@/lib/research/report";
+import { isUnderWay } from "@/lib/research/state";
 import { type WindowTimeline, windowTimeline } from "@/lib/research/timeline";
 import type { WinePageBottle, WinePageData } from "@/lib/wines/page";
 
@@ -150,6 +152,7 @@ function WindowCard({ wine, today }: WinePageProps) {
   const line = windowTimeline(window, today);
   const summary = windowLine(status, window, year);
   const anyOwn = WINDOW_DATES.some((date) => own[date]);
+  const underWay = isUnderWay(report.state);
 
   return (
     <section aria-labelledby="window-heading" className={CARD}>
@@ -178,12 +181,13 @@ function WindowCard({ wine, today }: WinePageProps) {
           </dl>
         </>
       ) : (
-        <p className="text-sm text-ink/80">
-          {report.researching
-            ? "The research is on its way. Look again in a moment."
-            : "This wine has not been researched yet, so there are no dates to show."}
-        </p>
+        !underWay &&
+        report.state !== "failed" && (
+          <p className="text-sm text-ink/80">This wine has not been researched yet, so there are no dates to show.</p>
+        )
       )}
+      {/* "Researching…" while it is waiting or running, and "Try again" if it failed; the page reads itself again when the research lands. */}
+      <WineResearchNote key={`${report.state}-${report.history.length}`} wineId={wine.id} report={report} />
 
       {research && (
         <>
@@ -201,7 +205,7 @@ function WindowCard({ wine, today }: WinePageProps) {
       )}
       {!research && line && (
         <p className="text-sm text-ink/80">
-          {report.researching ? "These are your own dates. The research is on its way." : "These are your own dates. This wine has not been researched yet."}
+          {underWay || report.state === "failed" ? "These are your own dates." : "These are your own dates. This wine has not been researched yet."}
         </p>
       )}
 

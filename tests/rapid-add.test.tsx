@@ -162,6 +162,9 @@ describe("rapid add", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add 3 bottles to the cellar" }));
 
     expect(await screen.findByRole("heading", { name: "3 bottles added to the cellar" })).toBeInTheDocument();
+    // Each wine opens its page, where its research shows up.
+    expect(screen.getByRole("link", { name: /Castello Vennaro/ })).toHaveAttribute("href", "/wines/1");
+    expect(screen.getByRole("link", { name: /Domaine des Trois Merles/ })).toHaveAttribute("href", "/wines/2");
     const [save] = sent(calls, "/api/bottles/batch");
     expect(save.body).toEqual({
       bottles: [

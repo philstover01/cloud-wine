@@ -1,30 +1,32 @@
-import Link from "next/link";
+import { AddBottle } from "@/components/AddBottle";
 import { ConfirmBottle } from "@/components/ConfirmBottle";
 import { isPhotoId } from "@/lib/photos/storage";
 
-export const metadata = { title: "Check the label" };
+export const metadata = { title: "Add a bottle" };
 
 type AddPageProps = { searchParams: Promise<{ photo?: string | string[] }> };
 
-/** The confirm screen: /add?photo=2026/….jpg, reached straight after taking the photo. */
+/**
+ * /add?photo=2026/….jpg is the confirm screen, reached straight after taking
+ * the photo. /add by itself is where "Add" in the bar at the top leads: the
+ * camera is one tap away, with the other ways to add under it.
+ */
 export default async function AddPage({ searchParams }: AddPageProps) {
   const { photo } = await searchParams;
   const photoId = typeof photo === "string" && isPhotoId(photo) ? photo : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-6 pt-8">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 pt-8">
       {photoId ? (
         <ConfirmBottle key={photoId} photoId={photoId} />
       ) : (
         <>
-          <h1 className="text-2xl font-semibold text-burgundy">No photo to check</h1>
-          <p className="text-base text-ink/80">Start by photographing a label.</p>
-          <Link
-            href="/"
-            className="flex min-h-14 items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas"
-          >
-            Back to the start
-          </Link>
+          <h1 className="text-2xl font-semibold text-burgundy">Add a bottle</h1>
+          <p className="pb-44 text-base text-ink/80">
+            Photograph the label and the details are read for you. Several bottles in a row, or typing one in, are just
+            under the button.
+          </p>
+          <AddBottle />
         </>
       )}
     </main>

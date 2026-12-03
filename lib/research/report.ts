@@ -1,8 +1,9 @@
 import type { Confidence, DrinkStatus, ResearchSource } from "@/lib/ai/types";
-import { type Db, type Research, getResearchPause, listResearch } from "@/lib/db";
+import { type Db, type Research, type ResearchPauseReason, getLatestResearchJob, getResearchPause, listResearch } from "@/lib/db";
 import type { WindowDate } from "./own-dates";
 import { getCurrentResearch } from "./pipeline";
 import { isResearchQueued } from "./queue";
+import { type ResearchState, researchStateOf } from "./state";
 import type { DrinkingWindow } from "./status";
 
 /** One research result, as the app shows it. Who ran it stays on the server. */
@@ -24,6 +25,10 @@ export type ResearchReport = {
   status: DrinkStatus | null;
   /** True while research for the wine is waiting or running. False while the queue is paused: nothing is under way. */
   researching: boolean;
+  /** Where the research stands: waiting, running, paused, done, failed, or never asked for. */
+  state: ResearchState;
+  /** Why the queue has stopped, while this wine is waiting on it; null otherwise. */
+  paused: ResearchPauseReason | null;
   /** The dates in force: the person's own where they set one, the researched ones otherwise. */
   window: DrinkingWindow;
   /** Which of those dates are the person's own. */
@@ -48,9 +53,13 @@ const entry = (row: Research): ResearchEntry => ({
 
 export function researchReport(db: Db, wineId: number, today: Date = new Date()): ResearchReport {
   const { research, window, own, status } = getCurrentResearch(db, wineId, today);
+  const pause = getResearchPause(db);
+  const state = researchStateOf(getLatestResearchJob(db, wineId)?.status, research !== null, Boolean(pause));
   return {
     status,
-    researching: isResearchQueued(db, wineId) && !getResearchPause(db),
+    researching: isResearchQueued(db, wineId) && !pause,
+    state,
+    paused: state === "paused" && pause ? pause.reason : null,
     window,
     own,
     research: research && entry(research),

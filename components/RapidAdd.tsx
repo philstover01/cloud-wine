@@ -263,17 +263,23 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
         </h1>
         <ul className="flex flex-col gap-2 text-left">
           {added.map((wine) => (
-            <li key={wine.wineId} className="rounded-card border border-mist bg-white px-4 py-3">
-              <p className="text-base font-medium text-ink">
-                {[wine.producer, wine.name === wine.producer ? "" : wine.name, wine.vintage ?? "NV"]
-                  .filter(Boolean)
-                  .join(" ")}
-              </p>
-              <p className="text-sm text-ink/80">
-                {wine.added > 0 ? `${bottles(wine.added)} added` : "Added earlier"}
-                {" · "}
-                {wine.bottlesInCellar} in the cellar
-              </p>
+            <li key={wine.wineId}>
+              {/* Each wine opens its page, where its research shows up as it lands. */}
+              <Link
+                href={`/wines/${wine.wineId}`}
+                className="block rounded-card border border-mist bg-white px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:bg-mist/30"
+              >
+                <span className="block text-base font-medium text-ink">
+                  {[wine.producer, wine.name === wine.producer ? "" : wine.name, wine.vintage ?? "NV"]
+                    .filter(Boolean)
+                    .join(" ")}
+                </span>
+                <span className="block text-sm text-ink/80">
+                  {wine.added > 0 ? `${bottles(wine.added)} added` : "Added earlier"}
+                  {" · "}
+                  {wine.bottlesInCellar} in the cellar
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
