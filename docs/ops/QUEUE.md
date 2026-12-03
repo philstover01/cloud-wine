@@ -40,7 +40,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - goal: Phil signs in once in a browser and runs the checklist: does plan usage accept image input, and web search? Record the result in `docs/SIWC_TEST.md`; if either is refused, set the default provider split accordingly (API key for the refused operation).
 
 ### CW-07 — Household members and phone pairing
-- status: in-review (PR #9)
+- status: done (PR #9)
 - depends_on: CW-05
 - goal: per "Design for Cloud Wine" in `docs/reference/siwc/README.md`. A household member is created by a completed host sign-in (or, with `AI_PROVIDER=stub` or an API key, by a local command). Phones cannot do OAuth, so they pair: the host generates a one-time, short-lived pairing code or link for a member; opening it on a phone sets a long-lived http-only session cookie tied to that member. Every page and API route requires a paired session, except the pairing route and host-only pages bound to 127.0.0.1. One shared cellar. Each AI request uses the tokens of the member whose device made it; background research runs as the member who queued it; never another member's tokens. `research.created_by` records the member. Members can be listed and devices unpaired from a host-only page.
 - acceptance: tests for unpaired access refused, pairing code single-use and expiry, per-member token selection, unpairing, and host-only routes refusing non-loopback requests.
@@ -131,13 +131,13 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 4 — Map
 
 ### CW-40 — Origins
-- status: in-review (PR #19)
+- status: done (PR #19)
 - depends_on: CW-02
 - goal: appellation-level coordinates for each wine: a bundled table of at least 150 common appellations and regions worldwide, with `researchWine` supplying coordinates as a fallback; coordinates stored on the wine.
 - acceptance: lookup tests including aliases (for example "Sta. Rita Hills").
 
 ### CW-41 — Map view
-- status: in-review (PR #20)
+- status: done (PR #20)
 - depends_on: CW-40, CW-30
 - goal: MapLibre map with OpenStreetMap tiles and attribution; pins clustered by appellation with bottle counts; tap through to the wines; toggle between in cellar and everything ever logged.
 - acceptance: pin data function tested; map renders with fixtures.
@@ -145,13 +145,13 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 5 — Sommelier
 
 ### CW-50 — What should we open?
-- status: in-review (PR #21)
+- status: done (PR #21)
 - depends_on: CW-30, CW-03
 - goal: enter the occasion, number of guests and menu in free text; `recommend` returns picks from the cellar with a short reason each, preferring Peak and Drink up and avoiding Hold unless asked; only bottles actually in the cellar can be returned.
 - acceptance: test that recommendations never include consumed or non-existent bottles.
 
 ### CW-51 — Events
-- status: in-review (PR #22)
+- status: done (PR #22)
 - depends_on: CW-50, CW-32
 - goal: save an event with its date and the bottles opened; events appear in the log and on each wine page.
 - acceptance: CRUD tests.
@@ -159,18 +159,18 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Phase 6 — Open-source polish
 
 ### CW-60 — README and screenshots
-- status: in-review (PR #24)
+- status: done (PR #24)
 - depends_on: CW-30, CW-61 (added 2026-12-02 by a worker: the screenshots are "from demo data", which CW-61 makes)
 - goal: README with what it is, screenshots from demo data, quick start, and how Sign in with ChatGPT is used; CONTRIBUTING.md.
 
 ### CW-61 — Demo mode
-- status: in-review (PR #23)
+- status: done (PR #23)
 - depends_on: CW-30
 - goal: `npm run demo` starts the app on the stub provider with an original sample cellar of about 30 bottles.
 - acceptance: demo seed is deterministic and tested.
 
 ### CW-62 — Import from other apps
-- status: in-review (PR #25)
+- status: done (PR #25)
 - depends_on: CW-33
 - goal: import CellarTracker and InVintory CSV exports; column mapping documented; duplicates detected.
 - acceptance: tests with small original sample files.
@@ -178,7 +178,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## Follow-ups
 
 ### CW-63 — Import: member check and origins
-- status: in-review (PR #26)
+- status: done (PR #26)
 - depends_on: CW-07, CW-40, CW-62
 - goal: two loose ends the CW-62 run reported. (1) The `/import` page and its routes require a paired member session like every other route added before CW-07 landed; audit all routes merged after PR #9 was opened and add a test that fails if any non-exempt route is reachable unpaired. (2) Imported wines get their place set from the origins table, the same way wines added by photo or by hand do.
 - acceptance: route-audit test passes and would catch a new unprotected route; import of the sample files sets coordinates where the appellation is in the table.
