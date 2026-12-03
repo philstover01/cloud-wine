@@ -80,8 +80,8 @@ const research = (overrides: Record<string, unknown> = {}) => ({
   rung: 2,
   confidence: "medium",
   reason: "Other vintages of this wine drink from ten years on, and 2016 was a strong year.",
-  sources: [{ title: "Sample vintage report", url: "https://example.com/vintages/2016" }],
-  origin: { lat: 44.61, lng: 7.94 },
+  sources: [{ title: "Sample vintage report", url: "https://example.com/vintages/2016", about: "vintage" }],
+  origin: { lat: 44.61, lng: 7.94, basis: "appellation" },
   ...overrides,
 });
 
@@ -255,7 +255,9 @@ describe("mapping readLabel", () => {
 describe("mapping researchWine", () => {
   it("returns the typed result", async () => {
     const { ai } = setup(() => json(reply(JSON.stringify(research()))));
-    expect(await ai.researchWine(wine)).toEqual(research());
+    expect(await ai.researchWine(wine)).toEqual(
+      research({ sources: [{ title: "Sample vintage report", url: "https://example.com/vintages/2016" }] }),
+    );
   });
 
   it("holds the answer to the confidence ladder", async () => {
@@ -274,10 +276,10 @@ describe("mapping researchWine", () => {
     const text = JSON.stringify(
       research({
         sources: [
-          { title: "Sample vintage report", url: "https://example.com/vintages/2016" },
-          { title: "", url: "https://example.org/untitled" },
-          { title: "Not a link", url: "javascript:alert(1)" },
-          { title: "Nonsense", url: "see the producer" },
+          { title: "Sample vintage report", url: "https://example.com/vintages/2016", about: "vintage" },
+          { title: "", url: "https://example.org/untitled", about: "wine" },
+          { title: "Not a link", url: "javascript:alert(1)", about: "wine" },
+          { title: "Nonsense", url: "see the producer", about: "producer" },
         ],
       }),
     );
@@ -297,9 +299,83 @@ describe("mapping researchWine", () => {
 
   it("keeps a partly unknown window and drops impossible coordinates", async () => {
     const { ai } = setup(() =>
-      json(reply(JSON.stringify(research({ readyFrom: null, peak: null, origin: { lat: 144, lng: 7 } })))),
+      json(reply(JSON.stringify(research({ readyFrom: null, peak: null, origin: { lat: 144, lng: 7, basis: "appellation" } })))),
     );
     expect(await ai.researchWine(wine)).toMatchObject({ readyFrom: null, peak: null, drinkBy: 2040, origin: null });
+  });
+
+  it("lists only pages about the wine, producer, vintage or region as sources", async () => {
+    const text = JSON.stringify(
+      research({
+        sources: [
+          { title: "Sample tasting note", url: "https://example.com/rocche-alte-2016", about: "wine" },
+          { title: "Castello Vennaro", url: "https://example.com/vennaro", about: "producer" },
+          { title: "Barolo in 2016", url: "https://example.com/vintages/2016", about: "vintage" },
+          { title: "About Barolo", url: "https://example.com/barolo", about: "region" },
+          { title: "Where is Barolo", url: "https://example.org/places/barolo/", about: "location" },
+          { title: "No subject given", url: "https://example.org/unsorted" },
+          { title: "A subject that is not one", url: "https://example.org/other", about: "geography" },
+        ],
+      }),
+    );
+    const annotations = [
+      // Cited by the search too, but the model said it was only used to find the place.
+      { type: "url_citation", title: "Where is Barolo", url: "https://example.org/places/barolo#map" },
+      { type: "url_citation", title: "Latitude and longitude of Barolo", url: "https://example.net/italy/barolo" },
+      { type: "url_citation", title: "Barolo", url: "https://example.net/gps-coordinates/barolo" },
+      { type: "url_citation", title: "Grower profile", url: "https://example.net/growers/vennaro" },
+    ];
+    const { ai } = setup(() => json(reply(text, { annotations })));
+    expect((await ai.researchWine(wine)).sources).toEqual([
+      { title: "Sample tasting note", url: "https://example.com/rocche-alte-2016" },
+      { title: "Castello Vennaro", url: "https://example.com/vennaro" },
+      { title: "Barolo in 2016", url: "https://example.com/vintages/2016" },
+      { title: "About Barolo", url: "https://example.com/barolo" },
+      { title: "Grower profile", url: "https://example.net/growers/vennaro" },
+    ]);
+  });
+
+  it("keeps a page listed both as a source and as location only, and borrows a title from the citation", async () => {
+    const text = JSON.stringify(
+      research({
+        sources: [
+          { title: "", url: "https://example.com/barolo", about: "location" },
+          { title: "", url: "https://example.com/barolo/", about: "region" },
+        ],
+      }),
+    );
+    const annotations = [{ type: "url_citation", title: "About Barolo", url: "https://example.com/barolo" }];
+    const { ai } = setup(() => json(reply(text, { annotations })));
+    expect((await ai.researchWine(wine)).sources).toEqual([{ title: "About Barolo", url: "https://example.com/barolo/" }]);
+  });
+
+  it.each(["producer", "appellation", "region"])("keeps a point whose basis is the %s", async (basis) => {
+    const { ai } = setup(() => json(reply(JSON.stringify(research({ origin: { lat: 44.61, lng: 7.94, basis } })))));
+    expect((await ai.researchWine(wine)).origin).toEqual({ lat: 44.61, lng: 7.94, basis });
+  });
+
+  it.each([
+    ["the middle of a large area", { lat: 36.78, lng: -119.42, basis: "area_centre" }],
+    ["no basis", { lat: 36.78, lng: -119.42 }],
+    ["a basis that is not one", { lat: 36.78, lng: -119.42, basis: "search" }],
+  ])("drops a point that came with %s", async (_, origin) => {
+    const { ai } = setup(() => json(reply(JSON.stringify(research({ origin })))));
+    expect(await ai.researchWine(wine)).toMatchObject({ origin: null, rung: 2, drinkBy: 2040 });
+  });
+
+  it("tells the model both rules and gives it a way to say what each page and point is", async () => {
+    const { ai, sent } = setup(() => json(reply(JSON.stringify(research()))));
+    await ai.researchWine(wine);
+    const { instructions, text } = sent().body;
+    expect(instructions).toContain("opened only to find where a place is");
+    expect(instructions).toContain("is not a source");
+    expect(instructions).toContain("whole state or a whole country");
+    expect(instructions).toContain("never use coordinates from a page that gives the geographic centre");
+    const { sources, origin } = text.format.schema.properties;
+    expect(sources.items.properties.about.enum).toEqual(["wine", "producer", "vintage", "region", "location"]);
+    expect(sources.items.required).toContain("about");
+    expect(origin.anyOf[0].properties.basis.enum).toEqual(["producer", "appellation", "region", "area_centre"]);
+    expect(origin.anyOf[0].required).toContain("basis");
   });
 
   it("makes the reason one line", async () => {

@@ -9,11 +9,14 @@ import {
   AiError,
   AiResponseError,
   CONFIDENCE_LEVELS,
+  ORIGIN_BASES,
   RUNGS,
+  SOURCE_SUBJECTS,
   WINE_COLOURS,
   type CellarBottle,
   type Confidence,
-  type Coordinates,
+  type OriginBasis,
+  type ResearchOrigin,
   type LabelReadResult,
   type Recommendation,
   type ResearchResult,
@@ -135,26 +138,84 @@ export function confidenceForRung(rung: Rung, claimed: Confidence): Confidence {
   return allowed[0];
 }
 
-function origin(value: unknown): Coordinates | null {
+/**
+ * A point is kept only when it is a real place on the map and the model said
+ * what it is the location of: the producer, the appellation or the wine
+ * region. A point with no such basis (the middle of a state found by search,
+ * or no basis at all) is dropped, and the wine waits for a better one.
+ */
+function origin(value: unknown): ResearchOrigin | null {
   if (!isObject(value)) return null;
   const { lat, lng } = value;
   if (typeof lat !== "number" || typeof lng !== "number") return null;
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
-  return { lat, lng };
+  const basis = typeof value.basis === "string" ? value.basis.trim().toLowerCase() : "";
+  if (!(ORIGIN_BASES as readonly string[]).includes(basis)) return null;
+  return { lat, lng, basis: basis as OriginBasis };
 }
 
-function sources(listed: unknown, citations: ResearchSource[]): ResearchSource[] {
-  const fromDocument = (Array.isArray(listed) ? listed : [])
-    .filter(isObject)
-    .map((s) => ({ title: line(s.title), url: line(s.url) }));
-  const byUrl = new Map<string, ResearchSource>();
-  // The model's own list first, then anything else the web search cited.
-  for (const candidate of [...fromDocument, ...citations]) {
-    const url = candidate.url.trim();
-    if (!isHttpUrl(url) || byUrl.has(url)) continue;
-    byUrl.set(url, { title: line(candidate.title) || new URL(url).hostname, url });
+/** The same page however its address was written: no fragment, no trailing slash, host in lower case. */
+function pageKey(url: string): string {
+  const parsed = new URL(url);
+  parsed.hash = "";
+  return parsed.href.replace(/\/$/, "");
+}
+
+// A cited page the model did not list has no stated subject. One that is plainly a page of coordinates is left out.
+const COORDINATES_PAGE = /\b(latitude|longitude|lat ?long|coordinates|geohack|geographic cent(er|re))\b/i;
+
+function isCoordinatesPage(title: string, url: string): boolean {
+  const { hostname, pathname } = new URL(url);
+  let path = pathname;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    // An address that does not decode is judged as written.
   }
-  return [...byUrl.values()];
+  return COORDINATES_PAGE.test(title) || COORDINATES_PAGE.test(`${hostname} ${path}`.replace(/[-_/+.]+/g, " "));
+}
+
+/**
+ * Sources are pages about the wine, its producer, its vintage or its region.
+ * From the model's own list, only entries that say they are about one of
+ * those are kept; a page it marked as used for location only is dropped, and
+ * stays dropped when the web search cited it too. Other pages the search cited
+ * follow, unless they are plainly pages of coordinates.
+ */
+function sources(listed: unknown, citations: ResearchSource[]): ResearchSource[] {
+  const byPage = new Map<string, ResearchSource>();
+  const notSources = new Set<string>();
+  const titles = new Map<string, string>();
+  for (const citation of citations) {
+    const url = citation.url.trim();
+    if (isHttpUrl(url) && line(citation.title) && !titles.has(pageKey(url))) titles.set(pageKey(url), line(citation.title));
+  }
+
+  for (const entry of (Array.isArray(listed) ? listed : []).filter(isObject)) {
+    const url = line(entry.url);
+    if (!isHttpUrl(url)) continue;
+    const key = pageKey(url);
+    const about = typeof entry.about === "string" ? entry.about.trim().toLowerCase() : "";
+    if (!(SOURCE_SUBJECTS as readonly string[]).includes(about)) {
+      notSources.add(key);
+      continue;
+    }
+    if (byPage.has(key)) continue;
+    byPage.set(key, { title: line(entry.title) || titles.get(key) || new URL(url).hostname, url });
+  }
+  // A page listed twice, once as a source and once as location only, is a source.
+  for (const key of byPage.keys()) notSources.delete(key);
+
+  for (const citation of citations) {
+    const url = citation.url.trim();
+    if (!isHttpUrl(url)) continue;
+    const key = pageKey(url);
+    if (byPage.has(key) || notSources.has(key)) continue;
+    const title = line(citation.title);
+    if (isCoordinatesPage(title, url)) continue;
+    byPage.set(key, { title: title || new URL(url).hostname, url });
+  }
+  return [...byPage.values()];
 }
 
 export function parseResearch(output: ResponsesOutput): ResearchResult {

@@ -5,7 +5,22 @@
  * not have.
  */
 import { type Clock, type Db, type Wine, getWine, listWines, systemClock, updateWine } from "@/lib/db";
-import { type Coordinates, type Place, isValidCoordinates, lookupOrigin, samePlace } from "./lookup";
+import { type Coordinates, type Place, isValidCoordinates, isWholeArea, lookupOrigin, samePlace } from "./lookup";
+
+/** A point from research, with what it is the location of when the research said. */
+export type ResearchedPoint = Coordinates & { basis?: "producer" | "appellation" | "region" };
+
+/**
+ * Whether a researched point may stand for this wine. When the wine's place is
+ * a whole state or country, a point for "the appellation" is the middle of
+ * that area, which is not where the wine is from: only the producer's location
+ * or a smaller wine region's is taken.
+ */
+export function researchedPointFor(place: Place, researched: ResearchedPoint | null): Coordinates | null {
+  if (!isValidCoordinates(researched)) return null;
+  if (isWholeArea(place) && researched.basis !== "producer" && researched.basis !== "region") return null;
+  return { lat: researched.lat, lng: researched.lng };
+}
 
 const hasOrigin = (wine: Pick<Wine, "lat" | "lng">) => wine.lat !== null && wine.lng !== null;
 
@@ -28,19 +43,21 @@ export function originColumnsAfterEdit(before: Wine, after: Place): { lat?: numb
 }
 
 /**
- * Gives a wine without a point one: the table's when it has the place,
- * otherwise the one the research supplied, when that is a real point. A wine
- * that already has a point is left alone. Returns the wine as it now stands.
+ * Gives a wine without a point one: the table's when it has the place (so a
+ * wine from "California" gets the table's point for California, whatever the
+ * research found), otherwise the one the research supplied, when that is a
+ * real point and may stand for the wine (`researchedPointFor`). A wine that
+ * already has a point is left alone. Returns the wine as it now stands.
  */
 export function placeWine(
   db: Db,
   wineId: number,
-  researched: Coordinates | null = null,
+  researched: ResearchedPoint | null = null,
   clock: Clock = systemClock,
 ): Wine | undefined {
   const wine = getWine(db, wineId);
   if (!wine || hasOrigin(wine)) return wine;
-  const origin = lookupOrigin(wine) ?? (isValidCoordinates(researched) ? researched : null);
+  const origin = lookupOrigin(wine) ?? researchedPointFor(wine, researched);
   if (!origin) return wine;
   return updateWine(db, wineId, { lat: origin.lat, lng: origin.lng }, clock) ?? wine;
 }

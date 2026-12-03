@@ -62,8 +62,11 @@ const research = JSON.stringify({
   rung: 2,
   confidence: "medium",
   reason: "Earlier vintages of this wine drank well from ten years on.",
-  sources: [{ title: "Vennaro vintages", url: "https://example.com/vennaro" }],
-  origin: { lat: 44.61, lng: 7.94 },
+  sources: [
+    { title: "Vennaro vintages", url: "https://example.com/vennaro", about: "wine" },
+    { title: "Map of Piedmont", url: "https://example.com/map-of-piedmont", about: "location" },
+  ],
+  origin: { lat: 44.61, lng: 7.94, basis: "appellation" },
 });
 const jpeg = { data: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]), mediaType: "image/jpeg" };
 
@@ -204,7 +207,9 @@ describe("operations on plan usage", () => {
     );
     const result = await ai.researchWine(wine);
     expect(result).toMatchObject({ readyFrom: 2026, peak: 2032, drinkBy: 2040, rung: 2, confidence: "medium" });
+    // The page used only to find the place is not a source.
     expect(result.sources.map((s) => s.url)).toEqual(["https://example.com/vennaro", "https://example.com/barolo-2016"]);
+    expect(result.origin).toEqual({ lat: 44.61, lng: 7.94, basis: "appellation" });
     expect(mock.calls(RESPONSES)[0].json().tools).toEqual([{ type: "web_search" }]);
   });
 

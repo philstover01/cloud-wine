@@ -9,7 +9,9 @@ import {
   AiError,
   CONFIDENCE_LEVELS,
   DRINK_STATUSES,
+  ORIGIN_BASES,
   RUNGS,
+  SOURCE_SUBJECTS,
   WINE_COLOURS,
   type CellarBottle,
   type LabelImage,
@@ -54,6 +56,11 @@ export const LABEL_SCHEMA = object({
   style: nullable("string"),
 });
 
+/** What the model calls a page it opened only to find coordinates. Such a page is never a source. */
+export const LOCATION_ONLY = "location";
+/** What the model calls a point that is only the middle of a large area. Such a point is never kept. */
+export const AREA_CENTRE = "area_centre";
+
 export const RESEARCH_SCHEMA = object({
   readyFrom: nullable("integer"),
   peak: nullable("integer"),
@@ -61,8 +68,24 @@ export const RESEARCH_SCHEMA = object({
   rung: { type: "integer", enum: [...RUNGS] },
   confidence: { type: "string", enum: [...CONFIDENCE_LEVELS] },
   reason: { type: "string" },
-  sources: { type: "array", items: object({ title: { type: "string" }, url: { type: "string" } }) },
-  origin: { anyOf: [object({ lat: { type: "number" }, lng: { type: "number" } }), { type: "null" }] },
+  sources: {
+    type: "array",
+    items: object({
+      title: { type: "string" },
+      url: { type: "string" },
+      about: { type: "string", enum: [...SOURCE_SUBJECTS, LOCATION_ONLY] },
+    }),
+  },
+  origin: {
+    anyOf: [
+      object({
+        lat: { type: "number" },
+        lng: { type: "number" },
+        basis: { type: "string", enum: [...ORIGIN_BASES, AREA_CENTRE] },
+      }),
+      { type: "null" },
+    ],
+  },
 });
 
 export const RECOMMEND_SCHEMA = object({
@@ -98,8 +121,10 @@ Rules:
 - readyFrom, peak and drinkBy are calendar years with readyFrom <= peak <= drinkBy. The lower the rung, the wider the window. Use null only when you cannot say at all.
 - For a non-vintage wine, count from the current year, ${currentYear}.
 - reason: one plain sentence, under 140 characters, in your own words, saying what the window rests on. Do not quote or closely paraphrase a critic or any other source.
-- sources: the pages you relied on, each with its title and full URL. Only pages you opened in this search; an empty list at rung 4.
-- origin: latitude and longitude of the centre of the appellation, or of the region when there is no appellation, or null when unknown.`;
+- sources: the pages you relied on for the window, each with its title, its full URL and what it is about: "wine" (this wine), "producer", "vintage" (how the year went) or "region" (the appellation or wine region). Only pages you opened in this search; an empty list at rung 4.
+- A page you opened only to find where a place is (a map, a gazetteer, a page of coordinates) is not a source. Leave it out, or if you list it, mark it "${LOCATION_ONLY}".
+- origin: latitude and longitude of where the wine comes from, and its basis: "appellation" (the appellation named on the wine), "region" (the wine region it comes from, when there is no appellation) or "producer" (the producer's winery or vineyards). Null when unknown.
+- When the appellation or region is a whole state or a whole country (for example "California" or "France"), never give the middle of that area, and never use coordinates from a page that gives the geographic centre of a state or country. Give the producer's location, or the smaller wine region the wine actually comes from, or null. A point that is only the middle of a large area has the basis "${AREA_CENTRE}" and will be thrown away.`;
 }
 
 export const RECOMMEND_INSTRUCTIONS = `You are the sommelier for a household cellar app. From the bottles listed, suggest what to open for the occasion. Answer with JSON only.
