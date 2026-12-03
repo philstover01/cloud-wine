@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 import { ConfirmBottle } from "@/components/ConfirmBottle";
 import { STUB_FIXTURES } from "@/lib/ai/stub/fixtures";
 
@@ -27,6 +31,8 @@ const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Add to the cellar" }));
 
 afterEach(() => {
+  router.push.mockReset();
+  router.replace.mockReset();
   vi.unstubAllGlobals();
 });
 

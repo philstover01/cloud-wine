@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import type { WineDetails } from "@/lib/ai/types";
 import {
   EMPTY_FORM,
@@ -11,24 +12,42 @@ import {
   toForm,
   toPayload,
 } from "@/components/WineFields";
+import { downscalePhoto } from "@/lib/photos/downscale";
+import { discardPhoto, uploadPhoto } from "@/lib/photos/upload";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 
 type ConfirmBottleProps = {
   /** The stored label photo, as returned by the upload: "2026/….jpg". */
   photoId: string;
+  /** Replaced in tests. Shrinks a retaken photo in the browser before upload. */
+  prepare?: (file: Blob) => Promise<Blob>;
 };
 
 type Phase = "reading" | "editing" | "saving" | "saved";
+/** What is under way besides reading and saving: a retake, or a cancel. */
+type Busy = "retaking" | "cancelling" | null;
 type Saved = { wineId: number | null; matched: boolean; bottlesInCellar: number };
 
 const READ_FAILED = "We could not read this label. Type the details in instead.";
 const SAVE_FAILED = "That did not save. Try again.";
+const RETAKE_FAILED = "That photo did not save. Try again.";
+const CANCEL_FAILED = "That did not cancel. Try again.";
+
+// The app's quiet button: shorter than the main one, outlined, and still well over 44px to tap.
+const SECOND_CHOICE =
+  "flex min-h-12 flex-1 items-center justify-center rounded-card border border-mist bg-white px-4 text-center text-base font-medium text-burgundy";
 
 /**
  * The confirm screen. The label is read, every field is shown for editing with
- * the vintage flagged for a second look, and saving adds the bottle.
+ * the vintage flagged for a second look, and saving adds the bottle. There are
+ * two other ways on: take the photo again, or cancel. Both remove the photo
+ * that is not wanted. The page gives each photo its own copy of this screen
+ * (`key`), so a retake starts from a fresh read.
  */
-export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
+export function ConfirmBottle({ photoId, prepare = downscalePhoto }: ConfirmBottleProps) {
+  const router = useRouter();
+  const retakeId = useId();
+  const [busy, setBusy] = useState<Busy>(null);
   const [phase, setPhase] = useState<Phase>("reading");
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,6 +119,81 @@ export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
     }
   }
 
+  async function retake(file: File) {
+    setBusy("retaking");
+    setNotice(null);
+    let next: string;
+    try {
+      next = await uploadPhoto(file, prepare);
+    } catch (cause) {
+      // The first photo is still here, and so is everything typed.
+      setNotice(cause instanceof Error && cause.message ? cause.message : RETAKE_FAILED);
+      setBusy(null);
+      return;
+    }
+    // The new photo is safe, so the old one can go. If that fails the retake
+    // still goes ahead: a stray file is better than a person stuck here.
+    await discardPhoto(photoId);
+    router.replace(`/add?photo=${next}`);
+  }
+
+  async function cancel() {
+    setBusy("cancelling");
+    setNotice(null);
+    if (await discardPhoto(photoId)) {
+      router.replace("/");
+      return;
+    }
+    setNotice(CANCEL_FAILED);
+    setBusy(null);
+  }
+
+  const waiting = busy !== null || phase === "saving";
+  const progress =
+    busy === "retaking"
+      ? "Saving the new photo…"
+      : busy === "cancelling"
+        ? "Cancelling…"
+        : phase === "saving"
+          ? "Adding the bottle…"
+          : null;
+
+  // Side by side under the main button: within reach of a thumb, never mistaken for it.
+  const otherWays = (
+    <div className="flex w-full gap-2">
+      <input
+        id={retakeId}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="peer sr-only"
+        disabled={waiting}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          // Clear the field so taking the same shot twice still fires a change.
+          event.target.value = "";
+          if (file) void retake(file);
+        }}
+      />
+      <label
+        htmlFor={retakeId}
+        className={`${SECOND_CHOICE} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky ${
+          waiting ? "opacity-60" : "cursor-pointer active:bg-mist/40"
+        }`}
+      >
+        Retake photo
+      </label>
+      <button
+        type="button"
+        onClick={() => void cancel()}
+        disabled={waiting}
+        className={`${SECOND_CHOICE} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:bg-mist/40 disabled:opacity-60`}
+      >
+        Cancel
+      </button>
+    </div>
+  );
+
   const photo = (
     <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-card border border-mist bg-white">
       {/* Served by our own signed-in-only route, so next/image is not used. */}
@@ -148,13 +242,12 @@ export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
         <h1 className="text-2xl font-semibold text-burgundy">Check the label</h1>
         {photo}
         <p role="status" className="text-base text-ink/80">
-          Reading the label…
+          {progress ?? notice ?? "Reading the label…"}
         </p>
+        {otherWays}
       </section>
     );
   }
-
-  const saving = phase === "saving";
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
@@ -167,25 +260,19 @@ export function ConfirmBottle({ photoId }: ConfirmBottleProps) {
       <WineMainFields values={values} errors={errors} set={set} />
       <WineMoreFields values={values} errors={errors} set={set} />
 
-      <Link
-        href="/"
-        className="mx-auto flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2"
-      >
-        Not now
-      </Link>
-
       {/* Stays within reach of a thumb however long the form is. */}
       <div className="sticky bottom-0 -mx-6 flex flex-col items-center gap-2 border-t border-mist bg-canvas px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <p role="status" className="text-center text-sm font-medium text-burgundy empty:hidden">
-          {saving ? "Adding the bottle…" : notice}
+          {progress ?? notice}
         </p>
         <button
           type="submit"
-          disabled={saving}
+          disabled={waiting}
           className="flex min-h-14 w-full items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90 disabled:opacity-60"
         >
           Add to the cellar
         </button>
+        {otherWays}
       </div>
     </form>
   );
