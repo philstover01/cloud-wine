@@ -219,3 +219,7 @@
 - Verified locally from a clean `npm ci`: lint, typecheck, test, build all pass; the audit was shown to fail for a new route with no check, for the check removed from the import route, and for the import route added to the open list (each reverted); the built app on throwaway data sent an unpaired device from `/import` and `/log` to `/pair` and answered 401 on `/api/import` and `/api/log/export`. Not verified: a real phone, a real Sign in with ChatGPT member.
 - Decisions (details in the PR): stacked on all three dependencies by merging their branches; unpaired access is checked at the proxy and at each handler; pages rely on the proxy alone, as on PR #9; wines already on the list are not moved by an import.
 - Nothing added to INBOX. Next eligible: none; every remaining ticket is in review or waits on Phil (CW-06, CW-09).
+
+## 2026-12-02 — repair: PR #9 (CW-07) merged with `main` after CW-05 merged
+- PR #8 (CW-05) merged and left PR #9 in conflict in `CLAUDE.md` only. Merged `main` into `cw-07-members-pairing` (merge commit), keeping the CW-07 notes. No code change.
+- Verified locally from a clean `npm ci`: lint, typecheck, test (805), build all pass. PR #9 no longer waits on any other PR; its diff is now CW-07 alone.
