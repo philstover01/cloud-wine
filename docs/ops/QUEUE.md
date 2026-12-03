@@ -226,7 +226,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for each message and for remove and move.
 
 ### CW-71 — One-command update for a self-hosted install
-- status: ready
+- status: in-progress
 - depends_on: —
 - goal: the first real install has no way to pick up merged fixes. Add `npm run update` (a script under `scripts/`): refuse if the working tree has local changes, take a backup first, `git pull --ff-only`, `npm ci`, `npm run build`, then restart the launchd service if it is installed (otherwise print how to restart); print the old and new commit and whether the app answered on 127.0.0.1 afterwards; leave the running app untouched if the build fails. Document it in docs/SELF_HOST.md section 9, including an optional nightly launchd agent that runs it.
 - acceptance: script logic unit-tested with the shell-outs mocked (clean tree, dirty tree, build failure, no service installed).
