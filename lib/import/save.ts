@@ -9,6 +9,7 @@ import {
   systemClock,
   transaction,
 } from "@/lib/db";
+import { originColumns } from "@/lib/origins/place";
 import { wineIdentityKey } from "@/lib/wines/identity";
 import type { ImportedWine } from "./read";
 
@@ -76,7 +77,8 @@ export function saveImport(
         result.leftAlone++;
         continue;
       }
-      const wine = existing ?? createWine(tx, one.wine, clock);
+      // A new wine gets its point on the map from the bundled table, as one added by photo or by hand does.
+      const wine = existing ?? createWine(tx, { ...one.wine, ...originColumns(one.wine) }, clock);
       if (!existing) {
         onList.set(key, wine);
         result.newWines++;
