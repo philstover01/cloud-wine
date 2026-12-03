@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getDataDir } from "@/lib/db";
+import { PRIVATE_DIR_MODE, PRIVATE_FILE_MODE } from "@/lib/private-files";
 import { MAX_PHOTO_BYTES } from "./limits";
 
 export const PHOTO_TYPES = {
@@ -62,8 +63,8 @@ export async function savePhoto(bytes: Uint8Array, options: SavePhotoOptions = {
   const id = `${year}/${randomUUID()}.${extension}`;
   const relative = path.posix.join("photos", id);
   const file = path.join(options.dataDir ?? getDataDir(), "photos", year, path.basename(id));
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, bytes, { flag: "wx" });
+  await fs.mkdir(path.dirname(file), { recursive: true, mode: PRIVATE_DIR_MODE });
+  await fs.writeFile(file, bytes, { flag: "wx", mode: PRIVATE_FILE_MODE });
 
   return { id, path: relative, contentType: PHOTO_TYPES[extension], bytes: bytes.length };
 }

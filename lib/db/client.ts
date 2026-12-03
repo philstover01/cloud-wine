@@ -3,6 +3,7 @@ import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { getDataDir, getDatabasePath, getMigrationsDir } from "./config";
+import { makeDataDirPrivateSync, makePrivateDirSync, PRIVATE_FILE_MODE } from "../private-files";
 import * as schema from "./schema";
 
 export type Db = BetterSQLite3Database<typeof schema>;
@@ -26,9 +27,14 @@ export type OpenDatabase = {
  */
 export function openDatabase(options: OpenDatabaseOptions = {}): OpenDatabase {
   const dataDir = options.dataDir ?? getDataDir();
-  fs.mkdirSync(dataDir, { recursive: true });
+  // Owner-only: the cellar, the photos and the sign-ins are nobody else's.
+  makePrivateDirSync(dataDir);
 
   const file = getDatabasePath(dataDir);
+  // SQLite would create the file readable by everyone; make it first, closed.
+  // The -wal and -shm files it adds later take their permissions from this one.
+  fs.closeSync(fs.openSync(file, "a", PRIVATE_FILE_MODE));
+  makeDataDirPrivateSync(dataDir, file);
   const sqlite = new Database(file);
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
