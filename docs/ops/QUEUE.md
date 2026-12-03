@@ -208,7 +208,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for the links, the progress states (queued, running, done, failed) and that the after-add screen updates when research completes.
 
 ### CW-68 — Research fills in what the label does not say
-- status: in-progress
+- status: in-review (PR #31)
 - depends_on: —
 - goal: a front label often omits appellation, region, country and grapes (Phil's first bottle came back with all four blank). When research runs, let it return these details; fill only fields that are empty, never overwrite what a person typed or confirmed, mark them as "from research" on the wine page, and re-run the origins lookup when a place is filled in.
 - acceptance: tests that empty fields are filled, typed fields are kept, and the map point updates.
