@@ -1,4 +1,5 @@
 import type { WineColour } from "@/lib/ai/types";
+import { dayKey } from "@/lib/cellar/consumed-details";
 import { type Db, getWine, listBottles, listPhotos } from "@/lib/db";
 import { type ResearchReport, researchReport } from "@/lib/research/report";
 
@@ -9,6 +10,8 @@ export type WinePageBottle = {
   /** ISO 8601, UTC. */
   addedAt: string;
   consumedAt: string | null;
+  /** The day it was drunk where the app runs, "2026-12-02"; null for a bottle in the cellar. */
+  drunkOn: string | null;
   /** 1 to 5, when the bottle was rated. */
   rating: number | null;
   note: string | null;
@@ -58,6 +61,7 @@ export function winePage(db: Db, wineId: number, today: Date = new Date()): Wine
     inCellar: bottle.status === "in_cellar",
     addedAt: bottle.addedAt,
     consumedAt: bottle.consumedAt,
+    drunkOn: bottle.status === "in_cellar" || !bottle.consumedAt ? null : dayKey(new Date(bottle.consumedAt)),
     rating: bottle.rating,
     note: bottle.note?.trim() || null,
   });
