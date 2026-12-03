@@ -46,7 +46,11 @@ export function useResearchReport(wineId: number, initial: ResearchReport | null
         const response = await fetch(`/api/wines/${wineId}/research`);
         const reply: unknown = await response.json().catch(() => null);
         if (stopped) return;
-        if (response.ok && isReport(reply)) setReport(reply);
+        if (response.ok && isReport(reply)) {
+          setReport(reply);
+          // The answer is in: nothing more to ask.
+          if (!isUnderWay(reply.state)) return;
+        }
       } catch {
         // A dropped connection: ask again on the next round.
       }
