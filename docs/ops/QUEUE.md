@@ -208,19 +208,19 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for the links, the progress states (queued, running, done, failed) and that the after-add screen updates when research completes.
 
 ### CW-68 — Research fills in what the label does not say
-- status: in-progress
+- status: in-review (PR #31)
 - depends_on: —
 - goal: a front label often omits appellation, region, country and grapes (Phil's first bottle came back with all four blank). When research runs, let it return these details; fill only fields that are empty, never overwrite what a person typed or confirmed, mark them as "from research" on the wine page, and re-run the origins lookup when a place is filled in.
 - acceptance: tests that empty fields are filled, typed fields are kept, and the map point updates.
 
 ### CW-69 — American English throughout
-- status: ready
+- status: in-review (PR #32)
 - depends_on: —
 - goal: the app's audience is in the US. Use American spelling in every user-facing string, document and export header ("Color", not "Colour"; "gray"; "favorite") and American date order ("December 3, 2026", not "3 December 2026"), and add a test that fails on the common British spellings in `app/`, `components/` and `docs/`. Internal identifiers and database columns may stay as they are.
 - acceptance: spelling test passes; no user-facing British spellings remain.
 
 ### CW-70 — Clearer errors and member housekeeping
-- status: ready
+- status: in-review (PR #33)
 - depends_on: —
 - goal: from the first real use. (1) When label reading or research fails because the member has not signed in with ChatGPT, say so on the phone ("Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine"), not "We could not read this label". (2) Show the read-failure message at the top of the confirm screen, above the empty fields, not only above the button. (3) `npm run member -- remove <name>` and a Remove control on the host page, refused while the member has paired devices unless confirmed. (4) When a person signs in with ChatGPT and a hand-added member has the same name or was just used on this host, offer to move that member's devices to the signed-in member.
 - acceptance: tests for each message and for remove and move.
@@ -230,3 +230,9 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - depends_on: —
 - goal: the first real install has no way to pick up merged fixes. Add `npm run update` (a script under `scripts/`): refuse if the working tree has local changes, take a backup first, `git pull --ff-only`, `npm ci`, `npm run build`, then restart the launchd service if it is installed (otherwise print how to restart); print the old and new commit and whether the app answered on 127.0.0.1 afterwards; leave the running app untouched if the build fails. Document it in docs/SELF_HOST.md section 9, including an optional nightly launchd agent that runs it.
 - acceptance: script logic unit-tested with the shell-outs mocked (clean tree, dirty tree, build failure, no service installed).
+
+### CW-72 — The demo and the quick start open without pairing
+- status: ready
+- depends_on: —
+- goal: added 2026-12-03 by the check-in from the CW-67 run's open point, confirmed in the code: `npm run demo` sends the browser to "Pair this device", while the README says the demo needs "no sign-in", and "Quick start with your own cellar" says "open http://localhost:3000 and add a bottle" with no pairing step. (1) In demo mode only (`CLOUD_WINE_DEMO=1`), a browser on the machine itself (`isLoopbackRequest`) is let in as a demo member that the demo seed creates; any other device still has to pair, and nothing changes when demo mode is off. (2) In the README's own-cellar quick start, add the household member and pairing steps (or point to the section of docs/SELF_HOST.md that has them) before "add a bottle". Do not loosen `decideAccess` outside demo mode and do not add to `OPEN_TO_UNPAIRED`.
+- acceptance: tests that in demo mode a loopback request reaches the cellar and a request from elsewhere is sent to pair; that with demo mode off a loopback request is still sent to pair; the route audit still passes; the README matches what a new person sees.
