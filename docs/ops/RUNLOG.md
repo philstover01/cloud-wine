@@ -326,3 +326,10 @@
 - Decisions (details in the PR): a wine that names only a country now gets a pin at that country's point.
 - Open point for Phil: the original "whole world" view did not reproduce in the demo. If it still happens on the Mac mini, look in the Places list for a stray place.
 - Nothing added to INBOX.
+
+## 2026-12-03 — CW-75 Wording and consistency pass → in-review (PR #38)
+- PRs #34 to #37 were open, green and clean against `main`, so there was nothing to repair. CW-75 was the first `ready` ticket (no dependencies). Branch `cw-75-wording` is from `cw-74-map-fit`.
+- (1) Labels, counts and messages say "opened", never "drunk". The button reads "Opened a bottle", and the log's first filter is "All bottles". (2) Every screen heading is the new `components/PageHeading.tsx`, left-aligned. (3) The "Back to the cellar" links are gone. (4) The guests placeholder reads "Optional". (5) Every screen was checked scrolled at 375×812: the bar stays on top. A field or anchor scrolled into view used to stop under the sticky bar; `scroll-padding-top` fixes that. README screenshots retaken. `tests/wording.test.ts` is new. 1396 tests in total. No schema change, migration or new dependency.
+- Verified locally: lint, typecheck, test and build all pass, plus a headless browser run on the demo. Not verified: a real phone, dark mode.
+- Decisions (details in the PR): code names and the log's address values (`show=drunk`) stay as they are; the research prompt to the model is left alone; "Back to the start" stays; lines under a heading are left-aligned along with it.
+- Nothing added to INBOX. Next eligible: CW-76, stacked on `cw-75-wording` while PR #38 is open.

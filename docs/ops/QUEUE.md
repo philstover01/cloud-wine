@@ -252,7 +252,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for the bounds calculation (one pin, several pins, none) and for whole-area grouping.
 
 ### CW-75 — Wording and consistency pass
-- status: in-progress
+- status: in-review (PR #38)
 - depends_on: —
 - goal: from the screen review. (1) As a label or status, "drunk" reads badly ("0 drunk", "Cellar and drunk", "in the cellar and drunk"): use "opened" for the state and counts everywhere; the action button stays plain ("Opened a bottle"). (2) Page headings are centered on some screens and left-aligned on others; left-align all of them. (3) With the top bar on every screen, remove the "Back to the cellar" links. (4) Placeholder "1 to 99, if you like" becomes "Optional". (5) Check every screen for the top bar overlapping content when scrolled.
 - acceptance: copy test that fails on "drunk" in user-facing strings; headings share one component or class.
