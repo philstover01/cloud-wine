@@ -347,3 +347,12 @@
 - Verified: lint, typecheck, test (92 files, 1435 tests) and build all pass. Playwright at 375×812 against the demo: after saving, the page lands with the card just below the top bar.
 - Decisions (details in the PR): the line compares researched dates and notes when a person's own date stays; a first research still says "The research is in."; per-date "Go back to the research" stays on the screen.
 - Nothing added to INBOX. Next eligible: CW-78 (CW-74 done), stacked on `cw-77-window-way-out` while PR #40 is open.
+
+## 2026-12-04 — CW-78 Places with real depth → in-review (PR #41)
+- PR #40 was open and clean against `main`, so there was nothing to repair. CW-78 was the first `ready` ticket (CW-74 is done). Branch `cw-78-place-depth` is from `cw-77-window-way-out`, so #40 merges first.
+- A wine's place is now a ladder: country › region › sub-region › appellation › vineyard. Migration 0005 adds `wines.sub_region`, `wines.vineyard` and `research.grape_sources`. The table (`lib/origins/table.ts`) has 736 places, each with its parent, and 194 have an "About this place" line. The rungs a wine does not name come from the table (`lib/origins/ladder.ts`). The wine page has a "Where it comes from" card. The cellar and log filters and the map's Places list work at any rung, with counts.
+- A wine labeled "California" or with another whole state or country is never given a narrower place by research. Research lists where its grapes come from instead; the list is shown on the wine page and used for the map pin.
+- Verified: lint, typecheck, test (94 files, 1475 tests) and build all pass. Playwright at 375×812 against the demo: no sideways scroll, and the filter, card and map list all work. Not verified: a live model returning grape sources.
+- Decisions (details in the PR): the ladder is worked out from the table, not stored; about lines cover the main places and the rest fall back to a parent's line; the log export and CellarTracker's SubRegion column are unchanged.
+- Nothing added to INBOX. Next eligible: CW-79, stacked on `cw-78-place-depth` while PR #41 is open.
+
