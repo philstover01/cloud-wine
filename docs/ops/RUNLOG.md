@@ -333,3 +333,10 @@
 - Verified locally: lint, typecheck, test and build all pass, plus a headless browser run on the demo. Not verified: a real phone, dark mode.
 - Decisions (details in the PR): code names and the log's address values (`show=drunk`) stay as they are; the research prompt to the model is left alone; "Back to the start" stays; lines under a heading are left-aligned along with it.
 - Nothing added to INBOX. Next eligible: CW-76, stacked on `cw-75-wording` while PR #38 is open.
+
+## 2026-12-03 — CW-76 About this wine → in-review (PR #39)
+- PRs #34 to #38 were open and clean against `main`, so there was nothing to repair. CW-76 was the first `ready` ticket (no dependencies). Branch `cw-76-about-wine` is from `cw-75-wording`.
+- Research now also returns a profile written in the app's own words: style, taste, a line on the producer, and two or three foods. Each part is null when the research found nothing reliable. The prompt and the strict schema ask for it, and `profileFrom` (`lib/ai/profile.ts`) checks it. It is stored as `research.profile` (migration 0004), so researching again refreshes it. It is shown as an "About this wine" card above the drinking window and left out when there is none. Stub fixtures carry profiles and sample `sourceText`, and a test checks that no profile shares 6 words in a row with its source text. The demo cellar has profiles on 10 wines.
+- Verified: lint, typecheck, test (91 files, 1425 tests) and build all pass. Playwright at 375×812 against the demo shows the card above the window with no sideways scroll. Not verified: a live model.
+- Decisions (details in the PR): one sources list, kept under the drinking window; the card is hidden when there is no profile; the copy check runs in tests only, since the app never has the source pages' text.
+- Nothing added to INBOX. Next eligible: CW-77, stacked on `cw-76-about-wine` while PR #39 is open.
