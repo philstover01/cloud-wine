@@ -232,7 +232,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: script logic unit-tested with the shell-outs mocked (clean tree, dirty tree, build failure, no service installed).
 
 ### CW-72 — The demo and the quick start open without pairing
-- status: in-progress
+- status: in-review (PR #35)
 - depends_on: —
 - goal: added 2026-12-03 by the check-in from the CW-67 run's open point, confirmed in the code: `npm run demo` sends the browser to "Pair this device", while the README says the demo needs "no sign-in", and "Quick start with your own cellar" says "open http://localhost:3000 and add a bottle" with no pairing step. (1) In demo mode only (`CLOUD_WINE_DEMO=1`), a browser on the machine itself (`isLoopbackRequest`) is let in as a demo member that the demo seed creates; any other device still has to pair, and nothing changes when demo mode is off. (2) In the README's own-cellar quick start, add the household member and pairing steps (or point to the section of docs/SELF_HOST.md that has them) before "add a bottle". Do not loosen `decideAccess` outside demo mode and do not add to `OPEN_TO_UNPAIRED`.
 - acceptance: tests that in demo mode a loopback request reaches the cellar and a request from elsewhere is sent to pair; that with demo mode off a loopback request is still sent to pair; the route audit still passes; the README matches what a new person sees.
