@@ -288,7 +288,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: layout, assign, move, free-on-open and find tested; grid usable one-handed at 375px; no slot ever holds two bottles unless it is a bin.
 
 ### CW-81 — Walk the rack: guided loading
-- status: in-progress
+- status: in-review (PR #43)
 - depends_on: CW-79
 - goal: split out of CW-79 (its "guided loading" notes, unchanged). So nobody has to work out a position by hand: (a) pick a rack and a starting row; the app names the position in large type ("Left rack · row 1 · left side · front") and opens the camera; (b) after each photo it moves to the next position by itself, in loading order (`rowSlots` / `nextFreePlace` in `lib/cabinet/layout.ts`): front, second, third on one side, then the other side, then the next row down; (c) big one-tap buttons for "Empty", "Same wine as the last one" (no new photo or label read, just another bottle of that wine in this position) and "Back one"; (d) label reads and research run in the background as in rapid add, with a single confirm pass at the end of each row or rack; (e) a thin strip shows where you are in the rack (row 7 of 21) and the session can be paused and resumed later at the same position; (f) positions are numbered as everywhere else.
 - acceptance: the walk order, "Same wine as the last one", "Empty", "Back one" and resume tested; saving puts each bottle in its position and never puts two bottles in one slot; usable one-handed at 375px.
