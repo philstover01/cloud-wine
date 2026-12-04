@@ -246,7 +246,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: layout test or screenshot check at 375 by 812 showing five rows; grouping and order tested; tap targets stay at least 44px.
 
 ### CW-74 — The map opens on your wines
-- status: ready
+- status: in-progress
 - depends_on: —
 - goal: the map opens zoomed out to the whole world with one small cluster. Fit the view to the pins on load and when the toggle changes (a sensible maximum zoom for a single place, padding so pins are not at the edge). Two wines that are both simply "California" show as two places: when a wine's place is a whole state or country, pin it at one shared point for that area so they group, and name the place in the Places list.
 - acceptance: tests for the bounds calculation (one pin, several pins, none) and for whole-area grouping.
