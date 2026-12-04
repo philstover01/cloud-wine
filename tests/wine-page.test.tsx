@@ -77,6 +77,8 @@ describe("wine page", () => {
     expect(screen.getByText(`${label.name} ${label.vintage ?? "NV"}`)).toBeInTheDocument();
 
     const card = windowCard();
+    // The drinking window screen comes back here, to this card.
+    expect(card).toHaveAttribute("id", "drinking-window");
     const words = { high: "High", medium: "Medium", low: "Low" }[research.confidence];
     const dots = { high: "●●●", medium: "●●○", low: "●○○" }[research.confidence];
     expect(within(card).getByText(new RegExp(`Confidence: ${words}`))).toHaveTextContent(dots);

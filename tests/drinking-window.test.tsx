@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DrinkingWindow } from "@/components/DrinkingWindow";
 import type { ResearchEntry, ResearchReport } from "@/lib/research/report";
 
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 // Original sample data; not a real wine or a real source.
 const looked: ResearchEntry = {
   id: 7,
@@ -58,7 +61,10 @@ const show = (initial = report(), pollMs = 5) =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  router.push.mockClear();
 });
+
+const backLinks = () => screen.queryAllByRole("link", { name: "Back to the wine" });
 
 describe("drinking window", () => {
   it("shows the window, the status as a word, the confidence as a word, and the reason", () => {
@@ -93,6 +99,7 @@ describe("drinking window", () => {
     await waitFor(() => expect(status()).toHaveTextContent("Saved."));
     expect(calls).toEqual([{ url: "/api/wines/12/research/override", method: "PUT", body: { drinkBy: 2040 } }]);
     expect(field("Drink by")).toHaveAccessibleDescription("Your own date. The research says 2034.");
+    expect(router.push).toHaveBeenCalledWith("/wines/12#drinking-window");
   });
 
   it("emptying your own date goes back to the research", async () => {
@@ -172,7 +179,11 @@ describe("drinking window", () => {
     fireEvent.click(screen.getByRole("button", { name: "Research again" }));
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Researching…" })).toBeDisabled());
-    await waitFor(() => expect(status()).toHaveTextContent("The research is in."));
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(
+        "Ready from moved from 2027 to 2028; at its best moved from 2030 to 2031; drink by moved from 2034 to 2036, but your own date stays.",
+      ),
+    );
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
       "POST /api/wines/12/research",
       "GET /api/wines/12/research",
@@ -196,8 +207,9 @@ describe("drinking window", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Researching…" })).toBeInTheDocument());
     type("Drink by", "204");
 
-    await waitFor(() => expect(status()).toHaveTextContent("The research is in."));
+    await waitFor(() => expect(status()).toHaveTextContent("Drink by moved from 2034 to 2036."));
     expect(field("Drink by")).toHaveValue("204");
+    expect(screen.getByRole("button", { name: "Save dates" })).toBeInTheDocument();
   });
 
   it("says so when the research does not come back", async () => {
@@ -236,5 +248,51 @@ describe("drinking window", () => {
     await waitFor(() => expect(status()).toHaveTextContent("The research is in."));
     expect(calls).toHaveLength(1);
     expect(field("Drink by")).toHaveValue("2034");
+  });
+
+  describe("the way out", () => {
+    it("is back to the wine while the dates are as they were", () => {
+      show();
+      expect(screen.queryByRole("button", { name: "Save dates" })).not.toBeInTheDocument();
+      expect(backLinks()).toHaveLength(1);
+      expect(backLinks()[0]).toHaveAttribute("href", "/wines/12#drinking-window");
+    });
+
+    it("becomes Save dates once a date is edited, with back to the wine still there", () => {
+      show();
+      type("Drink by", "2040");
+      expect(screen.getByRole("button", { name: "Save dates" })).toBeEnabled();
+      expect(backLinks()).toHaveLength(1);
+      expect(backLinks()[0]).toHaveAttribute("href", "/wines/12#drinking-window");
+
+      type("Drink by", "2034");
+      expect(screen.queryByRole("button", { name: "Save dates" })).not.toBeInTheDocument();
+      expect(backLinks()).toHaveLength(1);
+    });
+
+    it("is back to the wine after research lands and fills the fields, and says what changed", async () => {
+      const later: ResearchEntry = { ...looked, id: 8, drinkBy: 2035 };
+      stubApi(
+        { status: 202, body: report({ researching: true }) },
+        { body: report({ window: { readyFrom: 2027, peak: 2030, drinkBy: 2035 }, research: later, history: [later, looked] }) },
+      );
+      show();
+      fireEvent.click(screen.getByRole("button", { name: "Research again" }));
+
+      await waitFor(() => expect(status()).toHaveTextContent("Drink by moved from 2034 to 2035."));
+      expect(field("Drink by")).toHaveValue("2035");
+      expect(screen.queryByRole("button", { name: "Save dates" })).not.toBeInTheDocument();
+      expect(backLinks()).toHaveLength(1);
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("says so when the research kept the same dates", async () => {
+      const later: ResearchEntry = { ...looked, id: 8, reason: "Looked again." };
+      stubApi({ status: 202, body: report({ researching: true }) }, { body: report({ research: later, history: [later, looked] }) });
+      show();
+      fireEvent.click(screen.getByRole("button", { name: "Research again" }));
+
+      await waitFor(() => expect(status()).toHaveTextContent("The research is in. The dates did not change."));
+    });
   });
 });

@@ -198,7 +198,7 @@ function WindowCard({ wine, today }: WinePageProps) {
   const underWay = isUnderWay(report.state);
 
   return (
-    <section aria-labelledby="window-heading" className={CARD}>
+    <section id="drinking-window" aria-labelledby="window-heading" className={CARD}>
       <h2 id="window-heading" className="text-lg font-semibold text-burgundy">
         Drinking window
       </h2>
