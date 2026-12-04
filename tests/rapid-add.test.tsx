@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { RapidAdd } from "@/components/RapidAdd";
 import { STUB_FIXTURES } from "@/lib/ai/stub/fixtures";
 import { MAX_RAPID_ADD } from "@/lib/cellar/limits";
-import { renderEmptyHome } from "./render-home";
+import AddPage from "@/app/add/page";
 
 const label = (id: string) => STUB_FIXTURES.find((f) => f.id === id)!.label;
 const barolo = label("vennaro-barolo-2016");
@@ -76,11 +76,11 @@ beforeEach(() => window.sessionStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("rapid add", () => {
-  it("is one tap from home", async () => {
-    await renderEmptyHome();
+  it("is on the Add screen, one tap from the bar at the top", async () => {
+    render(await AddPage({ searchParams: Promise.resolve({}) }));
     const link = screen.getByRole("link", { name: "Add several in a row" });
     expect(link).toHaveAttribute("href", "/add/several");
-    expect(link).toHaveClass("min-h-11");
+    expect(link).toHaveClass("min-h-12");
   });
 
   it("opens the rear camera straight from a button a thumb can hit", () => {

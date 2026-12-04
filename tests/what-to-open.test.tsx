@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import HomePage from "@/app/page";
 import WhatToOpenPage from "@/app/open/page";
+import { MORE_LINKS } from "@/components/SiteNav";
 import { WhatToOpen } from "@/components/WhatToOpen";
 import type { CellarWine } from "@/lib/cellar/list";
 import { addBottle, closeDb, createWine, getDb } from "@/lib/db";
@@ -86,12 +87,11 @@ afterEach(() => {
 });
 
 describe("what should we open?", () => {
-  it("is one tap from the cellar home", async () => {
+  it("is under More in the bar at the top, not a button on the cellar home", async () => {
     stubApi({ ok: true, body: {} });
     await renderPage(() => HomePage({}), 1);
-    const link = screen.getByRole("link", { name: "What should we open?" });
-    expect(link).toHaveAttribute("href", "/open");
-    expect(link.className).toContain("min-h-12");
+    expect(screen.queryByRole("link", { name: "What should we open?" })).toBeNull();
+    expect(MORE_LINKS).toContainEqual({ href: "/open", label: "What should we open?" });
   });
 
   it("says so when the cellar is empty, with no form", async () => {

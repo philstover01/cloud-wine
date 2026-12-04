@@ -27,6 +27,19 @@ describe("the way around", () => {
     for (const item of [...within(nav()).getAllByRole("link"), more()]) expect(item.className).toContain("min-h-12");
   });
 
+  it("carries the wordmark, small but above the 20px floor, on every screen it is on", () => {
+    for (const pathname of ["/", "/add", "/wines/12", "/map"]) {
+      at.pathname = pathname;
+      const { unmount } = render(<SiteNav />);
+      const wordmark = screen.getByTestId("wordmark");
+      expect(wordmark).toHaveTextContent(/^Cloud Wine$/);
+      expect(wordmark).toHaveClass("font-display", "text-burgundy", "text-[1.75rem]");
+      // Not a heading of its own: each screen's heading is its own.
+      expect(wordmark.closest("h1, h2, h3")).toBeNull();
+      unmount();
+    }
+  });
+
   it("opens More on the map, the log, events and what to open, and closes it again", () => {
     render(<SiteNav />);
     expect(within(nav()).queryByRole("link", { name: "The map" })).toBeNull();
@@ -106,5 +119,10 @@ describe("/add with no photo", () => {
     expect(screen.getByLabelText("Add a bottle")).toHaveAttribute("type", "file");
     expect(screen.getByRole("link", { name: "Add several in a row" })).toHaveAttribute("href", "/add/several");
     expect(screen.getByRole("link", { name: "Type one in" })).toHaveAttribute("href", "/add/by-hand");
+    expect(screen.getByRole("link", { name: "Import from another app" })).toHaveAttribute("href", "/import");
+    for (const link of within(screen.getByRole("navigation", { name: "Other ways to add" })).getAllByRole("link")) {
+      expect(link).toHaveClass("min-h-12");
+      expect(link).toHaveAccessibleDescription();
+    }
   });
 });

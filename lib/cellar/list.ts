@@ -203,6 +203,21 @@ export function cellarTotals(wines: readonly CellarWine[]): CellarTotals {
   return { wines: wines.length, bottles: wines.reduce((sum, wine) => sum + wine.bottles, 0) };
 }
 
+/** One status heading on the cellar list and the wines under it. */
+export type StatusGroup = { status: DrinkStatus | null; wines: CellarWine[]; bottles: number };
+
+/**
+ * The list under status headings in urgency order (Past, Drink up, Peak,
+ * Ready, Hold, then wines with no window yet), each keeping the order it was
+ * given. Statuses with no wine are left out.
+ */
+export function groupByStatus(wines: readonly CellarWine[]): StatusGroup[] {
+  return URGENCY_ORDER.flatMap((status) => {
+    const under = wines.filter((wine) => wine.status === status);
+    return under.length === 0 ? [] : [{ status, wines: under, bottles: cellarTotals(under).bottles }];
+  });
+}
+
 /** "1 bottle", "23 bottles". */
 export function countOf(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;

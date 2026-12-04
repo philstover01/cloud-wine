@@ -48,7 +48,8 @@ const CELLAR = sortByUrgency([
 
 const list = () => screen.getByRole("region", { name: "In the cellar" });
 const rows = () => within(list()).getAllByRole("listitem");
-const producers = () => rows().map((row) => row.textContent?.match(/^[^\d]+?(?=\d+ bottle)/)?.[0]);
+// The producer is the bold start of each row's first line.
+const producers = () => rows().map((row) => row.querySelector(".font-semibold")?.textContent);
 
 afterEach(() => window.history.replaceState(null, "", "/"));
 
@@ -74,14 +75,13 @@ describe("status chip", () => {
 });
 
 describe("cellar list", () => {
-  it("shows every wine in the order given, with its status, bottle count and place", () => {
+  it("shows every wine in the order given, with its status and bottle count", () => {
     render(<Cellar wines={CELLAR} year={2026} />);
     expect(producers()).toEqual(["Tarn Hollow", "Clos des Alouettes", "Poggio Sereno", "Mas de la Garrigue", "Quinta da Serra Alta", "Cave Lumière"]);
 
     const sancerre = rows()[1];
     expect(sancerre).toHaveTextContent("2 bottles");
     expect(sancerre).toHaveTextContent("Sancerre 2022");
-    expect(sancerre).toHaveTextContent("Sancerre · Loire · France");
     expect(within(sancerre).getByText("Drink up")).toBeInTheDocument();
     expect(sancerre).toHaveTextContent("Drink by 2026");
     expect(sancerre).toHaveTextContent("High confidence");
@@ -93,6 +93,40 @@ describe("cellar list", () => {
     expect(rows()[5]).toHaveTextContent("Brut NV");
     expect(rows()[5]).toHaveTextContent("No window yet");
     expect(screen.getByRole("status")).toHaveTextContent("14 bottles of 6 wines");
+  });
+
+  it("groups the list under status headings in urgency order, with counts", () => {
+    render(<Cellar wines={[...CELLAR, wine({ id: 107, producer: "Bramble Ridge", status: "ready", bottles: 2 })]} year={2026} />);
+    const headings = within(list()).getAllByRole("heading", { level: 3 });
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Past1 bottle",
+      "Drink up2 bottles, 1 wine",
+      "Peak3 bottles, 1 wine",
+      "Ready8 bottles, 2 wines",
+      "Hold1 bottle",
+      "No window yet1 bottle",
+    ]);
+    const ready = screen.getByRole("region", { name: /^Ready/ });
+    expect(within(ready).getAllByRole("listitem").map((row) => row.querySelector(".font-semibold")?.textContent)).toEqual([
+      "Mas de la Garrigue",
+      "Bramble Ridge",
+    ]);
+  });
+
+  it("keeps only the groups that match a filter", () => {
+    render(<Cellar wines={CELLAR} year={2026} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Status" }), { target: { value: "hold" } });
+    expect(within(list()).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Hold1 bottle"]);
+  });
+
+  it("keeps each row compact: a small photo, who and what on one line, then status, dates and confidence", () => {
+    render(<Cellar wines={CELLAR} year={2026} />);
+    const sancerre = rows()[1];
+    expect(sancerre.querySelector("img")?.parentElement).toHaveClass("h-11", "w-8");
+    expect(within(sancerre).getByRole("link")).toHaveClass("min-h-14");
+    expect(sancerre.querySelector(".font-semibold")?.parentElement).toHaveTextContent(/^Clos des Alouettes Sancerre 2022$/);
+    // The place is not shown on the row (it is still searchable).
+    expect(sancerre).not.toHaveTextContent("Loire");
   });
 
   it("says a date is the person's own in place of the research's confidence", () => {
@@ -193,7 +227,7 @@ describe("cellar list", () => {
 
   it("gives every control a thumb-sized target", () => {
     render(<Cellar wines={CELLAR} year={2026} />);
-    expect(screen.getByRole("searchbox")).toHaveClass("min-h-12");
+    expect(screen.getByRole("searchbox")).toHaveClass("min-h-11");
     for (const select of screen.getAllByRole("combobox")) expect(select).toHaveClass("min-h-11");
   });
 });
@@ -217,13 +251,15 @@ describe("home page with a cellar", () => {
 
   it("welcomes an empty cellar with the way to add a bottle", async () => {
     render(await HomePage({}));
-    expect(screen.getByRole("heading", { level: 1 })).toContainElement(screen.getByTestId("wordmark"));
+    // The wordmark is in the bar at the top of every screen, not on the page.
+    expect(screen.queryByTestId("wordmark")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Nothing in the cellar yet" })).toBeInTheDocument();
     expect(screen.getByText(/Start by photographing a label/)).toBeInTheDocument();
     expect(screen.getByText("Add a bottle")).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
-  it("lists the cellar most urgent first, under the wordmark, with adding a bottle still one tap away", async () => {
+  it("lists the cellar most urgent first, with adding a bottle still one tap away", async () => {
     const db = getDb();
     const year = new Date().getFullYear();
     const add = (producer: string, bottles: number, window: [number, number, number] | null) => {
@@ -241,12 +277,15 @@ describe("home page with a cellar", () => {
 
     render(await HomePage({ searchParams: Promise.resolve({}) }));
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 })).toContainElement(screen.getByTestId("wordmark"));
+    expect(screen.getByRole("heading", { level: 1, name: "Your cellar" })).toBeInTheDocument();
+    expect(screen.queryByTestId("wordmark")).toBeNull();
+    // "What should we open?" is under More in the bar at the top, not a button here.
+    expect(screen.queryByRole("link", { name: "What should we open?" })).toBeNull();
     expect(producers()).toEqual(["Over", "Closing", "Waiting", "Unknown"]);
     expect(within(list()).getByRole("status")).toHaveTextContent("7 bottles of 4 wines");
     expect(screen.getByText("Add a bottle")).toBeInTheDocument();
     // Script is for the wordmark only: no other heading uses it.
-    for (const heading of screen.getAllByRole("heading", { level: 2 })) expect(heading).not.toHaveClass("font-display");
+    for (const heading of screen.getAllByRole("heading")) expect(heading).not.toHaveClass("font-display");
   });
 
   it("opens with the filters in the page address", async () => {

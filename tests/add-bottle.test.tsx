@@ -37,8 +37,15 @@ describe("add a bottle", () => {
 
   it("has a tap target of at least 44px", () => {
     render(<AddBottle />);
-    // min-h-14 is 56px.
-    expect(screen.getByText("Add a bottle")).toHaveClass("min-h-14", "w-full");
+    // min-h-12 is 48px: slim, and still above 44px.
+    expect(screen.getByText("Add a bottle")).toHaveClass("min-h-12", "w-full");
+  });
+
+  it("is only the one button, with nothing taking room until there is something to say", () => {
+    render(<AddBottle />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("shrinks the photo, uploads it, and opens the confirm screen for it", async () => {
