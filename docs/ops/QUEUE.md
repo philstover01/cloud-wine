@@ -258,7 +258,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: copy test that fails on "drunk" in user-facing strings; headings share one component or class.
 
 ### CW-76 — About this wine
-- status: ready
+- status: in-progress
 - depends_on: —
 - goal: the wine page shows when to drink a wine but nothing about the wine itself. Have research also return a short profile written in the app's own words, never copied from a source: what style of wine it is, what it tends to taste like, a line about the producer, and two or three foods it suits. Store it with the research row, show it as an "About this wine" card above the drinking window, keep the same sources list, and let "research again" refresh it. Empty when research found nothing reliable; never invented.
 - acceptance: stub fixtures include profiles; mapping and display tested; a prompt rule and a test that the profile is not a verbatim copy of any source text supplied in fixtures.
