@@ -299,3 +299,7 @@
 - Decisions (details in the PR): no cookie is set, the demo's device is found by a marker no cookie can match; it also has to be in the database, which only the seed writes and only into an empty one, so a real cellar started with `CLOUD_WINE_DEMO=1` by mistake still pairs; a session paired as someone else wins; the demo member is an ordinary member on the household page.
 - Open point for Phil: in demo mode another site open in the same browser could send a simple request to localhost and be taken as the demo member. It reaches sample data in a temporary folder only. Left as it is; a `Sec-Fetch-Site` check is the fix if wanted.
 - Nothing added to INBOX. No `ready` ticket is left in the queue after this one.
+
+## 2026-12-03 — no ready work
+- Synced `main`. PRs #34 (CW-71) and #35 (CW-72) are open, both clean against `main`, so no repair.
+- All 37 tickets are `done` except CW-71 and CW-72, which are `in-review`. No `ready` ticket; nothing claimed, nothing built, nothing added to INBOX.
