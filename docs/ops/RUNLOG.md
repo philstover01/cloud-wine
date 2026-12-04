@@ -340,3 +340,10 @@
 - Verified: lint, typecheck, test (91 files, 1425 tests) and build all pass. Playwright at 375×812 against the demo shows the card above the window with no sideways scroll. Not verified: a live model.
 - Decisions (details in the PR): one sources list, kept under the drinking window; the card is hidden when there is no profile; the copy check runs in tests only, since the app never has the source pages' text.
 - Nothing added to INBOX. Next eligible: CW-77, stacked on `cw-76-about-wine` while PR #39 is open.
+
+## 2026-12-04 — CW-77 Drinking window screen: a way out after research → in-review (PR #40)
+- No worker PRs were open, so there was nothing to repair. `main` had PRs #34 to #39 merged. CW-77 was the first `ready` ticket (no dependencies). Branch `cw-77-window-way-out` is from `main`.
+- The fixed bar's main button on `/wines/:id/window` is "Back to the wine" while the date fields match the window in force. It becomes "Save dates" once a date is edited, with "Back to the wine" kept as a link under it. When research lands, the status line says what moved in one line ("Drink by moved from 2028 to 2029.") and the fields update in place (`windowChangeLine` in `lib/research/window-change.ts`). Saving and going back lead to `/wines/:id#drinking-window`, which is the card's new anchor on the wine page.
+- Verified: lint, typecheck, test (92 files, 1435 tests) and build all pass. Playwright at 375×812 against the demo: after saving, the page lands with the card just below the top bar.
+- Decisions (details in the PR): the line compares researched dates and notes when a person's own date stays; a first research still says "The research is in."; per-date "Go back to the research" stays on the screen.
+- Nothing added to INBOX. Next eligible: CW-78 (CW-74 done), stacked on `cw-77-window-way-out` while PR #40 is open.

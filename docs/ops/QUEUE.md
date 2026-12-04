@@ -264,7 +264,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: stub fixtures include profiles; mapping and display tested; a prompt rule and a test that the profile is not a verbatim copy of any source text supplied in fixtures.
 
 ### CW-77 — Drinking window screen: a way out after research
-- status: in-progress
+- status: in-review (PR #40)
 - depends_on: —
 - goal: from Phil's use. On `/wines/:id/window`, after "Research again" finishes the only button is "Save dates", which is the wrong action when nothing was typed. (1) The fixed bar's main button is "Back to the wine" whenever the date fields are unchanged; it becomes "Save dates" only once a date is edited, with "Back to the wine" still available as a secondary link. (2) When new research lands, show what changed in one line ("Drink by moved from 2028 to 2029") and update the fields without a reload. (3) Saving or going back returns to the wine page, scrolled to the drinking window card.
 - acceptance: tests for the button state (unchanged, edited, after research) and the what-changed line.
