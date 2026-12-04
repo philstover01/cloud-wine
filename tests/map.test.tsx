@@ -228,7 +228,7 @@ describe("the map", () => {
     fireEvent.click(everything);
     expect(everything).toHaveAttribute("aria-pressed", "true");
     expect(window.location.search).toBe("?show=all");
-    expect(screen.getByRole("status")).toHaveTextContent("9 bottles from 4 places, in the cellar and drunk");
+    expect(screen.getByRole("status")).toHaveTextContent("9 bottles from 4 places, in the cellar and opened");
     // The drunk Sancerre is on the map now, and the map moves to hold everything.
     expect(screen.getByRole("button", { name: /^Sancerre ?1 bottle$/ })).toBeInTheDocument();
     expect(markTexts()).toEqual(["3 places: 7 bottles = 7", "Barossa Valley: 2 bottles of 1 wine = 2"]);
@@ -340,11 +340,11 @@ describe("the map page and the way to it", () => {
     return wine;
   }
 
-  it("shows the cellar from the database, with a way back", async () => {
+  it("shows the cellar from the database, leaving the way back to the top bar", async () => {
     const wine = fill();
     render(await MapPage({}));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The map");
-    expect(screen.getByRole("link", { name: "Back to the cellar" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Back to the cellar" })).toBeNull();
     await drawn();
     expect(markTexts()).toEqual(["Walla Walla Valley: 1 bottle of 1 wine = 1"]);
     fireEvent.click(marks()[0]);

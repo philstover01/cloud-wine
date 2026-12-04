@@ -11,7 +11,7 @@ It runs on a computer you own and is used from your phones. The AI features are 
 <p>
   <img src="docs/screenshots/cellar.png" width="260" alt="The cellar home: a strip of wines to drink soon, then every wine in the cellar with its status, most urgent first">
   <img src="docs/screenshots/wine.png" width="260" alt="A wine's page: its drinking window on a timeline with today marked, the confidence, the reason and the source">
-  <img src="docs/screenshots/log.png" width="260" alt="The full log: every bottle in the cellar and every bottle drunk, with export to CSV and JSON">
+  <img src="docs/screenshots/log.png" width="260" alt="The full log: every bottle in the cellar and every bottle opened, with export to CSV and JSON">
 </p>
 
 The screenshots are the demo's sample cellar. Every wine in it is invented.
@@ -72,7 +72,7 @@ The details the code follows are in [docs/reference/siwc/README.md](docs/referen
 ## What works today
 - Adding bottles by photo, several in a row, or by typing; editing a wine later.
 - Drinking windows with a confidence level, a one-line reason and sources; researching again; setting your own dates.
-- The cellar sorted by what most needs drinking, with search and filters; a page for each wine; marking a bottle drunk with a rating and a note; the full log, with export to CSV and JSON.
+- The cellar sorted by what most needs drinking, with search and filters; a page for each wine; marking a bottle opened with a rating and a note; the full log, with export to CSV and JSON.
 - Household members and pairing: each phone or browser is paired once with a person, from the computer that runs the app.
 - The map of where your wines come from, "What should we open?", events, and import from CellarTracker or InVintory.
 - The `stub`, `openai` and `chatgpt` providers (Sign in with ChatGPT, with `npm run signin`), and the demo.

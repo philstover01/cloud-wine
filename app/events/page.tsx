@@ -2,6 +2,7 @@ import Link from "next/link";
 import { countOf } from "@/lib/cellar/list";
 import { getDb } from "@/lib/db";
 import { eventList } from "@/lib/events/events";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "Events" };
 // Always read from the database as it is now.
@@ -14,11 +15,8 @@ export default function EventsPage() {
   const events = eventList(getDb());
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pt-4 pb-10">
-      <Link href="/" className="flex min-h-11 items-center self-start text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky">
-        Back to the cellar
-      </Link>
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-burgundy">Events</h1>
+        <PageHeading>Events</PageHeading>
         <p className="text-base text-ink/80">Dinners and evenings, and what was opened.</p>
       </div>
       <Link

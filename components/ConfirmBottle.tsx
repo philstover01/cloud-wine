@@ -16,6 +16,7 @@ import {
 import { downscalePhoto } from "@/lib/photos/downscale";
 import { discardPhoto, uploadPhoto } from "@/lib/photos/upload";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
+import { PageHeading } from "@/components/PageHeading";
 
 type ConfirmBottleProps = {
   /** The stored label photo, as returned by the upload: "2026/….jpg". */
@@ -212,8 +213,8 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
       .filter(Boolean)
       .join(" ");
     return (
-      <section className="flex flex-col gap-5 pb-10 text-center" aria-live="polite">
-        <h1 className="text-2xl font-semibold text-burgundy">Added to the cellar</h1>
+      <section className="flex flex-col gap-5 pb-10" aria-live="polite">
+        <PageHeading>Added to the cellar</PageHeading>
         {photo}
         <p className="text-base text-ink">{wine}</p>
         <p className="text-base text-ink/80">
@@ -255,8 +256,8 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
 
   if (phase === "reading") {
     return (
-      <section className="flex flex-col gap-5 text-center">
-        <h1 className="text-2xl font-semibold text-burgundy">Check the label</h1>
+      <section className="flex flex-col gap-5">
+        <PageHeading>Check the label</PageHeading>
         {photo}
         <p role="status" className="text-base text-ink/80">
           {progress ?? notice ?? "Reading the label…"}
@@ -268,7 +269,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
-      <h1 className="text-center text-2xl font-semibold text-burgundy">Check the label</h1>
+      <PageHeading>Check the label</PageHeading>
       {readProblem ? (
         // First thing on the screen, above the empty fields: why they are empty.
         <p role="alert" className="rounded-card border border-mist bg-white p-4 text-base text-ink">
@@ -277,7 +278,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
       ) : null}
       {photo}
       {readProblem ? null : (
-        <p className="text-center text-sm text-ink/80">
+        <p className="text-sm text-ink/80">
           Change anything that does not match the bottle, then add it.
         </p>
       )}

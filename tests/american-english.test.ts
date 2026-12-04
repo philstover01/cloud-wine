@@ -1,8 +1,8 @@
 // @vitest-environment node
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { ROOT, filesUnder, read, shownTexts, sourceFiles } from "./shown-texts";
 
 /**
  * CW-69: the people who use Cloud Wine are in the US, so what they read is in
@@ -23,9 +23,6 @@ import { describe, expect, it } from "vitest";
  *
  * A word that is right as it stands (a place or a producer) goes in ALLOWED.
  */
-const ROOT = process.cwd();
-const SOURCE_DIRS = ["app", "components", "lib", "scripts"];
-const SOURCE = /\.(ts|tsx|mts|mjs|js|jsx)$/;
 const DOC_FILES = ["README.md", "CONTRIBUTING.md", "DESIGN.md"];
 const DOC_DIR = "docs";
 const DOC_SKIP = path.join("docs", "ops");
@@ -72,33 +69,6 @@ function britishIn(text: string): string[] {
   return [...words, ...(text.match(DAY_FIRST) ?? []), ...(text.match(BRITISH_LOCALE) ?? [])];
 }
 
-/** One name from the code, such as "colour" or "wines_colour_check", not words for a person. */
-const isCodeName = (text: string) => /^[a-z][\w./:@[\]-]*$/.test(text) && !/\ben[-_]GB\b/.test(text);
-
-/** Every text a person could be shown from a source file: between tags, and inside quotes. */
-function shownTexts(file: string, source: string): { line: number; text: string }[] {
-  const kind = /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
-  const found: { line: number; text: string }[] = [];
-  const visit = (node: ts.Node) => {
-    const quoted =
-      ts.isStringLiteral(node) ||
-      ts.isNoSubstitutionTemplateLiteral(node) ||
-      node.kind === ts.SyntaxKind.TemplateHead ||
-      node.kind === ts.SyntaxKind.TemplateMiddle ||
-      node.kind === ts.SyntaxKind.TemplateTail;
-    if (ts.isJsxText(node) || quoted) {
-      const text = (node as ts.LiteralLikeNode).text;
-      if (ts.isJsxText(node) || !isCodeName(text)) {
-        found.push({ line: tree.getLineAndCharacterOfPosition(node.getStart()).line + 1, text });
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(tree);
-  return found;
-}
-
 /** "- colour: red, white, …" in a prompt: the field's name goes, what is said about it stays. */
 const withoutFieldNames = (text: string) => text.replace(/^(\s*- )[a-z][a-z_]*(?=:)/gm, "$1");
 
@@ -121,22 +91,9 @@ function docFaults(file: string, source: string): string[] {
   });
 }
 
-function filesUnder(dir: string, wanted: RegExp, skip: string[] = []): string[] {
-  const full = path.join(ROOT, dir);
-  if (!fs.existsSync(full)) return [];
-  return fs.readdirSync(full, { withFileTypes: true }).flatMap((entry) => {
-    const relative = path.join(dir, entry.name);
-    if (skip.includes(relative)) return [];
-    if (entry.isDirectory()) return filesUnder(relative, wanted, skip);
-    return wanted.test(entry.name) ? [relative] : [];
-  });
-}
-
-const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
-
 describe("American English", () => {
   it("has no British spelling or day-first date in what the app shows", () => {
-    const files = SOURCE_DIRS.flatMap((dir) => filesUnder(dir, SOURCE));
+    const files = sourceFiles();
     expect(files.length).toBeGreaterThan(50);
     expect(files.flatMap((file) => sourceFaults(file, read(file)))).toEqual([]);
   });

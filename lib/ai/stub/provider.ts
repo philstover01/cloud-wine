@@ -114,7 +114,7 @@ const UNRESEARCHED_SCORE = 2;
 
 const STATUS_PHRASE: Record<DrinkStatus, string> = {
   peak: "At its peak",
-  drink_up: "Should be drunk soon",
+  drink_up: "Should be opened soon",
   ready: "Ready to drink",
   past: "Past its window, so open it before it fades further",
   hold: "Still young, but you asked",

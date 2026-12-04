@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EditWine } from "@/components/EditWine";
 import { getDb, getWine, listBottles } from "@/lib/db";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "Change this wine" };
 // Always read from the database as it is now.
@@ -36,7 +37,7 @@ export default async function EditWinePage({ params }: EditWinePageProps) {
         />
       ) : (
         <>
-          <h1 className="text-2xl font-semibold text-burgundy">That wine is not on the list</h1>
+          <PageHeading>That wine is not on the list</PageHeading>
           <p className="text-base text-ink/80">It may have been changed on another phone.</p>
           <Link
             href="/"

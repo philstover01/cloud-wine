@@ -94,7 +94,7 @@ function summary(scope: MapScope, pins: MapPin[], unplacedBottles: number): stri
   }
   if (bottles === 0) return "None of these bottles has a place on the map yet.";
   const counted = `${countOf(bottles, "bottle")} from ${countOf(pins.length, "place")}`;
-  return scope === "cellar" ? `${counted} in the cellar` : `${counted}, in the cellar and drunk`;
+  return scope === "cellar" ? `${counted} in the cellar` : `${counted}, in the cellar and opened`;
 }
 
 /**

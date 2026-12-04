@@ -5,7 +5,7 @@ import { type FormEvent, useId, useState } from "react";
 import { LabelPhoto } from "@/components/Cellar";
 import { StatusChip } from "@/components/StatusChip";
 import { countOf } from "@/lib/cellar/list";
-import { GUESTS_RANGE, OCCASION_TEXT_MAX, type OccasionFieldErrors, parseOccasion } from "@/lib/sommelier/occasion";
+import { OCCASION_TEXT_MAX, type OccasionFieldErrors, parseOccasion } from "@/lib/sommelier/occasion";
 import type { Suggestion } from "@/lib/sommelier/suggest";
 
 const FAILED = "We could not come up with suggestions. Try again.";
@@ -13,7 +13,6 @@ const LOOK_AGAIN = "Some details need another look.";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky";
 const PRIMARY = `flex min-h-14 w-full items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas active:opacity-90 disabled:opacity-60 ${FOCUS}`;
-const QUIET = `mx-auto flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2 ${FOCUS}`;
 const INPUT = `w-full rounded-card border border-mist bg-white px-3 py-2.5 text-base text-ink placeholder:text-ink/60 ${FOCUS}`;
 
 type FieldProps = {
@@ -144,7 +143,7 @@ export function WhatToOpen() {
               autoComplete="off"
               value={guests}
               onChange={(event) => setGuests(event.target.value)}
-              placeholder={`${GUESTS_RANGE.min} to ${GUESTS_RANGE.max}, if you like`}
+              placeholder="Optional"
               aria-describedby={describedBy}
               aria-invalid={invalid || undefined}
               className={`min-h-12 tabular-nums ${INPUT}`}
@@ -197,10 +196,6 @@ export function WhatToOpen() {
           )}
         </section>
       )}
-
-      <Link href="/" className={QUIET}>
-        Back to the cellar
-      </Link>
     </div>
   );
 }

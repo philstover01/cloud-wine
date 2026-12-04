@@ -55,7 +55,7 @@ export function parseConsumedChanges(input: unknown, today: Date = new Date()): 
   if (drunkOn !== undefined) {
     const day = typeof drunkOn === "string" ? middayOf(drunkOn.trim()) : null;
     const latest = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 23, 59, 59);
-    if (!day) errors.drunkOn = "Give the day it was drunk.";
+    if (!day) errors.drunkOn = "Give the day it was opened.";
     else if (day > latest) errors.drunkOn = "That day has not come yet.";
     else if (day.getFullYear() < EARLIEST_YEAR) errors.drunkOn = `Keep this to ${EARLIEST_YEAR} or later.`;
     else changes.drunkOn = dayKey(day);

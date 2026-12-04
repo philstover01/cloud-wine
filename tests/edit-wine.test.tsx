@@ -133,12 +133,12 @@ describe("change a wine", () => {
     fireEvent.click(screen.getByRole("button", { name: "One fewer" }));
     expect(field("Bottles in the cellar")).toHaveValue("2");
     expect(field("Bottles in the cellar")).toHaveAccessibleDescription(
-      "Saving takes 1 bottle off the list without logging it as drunk.",
+      "Saving takes 1 bottle off the list without logging it as opened.",
     );
 
     type("Bottles in the cellar", "0");
     expect(field("Bottles in the cellar")).toHaveAccessibleDescription(
-      "Saving takes 3 bottles off the list without logging them as drunk.",
+      "Saving takes 3 bottles off the list without logging them as opened.",
     );
     expect(screen.getByRole("button", { name: "One fewer" })).toBeDisabled();
 

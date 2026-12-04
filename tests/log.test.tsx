@@ -47,7 +47,7 @@ describe("the full log", () => {
       "Tarn Hollow",
       "Bodega Sin Lugar",
     ]);
-    expect(screen.getByRole("status")).toHaveTextContent("7 bottles of 6 wines: 3 in the cellar, 4 drunk");
+    expect(screen.getByRole("status")).toHaveTextContent("7 bottles of 6 wines: 3 in the cellar, 4 opened");
   });
 
   it("shows where each wine is from, its vintage, its days and its rating", () => {
@@ -56,7 +56,7 @@ describe("the full log", () => {
     expect(drunk).toHaveTextContent("Tarn Hollow");
     expect(drunk).toHaveTextContent("Old Vine Grenache 2014");
     expect(drunk).toHaveTextContent("Barossa · Australia");
-    expect(drunk).toHaveTextContent("Drunk November 20, 2026");
+    expect(drunk).toHaveTextContent("Opened November 20, 2026");
     expect(drunk).toHaveTextContent("Added October 1, 2026");
     expect(drunk).toHaveTextContent("Rated 4 out of 5");
     expect(drunk).toHaveTextContent("★★★★☆");
@@ -84,7 +84,7 @@ describe("the full log", () => {
     render(<Log bottles={kase} />);
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toHaveTextContent("12 bottles");
-    expect(screen.getByRole("status")).toHaveTextContent("12 bottles of 1 wine: 12 in the cellar, 0 drunk");
+    expect(screen.getByRole("status")).toHaveTextContent("12 bottles of 1 wine: 12 in the cellar, 0 opened");
   });
 
   it("can be put in another order", () => {
@@ -92,7 +92,7 @@ describe("the full log", () => {
     expect(within(select("Order")).getAllByRole("option").map((o) => o.textContent)).toEqual([
       "Newest first",
       "Oldest first",
-      "Last drunk first",
+      "Last opened first",
       "Producer, A to Z",
       "Oldest vintage first",
       "Youngest vintage first",
@@ -115,9 +115,9 @@ describe("the full log", () => {
   it("can be narrowed to the cellar or to bottles drunk, by colour, by place, and searched", () => {
     render(<Log bottles={BOTTLES} />);
 
-    fireEvent.change(select("In the cellar or drunk"), { target: { value: "drunk" } });
+    fireEvent.change(select("In the cellar or opened"), { target: { value: "drunk" } });
     expect(rows()).toHaveLength(4);
-    expect(screen.getByRole("status")).toHaveTextContent("4 bottles of 4 wines match: 0 in the cellar, 4 drunk");
+    expect(screen.getByRole("status")).toHaveTextContent("4 bottles of 4 wines match: 0 in the cellar, 4 opened");
 
     fireEvent.change(select("Color"), { target: { value: "white" } });
     expect(producers()).toEqual(["Cave Lumière", "Clos des Alouettes"]);
@@ -148,13 +148,13 @@ describe("the full log", () => {
 
   it("keeps the view in the page address, and opens with the one found there", () => {
     const { unmount } = render(<Log bottles={BOTTLES} />);
-    fireEvent.change(select("In the cellar or drunk"), { target: { value: "drunk" } });
+    fireEvent.change(select("In the cellar or opened"), { target: { value: "drunk" } });
     fireEvent.change(select("Order"), { target: { value: "rating" } });
     expect(window.location.search).toBe("?show=drunk&sort=rating");
     unmount();
 
     render(<Log bottles={BOTTLES} />);
-    expect(select("In the cellar or drunk")).toHaveValue("drunk");
+    expect(select("In the cellar or opened")).toHaveValue("drunk");
     expect(select("Order")).toHaveValue("rating");
     expect(rows()).toHaveLength(4);
   });
@@ -171,7 +171,7 @@ describe("the full log", () => {
 
   it("has nothing to tap under 44px tall, and a search field that does not zoom the phone", () => {
     render(<Log bottles={BOTTLES} />);
-    for (const name of ["In the cellar or drunk", "Color", "Country or region", "Order"]) expect(select(name)).toHaveClass("min-h-11");
+    for (const name of ["In the cellar or opened", "Color", "Country or region", "Order"]) expect(select(name)).toHaveClass("min-h-11");
     expect(screen.getByRole("searchbox")).toHaveClass("min-h-12", "text-base");
     for (const name of ["Export CSV", "Export JSON"]) expect(screen.getByRole("link", { name })).toHaveClass("min-h-12");
   });
@@ -208,15 +208,15 @@ describe("the log page and the way to it", () => {
     if (allDrunk) updateBottle(db, second.id, drunk);
   }
 
-  it("shows the log from the database, with a way back to the cellar", async () => {
+  it("shows the log from the database, leaving the way back to the top bar", async () => {
     fill();
     render(await LogPage({}));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The full log");
-    expect(screen.getByRole("link", { name: "Back to the cellar" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Back to the cellar" })).toBeNull();
     expect(rows()).toHaveLength(2);
     expect(rows()[0]).toHaveTextContent("Added November 2, 2026");
-    expect(rows()[1]).toHaveTextContent("Drunk November 20, 2026");
-    expect(screen.getByRole("status")).toHaveTextContent("2 bottles of 1 wine: 1 in the cellar, 1 drunk");
+    expect(rows()[1]).toHaveTextContent("Opened November 20, 2026");
+    expect(screen.getByRole("status")).toHaveTextContent("2 bottles of 1 wine: 1 in the cellar, 1 opened");
   });
 
   it("opens with the view in its address", async () => {
@@ -224,7 +224,7 @@ describe("the log page and the way to it", () => {
     window.history.replaceState(null, "", "/log?show=drunk");
     render(await LogPage({ searchParams: Promise.resolve({ show: "drunk" }) }));
     expect(rows()).toHaveLength(1);
-    expect(select("In the cellar or drunk")).toHaveValue("drunk");
+    expect(select("In the cellar or opened")).toHaveValue("drunk");
   });
 
   it("says so when nothing has been logged", async () => {

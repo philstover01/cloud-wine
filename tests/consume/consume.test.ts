@@ -180,7 +180,7 @@ describe("parseConsumedChanges", () => {
   });
 
   it.each(["", "yesterday", "2026-02-31", "2026-13-01", "02/12/2026", 20261202, null])("refuses %s as a day", (drunkOn) => {
-    expect(parse({ drunkOn })).toEqual({ ok: false, errors: { drunkOn: "Give the day it was drunk." } });
+    expect(parse({ drunkOn })).toEqual({ ok: false, errors: { drunkOn: "Give the day it was opened." } });
   });
 
   it("allows today and tomorrow (a phone a time zone ahead), not later, and not before 1900", () => {

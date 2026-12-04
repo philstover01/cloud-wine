@@ -7,6 +7,7 @@ import { EMPTY_FORM, type FormValues, WineMainFields, WineMoreFields, toForm, to
 import { MAX_RAPID_ADD } from "@/lib/cellar/limits";
 import { downscalePhoto } from "@/lib/photos/downscale";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
+import { PageHeading } from "@/components/PageHeading";
 
 type RapidAddProps = {
   /** Replaced in tests. Shrinks the photo in the browser before upload. */
@@ -257,10 +258,10 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
   if (phase === "done") {
     const total = added.reduce((sum, wine) => sum + wine.added, 0);
     return (
-      <section className="flex flex-col gap-5 pb-10 text-center" aria-live="polite">
-        <h1 className="text-2xl font-semibold text-burgundy">
+      <section className="flex flex-col gap-5 pb-10" aria-live="polite">
+        <PageHeading>
           {total > 0 ? `${bottles(total)} added to the cellar` : "Already in the cellar"}
-        </h1>
+        </PageHeading>
         <ul className="flex flex-col gap-2 text-left">
           {added.map((wine) => (
             <li key={wine.wineId}>
@@ -295,8 +296,8 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
 
   if (phase === "shooting") {
     return (
-      <section className="flex flex-col gap-5 pb-48 text-center">
-        <h1 className="text-2xl font-semibold text-burgundy">Add several bottles</h1>
+      <section className="flex flex-col gap-5 pb-48">
+        <PageHeading>Add several bottles</PageHeading>
         <p className="text-base text-ink/80">
           Take one photo per bottle. Labels are read while you keep going, and you check them all at the end.
         </p>
@@ -368,8 +369,8 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
-      <h1 className="text-center text-2xl font-semibold text-burgundy">Check the labels</h1>
-      <p className="text-center text-sm text-ink/80">
+      <PageHeading>Check the labels</PageHeading>
+      <p className="text-sm text-ink/80">
         {kept.length === 0
           ? "No bottles left to check."
           : "Change anything that does not match the bottle, then add them all."}

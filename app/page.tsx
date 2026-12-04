@@ -5,6 +5,7 @@ import { ResearchProgress } from "@/components/ResearchProgress";
 import { cellarInventory } from "@/lib/cellar/inventory";
 import { parseCellarFilters } from "@/lib/cellar/list";
 import { getDb, listLog } from "@/lib/db";
+import { PageHeading } from "@/components/PageHeading";
 
 // Always read from the database as it is now.
 export const dynamic = "force-dynamic";
@@ -27,8 +28,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   if (wines.length === 0) {
     return (
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-4 px-6 pt-16 pb-28 text-center">
-        <h1 className="text-2xl font-semibold text-burgundy">Nothing in the cellar yet</h1>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-6 pt-16 pb-28">
+        <PageHeading>Nothing in the cellar yet</PageHeading>
         <p className="text-base text-ink/80">
           Your household&rsquo;s wine list. Start by photographing a label.
         </p>

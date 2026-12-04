@@ -108,7 +108,7 @@ describe("saveEvent (create)", () => {
     const syrah = wine("Estate Syrah", 1);
     expect(saveEvent(temp.db, details({ open: [{ wineId: 999, bottles: 1 }] }), now)).toMatchObject({ ok: false, reason: "bottles", error: "One of those wines is no longer on the list." });
     for (const id of [syrah.ids[0], 999]) {
-      expect(saveEvent(temp.db, details({ bottleIds: [id] }), now)).toMatchObject({ ok: false, reason: "bottles", error: expect.stringContaining("no longer marked as drunk") });
+      expect(saveEvent(temp.db, details({ bottleIds: [id] }), now)).toMatchObject({ ok: false, reason: "bottles", error: expect.stringContaining("no longer marked as opened") });
     }
     expect(listEvents(temp.db)).toEqual([]);
   });

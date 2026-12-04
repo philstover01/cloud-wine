@@ -109,7 +109,7 @@ describe("POST /api/recommend", () => {
       reason: "At its peak, and a red suits the food.",
       wine: { id: peak.wine.id, producer: "Cerro Alto", bottles: 2, status: "peak" },
     });
-    expect(picks[1]).toMatchObject({ bottleId: drinkUp.bottles[0].id, reason: "Should be drunk soon.", wine: { status: "drink_up" } });
+    expect(picks[1]).toMatchObject({ bottleId: drinkUp.bottles[0].id, reason: "Should be opened soon.", wine: { status: "drink_up" } });
     const wines = picks.map((pick: { wine: { id: number } }) => pick.wine.id);
     expect(wines).not.toContain(hold.wine.id);
     expect(wines).not.toContain(gone.wine.id);

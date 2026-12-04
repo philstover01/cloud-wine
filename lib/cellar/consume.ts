@@ -76,7 +76,7 @@ export function changeConsumed(db: Db, bottleId: number, changes: ConsumedChange
     const set: { consumedAt?: string; rating?: number | null; note?: string | null } = {};
     if (changes.drunkOn !== undefined && changes.drunkOn !== drunk(before).drunkOn) {
       const midday = middayOf(changes.drunkOn);
-      if (!midday) throw new RangeError("Give the day it was drunk.");
+      if (!midday) throw new RangeError("Give the day it was opened.");
       set.consumedAt = midday.toISOString();
     }
     if (changes.rating !== undefined) set.rating = changes.rating;

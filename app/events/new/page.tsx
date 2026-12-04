@@ -3,6 +3,7 @@ import { EventForm } from "@/components/EventForm";
 import { dayKey } from "@/lib/cellar/consumed-details";
 import { getDb } from "@/lib/db";
 import { eventChoices } from "@/lib/events/events";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "Save an event" };
 // Always read from the database as it is now.
@@ -15,7 +16,7 @@ export default function NewEventPage() {
       <Link href="/events" className="flex min-h-11 items-center self-start text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky">
         Back to events
       </Link>
-      <h1 className="text-2xl font-semibold text-burgundy">Save an event</h1>
+      <PageHeading>Save an event</PageHeading>
       <EventForm choices={eventChoices(getDb())} today={dayKey(new Date())} />
     </main>
   );

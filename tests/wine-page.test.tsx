@@ -213,12 +213,12 @@ describe("wine page", () => {
       }),
     );
     const card = screen.getByRole("region", { name: "Bottles" });
-    expect(card).toHaveTextContent("3 bottles in the cellar. 1 bottle drunk.");
+    expect(card).toHaveTextContent("3 bottles in the cellar. 1 bottle opened.");
     const inCellar = within(within(card).getByRole("list", { name: "In the cellar" })).getAllByRole("listitem");
     expect(inCellar.map((item) => item.textContent)).toEqual(["2 added November 1, 2026", "1 added November 15, 2026"]);
-    const drunk = within(within(card).getByRole("list", { name: "Drunk" })).getAllByRole("listitem");
+    const drunk = within(within(card).getByRole("list", { name: "Opened" })).getAllByRole("listitem");
     expect(drunk).toHaveLength(1);
-    expect(drunk[0]).toHaveTextContent("Drunk November 20, 2026");
+    expect(drunk[0]).toHaveTextContent("Opened November 20, 2026");
     expect(drunk[0]).toHaveTextContent("4 out of 5");
 
     const notes = screen.getByRole("region", { name: "Notes" });
@@ -232,9 +232,9 @@ describe("wine page", () => {
     expect(screen.getByRole("region", { name: "Notes" })).toHaveTextContent("No notes yet.");
   });
 
-  it("leads back to the cellar and on to the screens that change the wine", () => {
+  it("leaves the way back to the top bar and leads on to the screens that change the wine", () => {
     show(fromFixture(firstOnRung(1)));
-    expect(screen.getByRole("link", { name: "Back to the cellar" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Back to the cellar" })).toBeNull();
     expect(screen.getByRole("link", { name: "Change this wine" })).toHaveAttribute("href", "/wines/12/edit");
     expect(screen.getByRole("link", { name: "Change the dates or research again" })).toHaveAttribute("href", "/wines/12/window");
   });
@@ -277,7 +277,7 @@ describe("/wines/:id", () => {
       expect(screen.getByRole("heading", { level: 1, name: label.producer })).toBeInTheDocument();
       expect(screen.getByText(research.reason)).toBeInTheDocument();
       expect(screen.getByRole("region", { name: "Bottles" })).toHaveTextContent("1 bottle in the cellar.");
-      expect(screen.getByRole("button", { name: "Drank a bottle" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Opened a bottle" })).toBeEnabled();
     }));
 
   it("shows a stored wine that has not been researched", () =>
@@ -313,7 +313,7 @@ describe("wine page: events", () => {
     expect(links[0]).toHaveTextContent("December 1, 2026 · 2 bottles");
     expect(links[1]).toHaveTextContent("November 29, 2026");
     expect(links[1]).not.toHaveTextContent("bottles");
-    expect(within(screen.getByRole("list", { name: "Drunk" })).getByText("at Sunday dinner")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Opened" })).getByText("at Sunday dinner")).toBeInTheDocument();
   });
 
   it("leaves the card out for a wine never opened at an event", () => {

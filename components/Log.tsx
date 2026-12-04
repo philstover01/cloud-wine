@@ -34,7 +34,7 @@ const COLOUR_NAMES: Record<WineColour, string> = { red: "Red", white: "White", r
 const SORT_NAMES: Record<LogSort, string> = {
   newest: "Newest first",
   oldest: "Oldest first",
-  drunk: "Last drunk first",
+  drunk: "Last opened first",
   producer: "Producer, A to Z",
   "vintage-old": "Oldest vintage first",
   "vintage-young": "Youngest vintage first",
@@ -79,7 +79,7 @@ function LogRow({ line }: { line: LogLine }) {
       >
         <span className="flex items-baseline justify-between gap-2">
           <span className="truncate text-base font-semibold text-ink">{line.producer}</span>
-          <span className="shrink-0 text-sm text-ink/80">{line.inCellar ? "In the cellar" : "Drunk"}</span>
+          <span className="shrink-0 text-sm text-ink/80">{line.inCellar ? "In the cellar" : "Opened"}</span>
         </span>
         <span className="text-base text-ink">
           {line.name} {line.vintage ?? "NV"}
@@ -93,7 +93,7 @@ function LogRow({ line }: { line: LogLine }) {
             </>
           ) : (
             <>
-              <span>{line.drunkDay ? `Drunk ${line.drunkDay}` : "Drunk"}</span>
+              <span>{line.drunkDay ? `Opened ${line.drunkDay}` : "Opened"}</span>
               {line.rating !== null && (
                 <span>
                   <span aria-hidden="true" className="text-burgundy">
@@ -177,11 +177,11 @@ export function Log({ bottles, initialView = NO_VIEW }: LogProps) {
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label>
-              <span className="sr-only">In the cellar or drunk</span>
+              <span className="sr-only">In the cellar or opened</span>
               <select value={filters.show} onChange={(event) => change({ show: event.target.value as LogFilters["show"] })} className={SELECT}>
-                <option value="">Cellar and drunk</option>
+                <option value="">All bottles</option>
                 <option value="cellar">In the cellar</option>
-                <option value="drunk">Drunk</option>
+                <option value="drunk">Opened</option>
               </select>
             </label>
             <label>
@@ -232,7 +232,7 @@ export function Log({ bottles, initialView = NO_VIEW }: LogProps) {
           <p role="status" className="text-sm text-ink/80 tabular-nums">
             {totals.bottles === 0
               ? "Nothing in the log matches."
-              : `${countOf(totals.bottles, "bottle")} of ${countOf(totals.wines, "wine")}${filtering ? " match" : ""}: ${totals.inCellar} in the cellar, ${totals.drunk} drunk`}
+              : `${countOf(totals.bottles, "bottle")} of ${countOf(totals.wines, "wine")}${filtering ? " match" : ""}: ${totals.inCellar} in the cellar, ${totals.drunk} opened`}
           </p>
           {filtering && (
             <button

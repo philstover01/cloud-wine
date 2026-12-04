@@ -185,7 +185,7 @@ describe("event form: changing an event", () => {
     const calls = stubApi({ body: { deleted: true } });
     showEdit();
     press("Delete this event");
-    expect(screen.getByText("Delete this event? Its bottles stay marked as drunk.")).toBeInTheDocument();
+    expect(screen.getByText("Delete this event? Its bottles stay marked as opened.")).toBeInTheDocument();
     expect(calls).toEqual([]);
 
     press("Keep it");
