@@ -6,7 +6,8 @@
  * `proxy.ts` asks this for every page and route, so nothing is served to an
  * unpaired device. Routes ask again to learn which member is calling.
  */
-import { type Clock, type Db, getDb, getDeviceByTokenHash, systemClock, touchDevice } from "@/lib/db";
+import { type Clock, type Db, type PairedDevice, getDb, getDeviceByTokenHash, systemClock, touchDevice } from "@/lib/db";
+import { demoDevice } from "./demo";
 import { SESSION_COOKIE, readCookie } from "./session";
 import { hashSecret, isSessionToken } from "./tokens";
 
@@ -34,21 +35,28 @@ export const aiMemberOf = (account: Account): { name: string; accountId: string 
 /** "Last used" is refreshed at most this often, so reading a page does not write to the database each time. */
 const LAST_SEEN_INTERVAL_MS = 60 * 60 * 1000;
 
-export type SessionOptions = { db?: Db; clock?: Clock };
+export type SessionOptions = { db?: Db; clock?: Clock; env?: Record<string, string | undefined> };
 
-/** The member whose paired device sent these headers, or null. */
-export function getAccountFromHeaders(headers: Headers, options: SessionOptions = {}): Account | null {
+/** The paired device whose session cookie these headers carry, if any. */
+function deviceOfSession(headers: Headers, db: () => Db): PairedDevice | undefined {
   const token = readCookie(headers.get("cookie"), SESSION_COOKIE);
-  if (!isSessionToken(token)) return null;
+  return isSessionToken(token) ? getDeviceByTokenHash(db(), hashSecret("session", token)) : undefined;
+}
 
-  const db = options.db ?? getDb();
-  const paired = getDeviceByTokenHash(db, hashSecret("session", token));
+/**
+ * The member whose paired device sent these headers, or null. In the demo
+ * (`npm run demo`) a browser on the machine itself that has no session of its
+ * own is the demo's member; see ./demo.ts.
+ */
+export function getAccountFromHeaders(headers: Headers, options: SessionOptions = {}): Account | null {
+  const db = () => options.db ?? getDb();
+  const paired = deviceOfSession(headers, db) ?? demoDevice(headers, db, options.env);
   if (!paired) return null;
 
   const clock = options.clock ?? systemClock;
   const lastSeen = Date.parse(paired.device.lastSeenAt);
   if (Number.isNaN(lastSeen) || clock().getTime() - lastSeen > LAST_SEEN_INTERVAL_MS) {
-    touchDevice(db, paired.device.id, clock);
+    touchDevice(db(), paired.device.id, clock);
   }
 
   return {

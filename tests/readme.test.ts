@@ -61,6 +61,28 @@ describe("README.md", () => {
     expect(readme).toContain("CONTRIBUTING.md");
   });
 
+  it("has a person added and paired before the first bottle, in the own-cellar quick start", () => {
+    const start = readme.indexOf("## Quick start with your own cellar");
+    const quickStart = readme.slice(start, readme.indexOf("\n## ", start + 1));
+    const order = ["npm start", 'npm run member -- add "', 'npm run member -- pair "', "Pair this device", "Add a bottle"].map((step) =>
+      quickStart.indexOf(step),
+    );
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // The link lands on the section of the self-host guide that has the steps in full.
+    expect(quickStart).toContain("docs/SELF_HOST.md#4-build-start-and-pair");
+    expect(read("docs/SELF_HOST.md")).toContain("\n## 4. Build, start and pair\n");
+  });
+
+  it("says the demo needs no pairing on the computer itself, and that other devices still pair", () => {
+    const start = readme.indexOf("## Try it");
+    const tryIt = readme.slice(start, readme.indexOf("\n## ", start + 1));
+    expect(tryIt).toContain("no pairing");
+    expect(tryIt).toMatch(/Any other device is asked to pair/);
+    // Nothing is described as still on its way that a new person would already meet.
+    expect(readme).not.toMatch(/pull request under review/);
+  });
+
   it("shows screenshots, each a real PNG with a description", () => {
     const images = [...readme.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
     expect(images.length).toBeGreaterThanOrEqual(3);
