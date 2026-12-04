@@ -240,7 +240,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## From Phil's screen review, 2026-12-03
 
 ### CW-73 — Cellar home built for a hundred bottles
-- status: in-progress
+- status: in-review (PR #36)
 - depends_on: —
 - goal: on a phone the first wine starts halfway down the screen and each row is about a third of the screen tall, so 100 bottles is a long scroll. (1) Move the wordmark into the top bar at a small size (still Parisienne, at least 20px tall) and drop the large one from the cellar page. (2) Make rows compact: small thumbnail, producer and wine on one or two lines, status chip, confidence dots, bottle count; aim for at least five rows visible on a 375 by 812 screen below the search and filters. (3) Shrink the fixed bottom bar: the top bar already has Add, so keep one slim "Add a bottle" button and move "Add several in a row" and "Type one in" onto the Add screen. (4) "What should we open?" becomes a slim button or moves under More. (5) Group the list under status headings in urgency order (Past, Drink up, Peak, Ready, Hold) with counts.
 - acceptance: layout test or screenshot check at 375 by 812 showing five rows; grouping and order tested; tap targets stay at least 44px.

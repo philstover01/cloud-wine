@@ -311,3 +311,10 @@
 ## 2026-12-03 — no ready work
 - Synced `main`. PRs #34 (CW-71) and #35 (CW-72) are still open, both clean against `main`, so no repair.
 - No `ready` ticket: every ticket is `done` except CW-71 and CW-72, which are `in-review`. Nothing claimed, nothing built, nothing added to INBOX.
+
+## 2026-12-04 — CW-73 Cellar home built for a hundred bottles → in-review (PR #36)
+- PRs #34 and #35 were open and clean against `main`, so no repair. CW-73 was the first `ready` ticket (no dependencies); the branch `cw-73-compact-cellar` is from `cw-72-demo-without-pairing`, so #34 and #35 merge first.
+- The wordmark is in the top bar at 28px; rows are two compact lines (small photo, producer and wine with the count, then the chip, the date line and confidence) grouped under status headings with counts (`groupByStatus`); the "Drink soon" strip is about a third of its old height; the bottom bar is one 48px "Add a bottle" button, with "Add several in a row", "Type one in" and import listed on `/add`; "What should we open?" is only under More.
+- Verified: lint, typecheck, test (88 files, 1374 tests), build all pass. A Playwright check at 375 by 812 against `npm run demo` found 5 full rows between the filters and the bottom bar, rows of 62–63px, every target outside the strip at least 44px, and no sideways scroll.
+- Decisions (details in the PR): the place line is off the rows (still searchable); the date line can truncate on long date-and-confidence pairs; "Drink soon" kept but compact. Open point for Phil: whether to drop the strip now that Past and Drink up head the list.
+- Nothing added to INBOX.
