@@ -21,6 +21,8 @@ export type MapBottle = {
   /** The wine's point (`wines.lat`, `wines.lng`); null when its place is not known. */
   lat: number | null;
   lng: number | null;
+  /** Set when the wine's place is a whole state or country: the area it is pinned under ("California"). */
+  area?: string;
   inCellar: boolean;
 };
 
@@ -42,7 +44,7 @@ export type PinWine = {
 export type MapPin = {
   /** Stable for a point, whatever the map shows: "45.1200,7.0500". */
   id: string;
-  /** The place in words: the appellation, else the region, else the country. */
+  /** The place in words: the whole area it stands for, else the appellation, else the region, else the country. */
   name: string;
   lat: number;
   lng: number;
@@ -72,7 +74,8 @@ const isPoint = (lat: number | null, lng: number | null): boolean =>
 /** Wines of one appellation share a point exactly (CW-40); four decimals (about ten metres) also absorbs rounding. */
 const pointId = (lat: number, lng: number) => `${lat.toFixed(4)},${lng.toFixed(4)}`;
 
-const placeName = (bottle: Pick<MapBottle, "appellation" | "region" | "country">): string =>
+const placeName = (bottle: Pick<MapBottle, "appellation" | "region" | "country" | "area">): string =>
+  bottle.area?.trim() ||
   bottle.appellation?.trim() || bottle.region?.trim() || bottle.country?.trim() || "";
 
 function countWines(bottles: readonly MapBottle[]): PinWine[] {
@@ -183,15 +186,57 @@ export function groupPins(pins: readonly MapPin[], zoom: number, spacing: number
   return groups.map(({ id, lat, lng, bottles, pins: members }) => ({ id, lat, lng, bottles, pins: members }));
 }
 
-/** The box that holds every pin, as [[west, south], [east, north]]; null when there are none. */
-export function pinBounds(pins: readonly Pick<MapPin, "lat" | "lng">[]): [[number, number], [number, number]] | null {
+/** A box on the map as [[west, south], [east, north]]. East can pass 180 when the box crosses the date line. */
+export type LngLatBox = [[number, number], [number, number]];
+
+/**
+ * The smallest box that holds every pin; null when there are none. Pins on
+ * both sides of the Pacific (California and New Zealand) give a box across the
+ * date line, with east past 180, rather than one around the rest of the world.
+ */
+export function pinBounds(pins: readonly Pick<MapPin, "lat" | "lng">[]): LngLatBox | null {
   if (pins.length === 0) return null;
   const lats = pins.map((pin) => pin.lat);
-  const lngs = pins.map((pin) => pin.lng);
+  const lngs = [...new Set(pins.map((pin) => pin.lng))].sort((a, b) => a - b);
+  let west = lngs[0];
+  let east = lngs[lngs.length - 1];
+  // The widest stretch of empty longitude is left out of the box: normally the one around the back of the world.
+  let widest = west + 360 - east;
+  for (let i = 0; i < lngs.length - 1; i += 1) {
+    const gap = lngs[i + 1] - lngs[i];
+    if (gap > widest) {
+      widest = gap;
+      west = lngs[i + 1];
+      east = lngs[i] + 360;
+    }
+  }
   return [
-    [Math.min(...lngs), Math.min(...lats)],
-    [Math.max(...lngs), Math.max(...lats)],
+    [west, Math.min(...lats)],
+    [east, Math.max(...lats)],
   ];
+}
+
+/** How far in the map goes for one place on its own, or for places close together: a region with room around it. */
+export const PLACE_ZOOM = 6;
+/** Room around the pins when the map fits them, in pixels: a mark (44px) and a little more, so none sits at the edge. */
+export const FIT_PADDING = 56;
+
+/**
+ * Where the map opens, and goes back to when what it shows changes: the whole
+ * world when there are no pins, one place at `PLACE_ZOOM`, or the box that
+ * holds every pin, never closer than `PLACE_ZOOM`.
+ */
+export type MapView =
+  | { kind: "world" }
+  | { kind: "place"; center: [number, number]; zoom: number }
+  | { kind: "box"; bounds: LngLatBox; padding: number; maxZoom: number };
+
+export function mapView(pins: readonly Pick<MapPin, "lat" | "lng">[]): MapView {
+  const bounds = pinBounds(pins);
+  if (!bounds) return { kind: "world" };
+  const [[west, south], [east, north]] = bounds;
+  if (west === east && south === north) return { kind: "place", center: [west, south], zoom: PLACE_ZOOM };
+  return { kind: "box", bounds, padding: FIT_PADDING, maxZoom: PLACE_ZOOM };
 }
 
 /** "1 bottle", "23 bottles". */

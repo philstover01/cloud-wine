@@ -6,7 +6,7 @@
  * given a point: a pin in the middle of France says nothing about a wine.
  */
 import { normaliseForMatch } from "@/lib/wines/identity";
-import { ORIGIN_ROWS } from "./table";
+import { AREA_POINTS, ORIGIN_ROWS } from "./table";
 
 export type Coordinates = { lat: number; lng: number };
 
@@ -134,7 +134,7 @@ export function lookupOrigin(place: Place): Origin | null {
 }
 
 // States and other areas as wide as one, as an appellation or region may name them. Countries are in COUNTRY_NAMES.
-const WIDE_AREAS = [
+export const WIDE_AREAS = [
   "California",
   "Oregon",
   "Washington",
@@ -165,6 +165,15 @@ const WIDE_AREAS = [
 ];
 const wideAreaKeys = new Set(WIDE_AREAS.map((name) => placeKey(name)));
 
+// The name a wide area goes by on the map, where it differs from how a wine may write it.
+const AREA_NAMES: Readonly<Record<string, string>> = {
+  "Washington State": "Washington",
+  "New York State": "New York",
+  American: "United States",
+  "Vin de France": "France",
+};
+const areaNameByKey = new Map(WIDE_AREAS.map((name) => [placeKey(name), AREA_NAMES[name] ?? name]));
+
 /**
  * True when the narrowest place a wine names is a whole state or a whole
  * country: "California", "Vin de France", or a country and nothing else. The
@@ -177,6 +186,21 @@ export function isWholeArea(place: Place): boolean {
   if (!narrowest) return Boolean(place.country?.trim());
   const key = placeKey(narrowest);
   return wideAreaKeys.has(key) || countryByKey.has(key);
+}
+
+/**
+ * The one point every wine of a whole state or country shares on the map, with
+ * the area's name: two wines that are simply "California" are one place there,
+ * whatever point each wine has of its own. Null when the wine's place is not a
+ * whole area (`isWholeArea`), or is one `AREA_POINTS` has no point for.
+ */
+export function wholeAreaOrigin(place: Place): (Coordinates & { name: string }) | null {
+  if (!isWholeArea(place)) return null;
+  const narrowest = place.appellation?.trim() || place.region?.trim() || place.country?.trim() || "";
+  const key = placeKey(narrowest);
+  const name = areaNameByKey.get(key) ?? countryByKey.get(key);
+  const point = name ? AREA_POINTS[name] : undefined;
+  return name && point ? { name, lat: point[0], lng: point[1] } : null;
 }
 
 /** True for a point that can go on a map. */

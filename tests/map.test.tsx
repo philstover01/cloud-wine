@@ -17,7 +17,7 @@ const fake = vi.hoisted(() => {
   class FakeMap {
     zoom = 2;
     removed = false;
-    handlers = new Map<string, () => void>();
+    handlers = new Map<string, (event?: unknown) => void>();
     fitBounds = vi.fn();
     easeTo = vi.fn();
     addControl = vi.fn();
@@ -26,7 +26,7 @@ const fake = vi.hoisted(() => {
       if (state.fail) throw new Error("Failed to initialize WebGL");
       state.maps.push(this);
     }
-    on(event: string, handler: () => void) {
+    on(event: string, handler: (event?: unknown) => void) {
       this.handlers.set(event, handler);
       return this;
     }
@@ -36,6 +36,9 @@ const fake = vi.hoisted(() => {
     zoomTo(zoom: number) {
       this.zoom = zoom;
       this.handlers.get("zoomend")?.();
+    }
+    fire(event: string, data: unknown = {}) {
+      this.handlers.get(event)?.(data);
     }
     remove() {
       this.removed = true;
@@ -124,6 +127,45 @@ describe("the map", () => {
     // The library's worker comes from this app, not from a CDN.
     expect(fake.state.workerUrl).toContain("maplibre-gl-worker");
     expect(fake.state.workerUrl).not.toMatch(/unpkg|jsdelivr|cdn/);
+  });
+
+  it("opens on one place when the cellar has one, and on the world when it has none", async () => {
+    const california = SAMPLE_BOTTLES.map((b) => ({ ...b, lat: 37, lng: -120, area: "California" }));
+    render(<CellarMap bottles={california} />);
+    await drawn();
+    expect(theMap().options).toMatchObject({ center: [-120, 37], zoom: 6 });
+    expect(theMap().options).not.toHaveProperty("bounds");
+  });
+
+  it("opens on the world when nothing has a place", async () => {
+    const nowhere = SAMPLE_BOTTLES.map((b) => ({ ...b, lat: null, lng: null }));
+    render(<CellarMap bottles={nowhere} />);
+    await waitFor(() => expect(fake.state.maps.length).toBe(1));
+    expect(theMap().options).toMatchObject({ center: [8, 30], zoom: 0.8 });
+  });
+
+  it("fits the pins again when its tiles load, until a person moves it", async () => {
+    render(<CellarMap bottles={SAMPLE_BOTTLES} />);
+    await drawn();
+    const box = [
+      [7.94, -34.53],
+      [138.95, 44.73],
+    ];
+    act(() => theMap().fire("load"));
+    expect(theMap().fitBounds).toHaveBeenLastCalledWith(box, { padding: 56, maxZoom: 6, duration: 0 });
+
+    theMap().fitBounds.mockClear();
+    act(() => theMap().fire("movestart", { originalEvent: new Event("touchstart") }));
+    act(() => theMap().fire("load"));
+    expect(theMap().fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("is not stopped from fitting by a move the app makes itself", async () => {
+    render(<CellarMap bottles={SAMPLE_BOTTLES} />);
+    await drawn();
+    act(() => theMap().fire("movestart", {}));
+    act(() => theMap().fire("load"));
+    expect(theMap().fitBounds).toHaveBeenCalledTimes(1);
   });
 
   it("puts a mark on each place with its bottle count, merged where they would overlap", async () => {

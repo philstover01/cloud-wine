@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Map as MapLibreMap, Marker } from "maplibre-gl";
+import type { Map as MapLibreMap, MapOptions, Marker } from "maplibre-gl";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -9,6 +9,7 @@ import {
   type MapBottle,
   type MapPin,
   type MapScope,
+  type MapView,
   type PinGroup,
   type PinWine,
   countOf,
@@ -16,6 +17,8 @@ import {
   groupPins,
   mapPins,
   mapScopeQuery,
+  mapView,
+  PLACE_ZOOM,
   parseMapScope,
   pinBounds,
 } from "@/lib/map/pins";
@@ -35,10 +38,22 @@ const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright
 
 /** A pin stands for an appellation or a region, not a vineyard, so the map stops before street level. */
 const MAX_ZOOM = 11;
-/** How close the map goes for one place on its own. */
-const PLACE_ZOOM = 6;
 const WORLD = { center: [8, 30] as [number, number], zoom: 0.8 };
-const FIT = { padding: 56, maxZoom: PLACE_ZOOM };
+
+/** The camera options that open the map on a view. */
+function openingCamera(view: MapView): Pick<MapOptions, "center" | "zoom" | "bounds" | "fitBoundsOptions"> {
+  if (view.kind === "world") return WORLD;
+  if (view.kind === "place") return { center: view.center, zoom: view.zoom };
+  return { bounds: view.bounds, fitBoundsOptions: { padding: view.padding, maxZoom: view.maxZoom } };
+}
+
+/** Moves a drawn map to a view; `animate` false jumps straight there. */
+function showView(map: MapLibreMap, view: MapView, animate: boolean) {
+  const duration = animate ? undefined : 0;
+  if (view.kind === "box") map.fitBounds(view.bounds, { padding: view.padding, maxZoom: view.maxZoom, duration });
+  else if (view.kind === "place") map.easeTo({ center: view.center, zoom: view.zoom, duration });
+  else map.easeTo({ ...WORLD, duration });
+}
 
 // Sky is the map accent and Burgundy the selected mark (DESIGN.md). 44px across, as every tap target.
 const MARK =
@@ -114,15 +129,18 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
 
   // Draw the map once. The library is loaded only here, in the browser.
   const firstPins = useRef(pins);
+  // Until a person moves the map, it keeps holding the pins: when its tiles first load and if its box changes size.
+  const moved = useRef(false);
   useEffect(() => {
     let left = false;
     let made: MapLibreMap | undefined;
+    let watcher: ResizeObserver | undefined;
     import("maplibre-gl")
       .then((maplibre) => {
         if (left || !container.current) return;
         // The library's worker is a file of its own; serve it from this app, not a CDN.
         maplibre.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-        const bounds = pinBounds(firstPins.current);
+        const opening = mapView(firstPins.current);
         made = new maplibre.Map({
           container: container.current,
           style: {
@@ -130,7 +148,7 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
             sources: { osm: { type: "raster", tiles: [OSM_TILES], tileSize: 256, maxzoom: 19, attribution: OSM_ATTRIBUTION } },
             layers: [{ id: "osm", type: "raster", source: "osm" }],
           },
-          ...(bounds ? { bounds, fitBoundsOptions: FIT } : WORLD),
+          ...openingCamera(opening),
           maxZoom: MAX_ZOOM,
           dragRotate: false,
           pitchWithRotate: false,
@@ -140,7 +158,22 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
         made.touchZoomRotate.disableRotation();
         made.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
         const drawnMap = made;
+        const holdPins = () => {
+          if (!moved.current) showView(drawnMap, opening, false);
+        };
+        drawnMap.on("load", holdPins);
+        // A move with an `originalEvent` is a finger, a mouse or a key, not the app.
+        drawnMap.on("movestart", (event: { originalEvent?: unknown }) => {
+          if (event.originalEvent) moved.current = true;
+        });
         drawnMap.on("zoomend", () => setZoom(drawnMap.getZoom()));
+        if (typeof ResizeObserver !== "undefined") {
+          watcher = new ResizeObserver(() => {
+            drawnMap.resize();
+            holdPins();
+          });
+          watcher.observe(container.current);
+        }
         map.current = { map: drawnMap, Marker: maplibre.Marker };
         setZoom(drawnMap.getZoom());
         setDrawn("ready");
@@ -151,6 +184,7 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
       });
     return () => {
       left = true;
+      watcher?.disconnect();
       map.current = null;
       made?.remove();
     };
@@ -161,8 +195,8 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
   useEffect(() => {
     if (drawn !== "ready" || fitted.current === scope) return;
     fitted.current = scope;
-    const bounds = pinBounds(pins);
-    if (bounds) map.current?.map.fitBounds(bounds, FIT);
+    moved.current = true;
+    if (map.current) showView(map.current.map, mapView(pins), true);
   }, [drawn, scope, pins]);
 
   const openGroup = (group: PinGroup) => {
@@ -173,6 +207,7 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
       return;
     }
     setSelectedId(null);
+    moved.current = true;
     const bounds = pinBounds(group.pins);
     if (bounds) map.current?.map.fitBounds(bounds, { padding: 72, maxZoom: MAX_ZOOM });
   };
@@ -201,6 +236,7 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
 
   const choose = (pin: MapPin) => {
     setSelectedId(pin.id);
+    moved.current = true;
     const current = map.current?.map;
     current?.easeTo({ center: [pin.lng, pin.lat], zoom: Math.max(current.getZoom(), PLACE_ZOOM) });
   };
