@@ -106,6 +106,9 @@ function copyResearch(result: ResearchResult): ResearchResult {
     sources: result.sources.map((s) => ({ ...s })),
     origin: result.origin ? { ...result.origin } : null,
     profile: result.profile ? { ...result.profile, foods: [...result.profile.foods] } : null,
+    ...(result.grapeSources
+      ? { grapeSources: result.grapeSources.map((entry) => ({ area: entry.area, source: entry.source ? { ...entry.source } : null })) }
+      : {}),
   };
 }
 
@@ -199,7 +202,18 @@ export function createStubProvider(options: StubProviderOptions = {}): AiProvide
       // A wine the stub knows comes back with its place and grapes, as research on a real wine would.
       if (known) {
         const { appellation, region, country, grapes } = known.label;
-        return { ...copyResearch(known.research), details: { appellation, region, country, grapes: [...grapes] } };
+        const { subRegion, vineyard } = known.label;
+        return {
+          ...copyResearch(known.research),
+          details: {
+            appellation,
+            region,
+            ...(subRegion ? { subRegion } : {}),
+            country,
+            ...(vineyard ? { vineyard } : {}),
+            grapes: [...grapes],
+          },
+        };
       }
 
       const rule = styleRule(wine);

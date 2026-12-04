@@ -382,7 +382,7 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
         const heading = `Bottle ${index + 1} of ${kept.length}`;
         const moreId = `${inputId}-more-${shot.key}`;
         // A problem in a field that is folded away would be invisible.
-        const moreProblem = (["appellation", "region", "country", "grapes", "colour", "style"] as const).some(
+        const moreProblem = (["vineyard", "appellation", "subRegion", "region", "country", "grapes", "colour", "style"] as const).some(
           (field) => shot.errors[field],
         );
         const showMore = shot.showMore || moreProblem;

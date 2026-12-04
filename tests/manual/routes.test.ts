@@ -155,7 +155,7 @@ describe("PATCH /api/wines/:id (edit)", () => {
     const response = await patch(id, { wine: changed });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ wine: { id, ...changed }, bottlesInCellar: 2 });
+    expect(await response.json()).toEqual({ wine: { id, ...changed, subRegion: null, vineyard: null }, bottlesInCellar: 2 });
     expect(getWine(getDb(), id)).toMatchObject(changed);
   });
 

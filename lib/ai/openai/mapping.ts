@@ -15,6 +15,8 @@ import {
   WINE_COLOURS,
   type CellarBottle,
   type Confidence,
+  type GrapeSource,
+  MAX_GRAPE_SOURCES,
   type OriginBasis,
   type ResearchOrigin,
   type LabelReadResult,
@@ -107,6 +109,11 @@ function year(value: unknown, earliest: number, latest: number): number | null {
     : null;
 }
 
+/** `{ [field]: text }`, or nothing when there is no text. */
+function optionalPlace<K extends "subRegion" | "vineyard">(field: K, text: string | null): Partial<Record<K, string>> {
+  return text ? ({ [field]: text } as Record<K, string>) : {};
+}
+
 export function parseLabelRead(text: string, currentYear: number): LabelReadResult {
   const doc = parseDocument(text);
   const colour = typeof doc.colour === "string" ? doc.colour.trim().toLowerCase() : "";
@@ -117,7 +124,10 @@ export function parseLabelRead(text: string, currentYear: number): LabelReadResu
     vintage: year(doc.vintage, 1800, currentYear + 1),
     appellation: lineOrNull(doc.appellation),
     region: lineOrNull(doc.region),
+    // Left out when the label does not give them, as on a reply from before they were asked for.
+    ...optionalPlace("subRegion", lineOrNull(doc.subRegion)),
     country: lineOrNull(doc.country),
+    ...optionalPlace("vineyard", lineOrNull(doc.vineyard)),
     grapes: Array.isArray(doc.grapes) ? [...new Set(doc.grapes.map(line).filter(Boolean))] : [],
     colour: (WINE_COLOURS as readonly string[]).includes(colour) ? (colour as WineColour) : null,
     style: lineOrNull(doc.style),
@@ -176,10 +186,32 @@ function details(value: unknown): ResearchDetails | null {
   const found: ResearchDetails = {
     appellation: detail(value.appellation),
     region: detail(value.region),
+    ...optionalPlace("subRegion", detail(value.subRegion)),
     country: detail(value.country),
+    ...optionalPlace("vineyard", detail(value.vineyard)),
     grapes: grapes.slice(0, MAX_GRAPES),
   };
-  return found.appellation || found.region || found.country || found.grapes.length > 0 ? found : null;
+  return found.appellation || found.region || found.subRegion || found.country || found.vineyard || found.grapes.length > 0
+    ? found
+    : null;
+}
+
+/**
+ * Where the grapes come from: areas by name, each once, with a source only
+ * when it is a real web page. At most `MAX_GRAPE_SOURCES`.
+ */
+export function grapeSourcesFrom(value: unknown): GrapeSource[] {
+  const found: GrapeSource[] = [];
+  for (const entry of (Array.isArray(value) ? value : []).filter(isObject)) {
+    const area = detail(entry.area);
+    if (!area || found.some((seen) => seen.area.toLowerCase() === area.toLowerCase())) continue;
+    const page = isObject(entry.source) ? entry.source : null;
+    const url = page ? line(page.url) : "";
+    const source = page && isHttpUrl(url) ? { title: line(page.title) || new URL(url).hostname, url } : null;
+    found.push({ area, source });
+    if (found.length >= MAX_GRAPE_SOURCES) break;
+  }
+  return found;
 }
 
 /** The same page however its address was written: no fragment, no trailing slash, host in lower case. */
@@ -268,6 +300,7 @@ export function parseResearch(output: ResponsesOutput): ResearchResult {
     throw new AiResponseError("OpenAI's research gave a drinking window with its years out of order.");
   }
 
+  const grapeSources = grapeSourcesFrom(doc.grapeSources);
   return {
     readyFrom,
     peak,
@@ -278,6 +311,7 @@ export function parseResearch(output: ResponsesOutput): ResearchResult {
     sources: sources(doc.sources, output.citations),
     origin: origin(doc.origin),
     details: details(doc.details),
+    ...(grapeSources.length > 0 ? { grapeSources } : {}),
     // Checked part by part; null when nothing in it can be kept (lib/ai/profile.ts).
     profile: profileFrom(doc.profile),
   };

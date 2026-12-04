@@ -18,6 +18,7 @@ export type {
   ResearchJob,
   ResearchJobStatus,
   ResearchPauseReason,
+  ResearchGrapeSource,
   ResearchProfile,
   ResearchSource,
   ResearchedField,

@@ -94,7 +94,7 @@ describe("change a wine", () => {
   });
 
   it("saves the changed details and count, and shows what was stored", async () => {
-    const stored = { ...pinot, vintage: 2020, grapes: ["Pinot Noir", "Chardonnay"], style: null };
+    const stored = { ...pinot, vintage: 2020, grapes: ["Pinot Noir", "Chardonnay"], style: null, subRegion: null, vineyard: null };
     const calls = stubApi({ ok: true, body: { wine: { id: 12, ...stored }, bottlesInCellar: 5 } });
     renderEdit();
     type("Vintage", "2020");

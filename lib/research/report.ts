@@ -1,6 +1,6 @@
 import { type AiMember, needsChatGptSignIn } from "@/lib/ai";
 import { profileFrom } from "@/lib/ai/profile";
-import type { Confidence, DrinkStatus, ResearchSource, WineProfile } from "@/lib/ai/types";
+import type { Confidence, DrinkStatus, GrapeSource, ResearchSource, WineProfile } from "@/lib/ai/types";
 import { type Db, type Research, type ResearchPauseReason, getLatestResearchJob, getResearchPause, listResearch } from "@/lib/db";
 import type { WindowDate } from "./own-dates";
 import { getCurrentResearch } from "./pipeline";
@@ -20,6 +20,8 @@ export type ResearchEntry = {
   sources: ResearchSource[];
   /** "About this wine" from the same research. Null (or left out) when it found nothing reliable. */
   profile?: WineProfile | null;
+  /** Where the grapes come from, for a wine labeled with a whole state or country; empty (or left out) otherwise. */
+  grapeSources?: GrapeSource[];
   createdAt: string;
 };
 
@@ -58,6 +60,7 @@ const entry = (row: Research): ResearchEntry => ({
   reason: row.reason,
   sources: row.sources,
   profile: profileFrom(row.profile),
+  grapeSources: row.grapeSources,
   createdAt: row.createdAt,
 });
 

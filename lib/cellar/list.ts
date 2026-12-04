@@ -2,6 +2,7 @@ import { type Confidence, DRINK_STATUSES, type DrinkStatus, WINE_COLOURS, type W
 import type { WindowDate } from "@/lib/research/own-dates";
 import type { ResearchState } from "@/lib/research/state";
 import type { DrinkingWindow } from "@/lib/research/status";
+import { type PlaceNode, pathStartsWith, placePath, placeTree } from "@/lib/origins/ladder";
 import { normaliseForMatch } from "@/lib/wines/identity";
 
 /**
@@ -19,7 +20,10 @@ export type CellarWine = {
   vintage: number | null;
   appellation: string | null;
   region: string | null;
+  /** Left out by callers that do not know it. */
+  subRegion?: string | null;
   country: string | null;
+  vineyard?: string | null;
   grapes: string[];
   colour: WineColour | null;
   /** Bottles in the cellar now. */
@@ -86,20 +90,24 @@ export type CellarFilters = {
   /** Free text: every word must appear somewhere in the wine's details. */
   search: string;
   colour: WineColour | "";
-  country: string;
-  /** Only counts together with `country` (which may be empty for a wine with no country). */
-  region: string;
+  /**
+   * A place at any rung, from the country down: ["United States", "California",
+   * "Santa Ynez Valley"] keeps the wines whose place is there or under it
+   * (`placePath`). Empty means every place.
+   */
+  place: string[];
   /** "none" is wines with no window yet. */
   status: DrinkStatus | "none" | "";
 };
 
-export const NO_FILTERS: CellarFilters = { search: "", colour: "", country: "", region: "", status: "" };
+export const NO_FILTERS: CellarFilters = { search: "", colour: "", place: [], status: "" };
 
 export function hasFilters(filters: CellarFilters): boolean {
-  return (
-    filters.search.trim() !== "" || filters.colour !== "" || filters.country !== "" || filters.region !== "" || filters.status !== ""
-  );
+  return filters.search.trim() !== "" || filters.colour !== "" || filters.place.length > 0 || filters.status !== "";
 }
+
+/** How a place is written in the page address: its rungs joined by "›". */
+export const PLACE_SEPARATOR = "›";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -111,11 +119,19 @@ export function parseCellarFilters(query: Query): CellarFilters {
   };
   const colour = text("colour");
   const status = text("status");
+  const placeValue = query.place;
+  const place = (Array.isArray(placeValue) ? placeValue[0] : placeValue)?.slice(0, 400) ?? "";
+  const rungs = place
+    .split(PLACE_SEPARATOR)
+    .map((rung) => rung.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  // An older address named a country and a region: they are the same place on the ladder.
+  const older = text("country").trim() || text("region").trim();
   return {
     search: text("q"),
     colour: (WINE_COLOURS as readonly string[]).includes(colour) ? (colour as WineColour) : "",
-    country: text("country").trim(),
-    region: text("region").trim(),
+    place: rungs.length > 0 ? rungs : older ? placePath({ country: text("country"), region: text("region") }) : [],
     status: status === "none" || (DRINK_STATUSES as readonly string[]).includes(status) ? (status as CellarFilters["status"]) : "",
   };
 }
@@ -125,8 +141,7 @@ export function cellarFiltersQuery(filters: CellarFilters): string {
   const params = new URLSearchParams();
   if (filters.search.trim() !== "") params.set("q", filters.search.trim());
   if (filters.colour !== "") params.set("colour", filters.colour);
-  if (filters.country !== "") params.set("country", filters.country);
-  if (filters.region !== "") params.set("region", filters.region);
+  if (filters.place.length > 0) params.set("place", filters.place.join(PLACE_SEPARATOR));
   if (filters.status !== "") params.set("status", filters.status);
   const query = params.toString();
   return query === "" ? "" : `?${query}`;
@@ -141,18 +156,18 @@ function searchText(wine: CellarWine): string {
       wine.producer,
       wine.name,
       wine.vintage ?? "NV non-vintage",
+      wine.vineyard,
       wine.appellation,
+      wine.subRegion,
       wine.region,
       wine.country,
       ...wine.grapes,
       wine.colour ? COLOUR_WORDS[wine.colour] : null,
     ]
-      .filter((part) => part !== null && part !== "")
+      .filter((part) => part !== null && part !== undefined && part !== "")
       .join(" "),
   );
 }
-
-const same = (a: string | null, b: string) => normaliseForMatch(a ?? "") === normaliseForMatch(b);
 
 /**
  * The wines that match every filter, in the order given. Search ignores case,
@@ -164,37 +179,22 @@ export function filterCellar(wines: readonly CellarWine[], filters: CellarFilter
   return wines.filter((wine) => {
     if (filters.colour !== "" && wine.colour !== filters.colour) return false;
     if (filters.status !== "" && (wine.status ?? "none") !== filters.status) return false;
-    if (filters.country !== "" && !same(wine.country, filters.country)) return false;
-    if (filters.region !== "" && !(same(wine.region, filters.region) && same(wine.country, filters.country))) return false;
+    if (filters.place.length > 0 && !pathStartsWith(placePath(wine), filters.place)) return false;
     if (words.length === 0) return true;
     const text = searchText(wine);
     return words.every((word) => text.includes(word));
   });
 }
 
-/** A country in the cellar and the regions of it that wines name. */
-export type Place = { country: string; regions: string[] };
-
 /**
- * The countries and regions to offer as filters, A to Z. Spellings that differ
- * only in case or accents are one place, shown as first met. Regions of wines
- * with no country are listed under an empty country, last.
+ * The places to offer as filters: a tree from the countries down to the most
+ * specific places the wines name, each with how many bottles are there or
+ * under it (`placeTree`). A to Z at every rung.
  */
-export function cellarPlaces(wines: readonly Pick<CellarWine, "country" | "region">[]): Place[] {
-  const places = new Map<string, { country: string; regions: Map<string, string> }>();
-  for (const wine of wines) {
-    const country = wine.country?.trim() ?? "";
-    const region = wine.region?.trim() ?? "";
-    if (country === "" && region === "") continue;
-    const key = normaliseForMatch(country);
-    const place = places.get(key) ?? { country, regions: new Map<string, string>() };
-    places.set(key, place);
-    const regionKey = normaliseForMatch(region);
-    if (region !== "" && !place.regions.has(regionKey)) place.regions.set(regionKey, region);
-  }
-  return [...places.values()]
-    .map(({ country, regions }) => ({ country, regions: [...regions.values()].sort(byText) }))
-    .sort((a, b) => Number(a.country === "") - Number(b.country === "") || byText(a.country, b.country));
+export function cellarPlaces(
+  wines: readonly Pick<CellarWine, "country" | "region" | "subRegion" | "appellation" | "bottles">[],
+): PlaceNode[] {
+  return placeTree(wines.map((wine) => ({ path: placePath(wine), count: wine.bottles })));
 }
 
 export type CellarTotals = { wines: number; bottles: number };

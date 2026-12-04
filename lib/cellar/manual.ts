@@ -86,9 +86,10 @@ export function editWine(db: Db, wineId: number, edit: WineEdit, clock: Clock = 
       if (other) return { ok: false, reason: "duplicate", other };
       // The point on the map follows the place.
       // A detail research filled in stays marked as such only while the person leaves it as it was.
-      const fromResearch = stillFromResearch(wine.fromResearch, wine, edit.wine);
-      wine =
-        updateWine(tx, wineId, { ...edit.wine, fromResearch, ...originColumnsAfterEdit(wine, edit.wine) }, clock) ?? wine;
+      // A detail the edit leaves out (an older form without the sub-region, say) stays as it is.
+      const after = { ...wine, ...edit.wine };
+      const fromResearch = stillFromResearch(wine.fromResearch, wine, after);
+      wine = updateWine(tx, wineId, { ...edit.wine, fromResearch, ...originColumnsAfterEdit(wine, after) }, clock) ?? wine;
     }
 
     if (edit.bottlesInCellar !== undefined) {

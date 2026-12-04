@@ -125,9 +125,9 @@ describe("the full log", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show everything" }));
     expect(rows()).toHaveLength(7);
 
-    fireEvent.change(select("Country or region"), { target: { value: JSON.stringify(["France", "Loire"]) } });
+    fireEvent.change(select("Place"), { target: { value: JSON.stringify(["France", "Loire Valley"]) } });
     expect(producers()).toEqual(["Clos des Alouettes", "Clos des Alouettes"]);
-    fireEvent.change(select("Country or region"), { target: { value: "" } });
+    fireEvent.change(select("Place"), { target: { value: "" } });
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search the log" }), { target: { value: "lamb" } });
     expect(producers()).toEqual(["Tarn Hollow"]);
@@ -171,7 +171,7 @@ describe("the full log", () => {
 
   it("has nothing to tap under 44px tall, and a search field that does not zoom the phone", () => {
     render(<Log bottles={BOTTLES} />);
-    for (const name of ["In the cellar or opened", "Color", "Country or region", "Order"]) expect(select(name)).toHaveClass("min-h-11");
+    for (const name of ["In the cellar or opened", "Color", "Place", "Order"]) expect(select(name)).toHaveClass("min-h-11");
     expect(screen.getByRole("searchbox")).toHaveClass("min-h-12", "text-base");
     for (const name of ["Export CSV", "Export JSON"]) expect(screen.getByRole("link", { name })).toHaveClass("min-h-12");
   });

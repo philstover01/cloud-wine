@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { flattenPlaces } from "@/lib/origins/ladder";
 import { describe, expect, it } from "vitest";
 import {
   groupByStatus,
@@ -199,32 +200,63 @@ describe("filterCellar", () => {
   });
 
   it("filters by country, whatever the spelling's case", () => {
-    expect(find({ country: "France" })).toEqual(["Côte-Rôtie Les Terrasses", "Condrieu", "Rosé d'été"]);
+    expect(find({ place: ["France"] })).toEqual(["Côte-Rôtie Les Terrasses", "Condrieu", "Skin Contact", "Rosé d'été"]);
+    expect(find({ place: ["FRANCE"] })).toEqual(find({ place: ["France"] }));
   });
 
-  it("filters by a region within its country only", () => {
-    expect(find({ country: "France", region: "Rhône" })).toEqual(["Côte-Rôtie Les Terrasses", "Condrieu"]);
-    expect(find({ country: "", region: "Rhône" })).toEqual(["Skin Contact"]);
+  it("filters by a place at any rung, including rungs the wine does not name", () => {
+    expect(find({ place: ["France", "Rhône Valley"] })).toEqual(["Côte-Rôtie Les Terrasses", "Condrieu", "Skin Contact"]);
+    // Côte-Rôtie names only its appellation and "Rhône": the table puts it in the northern Rhône.
+    expect(find({ place: ["France", "Rhône Valley", "Northern Rhône"] })).toEqual(["Côte-Rôtie Les Terrasses"]);
+    expect(find({ place: ["France", "Rhône Valley", "Northern Rhône", "Côte-Rôtie"] })).toEqual(["Côte-Rôtie Les Terrasses"]);
+    expect(find({ place: ["Italy", "Rhône Valley"] })).toEqual([]);
   });
 
   it("applies every filter together", () => {
-    expect(find({ country: "France", colour: "white", search: "val" })).toEqual(["Condrieu"]);
-    expect(find({ country: "Italy", status: "peak" })).toEqual([]);
+    expect(find({ place: ["France"], colour: "white", search: "val" })).toEqual(["Condrieu"]);
+    expect(find({ place: ["Italy"], status: "peak" })).toEqual([]);
   });
 
-  it("lists the countries and their regions A to Z, merging spellings, with stray regions last", () => {
-    expect(cellarPlaces(cellar)).toEqual([
-      { country: "France", regions: ["Provence", "Rhône"] },
-      { country: "Italy", regions: ["Lombardy"] },
-      { country: "", regions: ["Rhône"] },
+  it("lists every place at every rung, A to Z, with the bottles there or under it", () => {
+    const places = flattenPlaces(cellarPlaces(cellar)).map(({ name, depth, count, own }) => ({ name, depth, count, own }));
+    expect(places).toEqual([
+      { name: "France", depth: 0, count: 4, own: 0 },
+      { name: "Provence", depth: 1, count: 1, own: 1 },
+      { name: "Rhône Valley", depth: 1, count: 3, own: 2 },
+      { name: "Northern Rhône", depth: 2, count: 1, own: 0 },
+      { name: "Côte-Rôtie", depth: 3, count: 1, own: 1 },
+      { name: "Italy", depth: 0, count: 1, own: 0 },
+      { name: "Lombardy", depth: 1, count: 1, own: 1 },
     ]);
     expect(cellarPlaces([wine()])).toEqual([]);
+  });
+
+  it("counts bottles, not wines, at each rung", () => {
+    const [france] = cellarPlaces([
+      wine({ appellation: "Sta. Rita Hills", country: "USA", bottles: 3 }),
+      wine({ appellation: "Ballard Canyon", bottles: 2 }),
+      wine({ region: "California", bottles: 1 }),
+    ]);
+    expect(flattenPlaces([france]).map(({ name, count }) => `${name} ${count}`)).toEqual([
+      "United States 6",
+      "California 6",
+      "Central Coast 5",
+      "Santa Barbara County 5",
+      "Santa Ynez Valley 5",
+      "Ballard Canyon 2",
+      "Sta. Rita Hills 3",
+    ]);
   });
 });
 
 describe("filters in the page address", () => {
   it("round-trips", () => {
-    const filters = { search: "côte rôtie", colour: "red", country: "France", region: "Rhône", status: "drink_up" } as const;
+    const filters = {
+      search: "côte rôtie",
+      colour: "red" as const,
+      place: ["United States", "California", "Santa Ynez Valley"],
+      status: "drink_up" as const,
+    };
     const query = cellarFiltersQuery(filters);
     expect(query).toMatch(/^\?q=/);
     expect(parseCellarFilters(Object.fromEntries(new URLSearchParams(query)))).toEqual(filters);
@@ -245,7 +277,12 @@ describe("filters in the page address", () => {
     expect(hasFilters(NO_FILTERS)).toBe(false);
     expect(hasFilters({ ...NO_FILTERS, search: "  " })).toBe(false);
     expect(hasFilters({ ...NO_FILTERS, status: "none" })).toBe(true);
-    expect(hasFilters({ ...NO_FILTERS, region: "Rhône" })).toBe(true);
+    expect(hasFilters({ ...NO_FILTERS, place: ["France"] })).toBe(true);
+  });
+
+  it("reads an older address that named a country and a region as the same place on the ladder", () => {
+    expect(parseCellarFilters({ country: "France", region: "Rhône" }).place).toEqual(["France", "Rhône Valley"]);
+    expect(parseCellarFilters({ country: "Italy" }).place).toEqual(["Italy"]);
   });
 });
 

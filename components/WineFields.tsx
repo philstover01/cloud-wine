@@ -15,7 +15,9 @@ export type FormValues = {
   name: string;
   vintage: string;
   nonVintage: boolean;
+  vineyard: string;
   appellation: string;
+  subRegion: string;
   region: string;
   country: string;
   grapes: string;
@@ -28,7 +30,9 @@ export const EMPTY_FORM: FormValues = {
   name: "",
   vintage: "",
   nonVintage: false,
+  vineyard: "",
   appellation: "",
+  subRegion: "",
   region: "",
   country: "",
   grapes: "",
@@ -44,7 +48,9 @@ export function toForm(details: Partial<WineDetails>): FormValues {
     name: details.name ?? "",
     vintage: typeof details.vintage === "number" ? String(details.vintage) : "",
     nonVintage: details.vintage === null,
+    vineyard: details.vineyard ?? "",
     appellation: details.appellation ?? "",
+    subRegion: details.subRegion ?? "",
     region: details.region ?? "",
     country: details.country ?? "",
     grapes: (details.grapes ?? []).join(", "),
@@ -61,7 +67,9 @@ export function toPayload(values: FormValues) {
     name: values.name,
     // Left blank without ticking non-vintage, this stays undefined and is caught as a mistake.
     vintage: values.nonVintage ? null : /^\d{4}$/.test(year) ? Number(year) : year === "" ? undefined : Number.NaN,
+    vineyard: values.vineyard,
     appellation: values.appellation,
+    subRegion: values.subRegion,
     region: values.region,
     country: values.country,
     grapes: values.grapes.split(/[,;\n]/),
@@ -190,6 +198,18 @@ export function WineMainFields({ values, errors, set }: WineFieldsProps) {
 export function WineMoreFields({ values, errors, set }: WineFieldsProps) {
   return (
     <>
+      <Field label="Vineyard" error={errors.vineyard} hint="Only when the label names one, such as a cru.">
+        {(props) => (
+          <input
+            {...props}
+            className={INPUT}
+            value={values.vineyard}
+            onChange={(e) => set("vineyard", e.target.value)}
+            autoComplete="off"
+          />
+        )}
+      </Field>
+
       <Field label="Appellation" error={errors.appellation}>
         {(props) => (
           <input
@@ -197,6 +217,18 @@ export function WineMoreFields({ values, errors, set }: WineFieldsProps) {
             className={INPUT}
             value={values.appellation}
             onChange={(e) => set("appellation", e.target.value)}
+            autoComplete="off"
+          />
+        )}
+      </Field>
+
+      <Field label="Sub-region" error={errors.subRegion} hint="Between the region and the appellation, such as Central Coast.">
+        {(props) => (
+          <input
+            {...props}
+            className={INPUT}
+            value={values.subRegion}
+            onChange={(e) => set("subRegion", e.target.value)}
             autoComplete="off"
           />
         )}

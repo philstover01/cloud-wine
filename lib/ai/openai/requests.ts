@@ -9,6 +9,7 @@ import {
   AiError,
   CONFIDENCE_LEVELS,
   DRINK_STATUSES,
+  MAX_GRAPE_SOURCES,
   ORIGIN_BASES,
   RUNGS,
   SOURCE_SUBJECTS,
@@ -51,7 +52,9 @@ export const LABEL_SCHEMA = object({
   vintage: nullable("integer"),
   appellation: nullable("string"),
   region: nullable("string"),
+  subRegion: nullable("string"),
   country: nullable("string"),
+  vineyard: nullable("string"),
   grapes: { type: "array", items: { type: "string" } },
   colour: { type: ["string", "null"], enum: [...WINE_COLOURS, null] },
   style: nullable("string"),
@@ -80,9 +83,18 @@ export const RESEARCH_SCHEMA = object({
   details: object({
     appellation: nullable("string"),
     region: nullable("string"),
+    subRegion: nullable("string"),
     country: nullable("string"),
+    vineyard: nullable("string"),
     grapes: { type: "array", items: { type: "string" } },
   }),
+  grapeSources: {
+    type: "array",
+    items: object({
+      area: { type: "string" },
+      source: { anyOf: [object({ title: { type: "string" }, url: { type: "string" } }), { type: "null" }] },
+    }),
+  },
   profile: {
     anyOf: [
       object({
@@ -114,7 +126,9 @@ export const READ_LABEL_INSTRUCTIONS = `You read wine labels for a household cel
 
 - producer: the winery or domaine. name: the cuvée or wine name without the producer or the vintage; if the label gives none, use the appellation or the grape.
 - vintage: the four-digit year printed on the label. Read it digit by digit. Use null for a non-vintage wine or when no year is legible; never guess a year.
-- appellation, region, country: as printed, or what the printed appellation plainly implies. Use null when you cannot tell.
+- appellation, region, country: as printed, or what the printed appellation plainly implies. Use null when you cannot tell. Never give a narrower appellation than the label prints: a wine labeled "California" stays "California".
+- subRegion: the area between the region and the appellation ("Central Coast", "Montalcino") when the label prints it or the printed appellation plainly implies it; otherwise null.
+- vineyard: a vineyard or cru named on the label ("Bien Nacido Vineyard", "Vigna Piaggia", "Les Amoureuses"), or null.
 - grapes: only varieties printed on the label, or ones the appellation requires. An empty list when unknown.
 - colour: red, white, rose or orange, or null when you cannot tell.
 - style: one or two plain words such as still, sparkling, fortified or sweet, or null.
@@ -141,7 +155,8 @@ Rules:
 - reason: one plain sentence, under 140 characters, in your own words, saying what the window rests on. Do not quote or closely paraphrase a critic or any other source.
 - sources: the pages you relied on for the window, each with its title, its full URL and what it is about: "wine" (this wine), "producer", "vintage" (how the year went) or "region" (the appellation or wine region). Only pages you opened in this search; an empty list at rung 4.
 - A page you opened only to find where a place is (a map, a gazetteer, a page of coordinates) is not a source. Leave it out, or if you list it, mark it "${LOCATION_ONLY}".
-- details: the appellation, region, country and grape varieties of this exact wine, as your sources give them, for a label that left them out. Write each as it is usually written ("Barolo", "Piedmont", "Italy"). Use null, or an empty list for grapes, for anything your sources do not settle; never guess from the name alone. What the person already gave is kept as it is, so repeat it or leave it null.
+- details: the appellation, region, country and grape varieties of this exact wine, as your sources give them, for a label that left them out. Write each as it is usually written ("Barolo", "Piedmont", "Italy"). Use null, or an empty list for grapes, for anything your sources do not settle; never guess from the name alone. What the person already gave is kept as it is, so repeat it or leave it null. subRegion is the area between the region and the appellation ("Central Coast", "Montalcino"); vineyard is a vineyard or cru this wine is named for, or null.
+- When the wine's appellation or region is a whole state or a whole country (for example "California" or "Vin de France"), the wine is usually a blend from several areas: never give it a narrower appellation, sub-region or vineyard in details. Instead list in grapeSources the areas its grapes come from, as your sources state them ("Sonoma County", "Lodi"), up to ${MAX_GRAPE_SOURCES}, most important first, each with the page that says so (or null). For any other wine, and when your sources do not say, grapeSources is an empty list.
 - profile: a short "About this wine" for the person who owns the bottle, written entirely in your own words. style: one sentence on what style of wine it is. taste: one sentence on what it tends to taste like. producer: one sentence about who makes it. foods: two or three foods it suits, a few words each. Each sentence under ${MAX_PROFILE_LINE} characters. Never copy, quote or closely paraphrase a source, a critic, the producer's own notes or a tasting note; say it plainly and briefly in a different way. Write only what your sources support for this wine (or, at rung 3, for wines of its grape and place): use null, or an empty list for foods, for any part they do not settle, and null for the whole profile when you found nothing reliable. Never invent tasting notes, awards, history or facts about the producer.
 - origin: latitude and longitude of where the wine comes from, and its basis: "appellation" (the appellation named on the wine), "region" (the wine region it comes from, when there is no appellation) or "producer" (the producer's winery or vineyards). Null when unknown.
 - When the appellation or region is a whole state or a whole country (for example "California" or "France"), never give the middle of that area, and never use coordinates from a page that gives the geographic center of a state or country. Give the producer's location, or the smaller wine region the wine actually comes from, or null. A point that is only the middle of a large area has the basis "${AREA_CENTRE}" and will be thrown away.`;

@@ -2,11 +2,13 @@
  * Finds the point on the map for a wine's place, from the bundled table in
  * `table.ts`. Pure: no database, no network, so a screen may import it too.
  *
- * The appellation is tried first, then the region. A country alone is never
- * given a point: a pin in the middle of France says nothing about a wine.
+ * The appellation is tried first, then the sub-region, then the region: the
+ * map pins a wine at the most specific rung the table knows. A country alone
+ * is never given a point: a pin in the middle of France says nothing about a
+ * wine.
  */
 import { normaliseForMatch } from "@/lib/wines/identity";
-import { AREA_POINTS, ORIGIN_ROWS } from "./table";
+import { AREA_POINTS, PLACES, type PlaceEntry } from "./table";
 
 export type Coordinates = { lat: number; lng: number };
 
@@ -15,10 +17,19 @@ export type Origin = Coordinates & {
   name: string;
   country: string;
   /** Which of the wine's fields found it. */
-  matched: "appellation" | "region";
+  matched: PlaceField;
 };
 
-export type Place = { appellation?: string | null; region?: string | null; country?: string | null };
+/** The fields of a wine that name a place the table may have, most specific first. */
+export const PLACE_FIELDS = ["appellation", "subRegion", "region"] as const;
+export type PlaceField = (typeof PLACE_FIELDS)[number];
+
+export type Place = {
+  appellation?: string | null;
+  subRegion?: string | null;
+  region?: string | null;
+  country?: string | null;
+};
 
 /** The countries in the table, each with the other ways a label or a person writes it. */
 export const COUNTRY_NAMES: Readonly<Record<string, readonly string[]>> = {
@@ -79,16 +90,34 @@ function placeKey(text: string, withoutTiers?: RegExp): string {
     .join("");
 }
 
-type Entry = { name: string; country: string; lat: number; lng: number };
-
-const entriesByKey = new Map<string, Entry[]>();
-for (const [name, country, lat, lng, aliases = []] of ORIGIN_ROWS) {
-  const entry: Entry = { name, country, lat, lng };
-  for (const key of new Set([name, ...aliases].map((n) => placeKey(n)))) {
+const entriesByKey = new Map<string, PlaceEntry[]>();
+const entryByName = new Map<string, PlaceEntry>();
+for (const entry of PLACES) {
+  entryByName.set(`${entry.country}|${entry.name}`, entry);
+  for (const key of new Set([entry.name, ...entry.aliases].map((n) => placeKey(n)))) {
     const sameKey = entriesByKey.get(key) ?? [];
     sameKey.push(entry);
     entriesByKey.set(key, sameKey);
   }
+}
+
+/** The place's parents, its country's top rung first, ending with the place itself. */
+export function placeChain(entry: PlaceEntry): PlaceEntry[] {
+  const chain: PlaceEntry[] = [entry];
+  let parent = entry.parent;
+  while (parent) {
+    const next = entryByName.get(`${entry.country}|${parent}`);
+    if (!next || chain.includes(next)) break;
+    chain.unshift(next);
+    parent = next.parent;
+  }
+  return chain;
+}
+
+/** The table's place for a name as a wine writes it, in the wine's country when it names one the table knows. */
+export function findPlace(text: string | null | undefined, country?: string | null): PlaceEntry | null {
+  const trimmed = text?.trim();
+  return trimmed ? (findEntry(trimmed, knownCountry(country)) ?? null) : null;
 }
 
 const countryByKey = new Map<string, string>();
@@ -101,7 +130,7 @@ export function knownCountry(country: string | null | undefined): string | null 
   return (country && countryByKey.get(placeKey(country))) || null;
 }
 
-function findEntry(text: string, country: string | null): Entry | undefined {
+function findEntry(text: string, country: string | null): PlaceEntry | undefined {
   // The whole text first, then each part of "Oakville, Napa Valley"; exact names before tiers are dropped.
   const parts = [text, ...text.split(/[,;/()]/)].map((part) => part.trim()).filter(Boolean);
   for (const withoutTiers of [undefined, ...TIER_PHRASES]) {
@@ -124,11 +153,11 @@ function findEntry(text: string, country: string | null): Entry | undefined {
  */
 export function lookupOrigin(place: Place): Origin | null {
   const country = knownCountry(place.country);
-  for (const matched of ["appellation", "region"] as const) {
+  for (const matched of PLACE_FIELDS) {
     const text = place[matched]?.trim();
     if (!text) continue;
     const entry = findEntry(text, country);
-    if (entry) return { ...entry, matched };
+    if (entry) return { name: entry.name, country: entry.country, lat: entry.lat, lng: entry.lng, matched };
   }
   return null;
 }
@@ -182,8 +211,23 @@ const areaNameByKey = new Map(WIDE_AREAS.map((name) => [placeKey(name), AREA_NAM
  * (`place.ts`). False when the wine names no place at all.
  */
 export function isWholeArea(place: Place): boolean {
-  const narrowest = place.appellation?.trim() || place.region?.trim();
+  const narrowest = place.appellation?.trim() || place.subRegion?.trim() || place.region?.trim();
   if (!narrowest) return Boolean(place.country?.trim());
+  const key = placeKey(narrowest);
+  return wideAreaKeys.has(key) || countryByKey.has(key);
+}
+
+/**
+ * True when the label's own place is a whole state, an area as wide as one, or
+ * a country: the appellation or region says "California", "Vin de France" or
+ * "Italy". Such a wine usually blends several areas, so nothing narrower is
+ * ever filled in for it. Unlike `isWholeArea`, a wine that names only its
+ * country (in the country field) and nothing else is not labeled broadly: its
+ * place is simply not known yet.
+ */
+export function isBroadlyLabeled(place: Place): boolean {
+  const narrowest = place.appellation?.trim() || place.subRegion?.trim() || place.region?.trim();
+  if (!narrowest) return false;
   const key = placeKey(narrowest);
   return wideAreaKeys.has(key) || countryByKey.has(key);
 }
@@ -196,11 +240,28 @@ export function isWholeArea(place: Place): boolean {
  */
 export function wholeAreaOrigin(place: Place): (Coordinates & { name: string }) | null {
   if (!isWholeArea(place)) return null;
-  const narrowest = place.appellation?.trim() || place.region?.trim() || place.country?.trim() || "";
+  const narrowest = place.appellation?.trim() || place.subRegion?.trim() || place.region?.trim() || place.country?.trim() || "";
   const key = placeKey(narrowest);
   const name = areaNameByKey.get(key) ?? countryByKey.get(key);
   const point = name ? AREA_POINTS[name] : undefined;
   return name && point ? { name, lat: point[0], lng: point[1] } : null;
+}
+
+/**
+ * For a wine of a whole state or country, the first area its grapes come
+ * from that the table knows, in the wine's country: the map shows the wine
+ * there rather than at the middle of the state. Null when none is known.
+ */
+export function grapeAreaOrigin(
+  place: Place,
+  areas: readonly { area: string }[] | null | undefined,
+): (Coordinates & { name: string }) | null {
+  if (!isWholeArea(place)) return null;
+  for (const { area } of areas ?? []) {
+    const entry = findPlace(area, place.country);
+    if (entry) return { name: entry.name, lat: entry.lat, lng: entry.lng };
+  }
+  return null;
 }
 
 /** True for a point that can go on a map. */
@@ -219,7 +280,7 @@ export function isValidCoordinates(value: { lat: unknown; lng: unknown } | null 
 
 /** True when two sets of details name the same place, however it is spelled. */
 export function samePlace(a: Place, b: Place): boolean {
-  return (["appellation", "region", "country"] as const).every(
+  return (["appellation", "subRegion", "region", "country"] as const).every(
     (field) => normaliseForMatch(a[field] ?? "") === normaliseForMatch(b[field] ?? ""),
   );
 }

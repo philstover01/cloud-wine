@@ -59,12 +59,17 @@ export function parseWineDetails(input: unknown, options: ParseWineOptions = {})
     vintage = raw.vintage;
   }
 
-  const texts: Partial<Record<"appellation" | "region" | "country" | "style", string | null>> = {};
-  for (const field of ["appellation", "region", "country", "style"] as const) {
+  const texts: Partial<Record<"appellation" | "region" | "subRegion" | "country" | "vineyard" | "style", string | null>> = {};
+  for (const field of ["appellation", "region", "subRegion", "country", "vineyard", "style"] as const) {
     const parsed = optionalText(raw[field]);
     if ("error" in parsed) errors[field] = parsed.error;
     else texts[field] = parsed.value;
   }
+  // The sub-region and the vineyard came later: a sender that does not know them leaves them as they are.
+  const deeper = {
+    ...("subRegion" in raw ? { subRegion: texts.subRegion ?? null } : {}),
+    ...("vineyard" in raw ? { vineyard: texts.vineyard ?? null } : {}),
+  };
 
   let grapes: string[] = [];
   if (raw.grapes !== undefined && raw.grapes !== null) {
@@ -100,6 +105,7 @@ export function parseWineDetails(input: unknown, options: ParseWineOptions = {})
       vintage,
       appellation: texts.appellation ?? null,
       region: texts.region ?? null,
+      ...deeper,
       country: texts.country ?? null,
       grapes,
       colour,

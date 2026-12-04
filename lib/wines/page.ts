@@ -3,6 +3,7 @@ import type { WineColour } from "@/lib/ai/types";
 import { dayKey } from "@/lib/cellar/consumed-details";
 import { type Db, type ResearchedField, getWine, listBottles, listEventLinks, listPhotos } from "@/lib/db";
 import { eventDay } from "@/lib/events/events";
+import { type LadderRung, placeLadder } from "@/lib/origins/ladder";
 import { type ResearchReport, researchReport } from "@/lib/research/report";
 
 /** One bottle of a wine, as the wine page shows it. */
@@ -40,7 +41,11 @@ export type WinePageData = {
   vintage: number | null;
   appellation: string | null;
   region: string | null;
+  subRegion: string | null;
   country: string | null;
+  vineyard: string | null;
+  /** Where the wine is from, broadest first: country, region, sub-region, appellation, vineyard (`placeLadder`). */
+  ladder: LadderRung[];
   grapes: string[];
   colour: WineColour | null;
   style: string | null;
@@ -107,7 +112,10 @@ export function winePage(db: Db, wineId: number, today: Date = new Date(), asker
     vintage: wine.vintage,
     appellation: wine.appellation,
     region: wine.region,
+    subRegion: wine.subRegion,
     country: wine.country,
+    vineyard: wine.vineyard,
+    ladder: placeLadder(wine),
     grapes: [...wine.grapes],
     colour: wine.colour,
     style: wine.style,

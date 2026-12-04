@@ -11,6 +11,7 @@ import type { ResearchEntry } from "@/lib/research/report";
 import { isUnderWay } from "@/lib/research/state";
 import { type WindowTimeline, windowTimeline } from "@/lib/research/timeline";
 import { fromResearchLine } from "@/lib/wines/from-research";
+import { aboutThePlace, ladderLine } from "@/lib/origins/ladder";
 import type { WinePageBottle, WinePageData } from "@/lib/wines/page";
 import { PageHeading } from "@/components/PageHeading";
 
@@ -54,7 +55,7 @@ function dayOf(iso: string | null): string {
 /** "Barolo · Piedmont · Italy", leaving out what is not known or repeats. */
 function placeOf(wine: WinePageData): string {
   const parts: string[] = [];
-  for (const part of [wine.appellation, wine.region, wine.country]) {
+  for (const part of [wine.vineyard, wine.appellation, wine.region, wine.country]) {
     const text = part?.trim();
     if (text && !parts.some((seen) => seen.toLowerCase() === text.toLowerCase())) parts.push(text);
   }
@@ -145,6 +146,69 @@ function Sources({ research }: { research: ResearchEntry }) {
         })}
       </ul>
     </div>
+  );
+}
+
+/** "Sonoma County and Lodi", each a link to the page that says so when there is one. */
+function GrapeAreas({ research }: { research: ResearchEntry | null }) {
+  const areas = (research?.grapeSources ?? []).filter((entry) => entry.area.trim());
+  if (areas.length === 0) return null;
+  return (
+    <div data-testid="grape-sources" className="flex flex-col">
+      <h3 className="text-sm font-semibold text-ink">Where the grapes come from</h3>
+      <ul className="flex flex-col">
+        {areas.map((entry, index) => {
+          const address = entry.source ? webAddress(entry.source.url) : null;
+          return (
+            <li key={`${index}-${entry.area}`}>
+              {address ? (
+                <a href={address.href} target="_blank" rel="noopener noreferrer" className={`${SMALL_LINK} break-words`}>
+                  {entry.area}
+                </a>
+              ) : (
+                <span className="flex min-h-11 items-center text-base break-words text-ink">{entry.area}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm text-ink/70">The label names a wider area because the wine blends grapes from these.</p>
+    </div>
+  );
+}
+
+/**
+ * Where the wine comes from: its place as a ladder from the country down
+ * (`placeLadder`), a line about the most specific place the table describes,
+ * and, for a wine labeled with a whole state or country, the areas its grapes
+ * come from. Left out when the wine names no place, or only its country.
+ */
+export function PlaceCard({ wine }: { wine: Pick<WinePageData, "ladder" | "report"> }) {
+  const ladder = wine.ladder ?? [];
+  const research = wine.report.research;
+  const about = aboutThePlace(ladder);
+  // A country alone says no more than the line under the heading.
+  if (ladder.length <= 1 && !about && (research?.grapeSources ?? []).length === 0) return null;
+  return (
+    <section aria-labelledby="place-heading" data-testid="place-card" className={CARD}>
+      <h2 id="place-heading" className="text-lg font-semibold text-burgundy">
+        Where it comes from
+      </h2>
+      {ladder.length > 0 && (
+        <p data-testid="place-ladder" className="text-base text-ink">
+          {ladderLine(ladder)}
+        </p>
+      )}
+      {about && (
+        <div className="flex flex-col">
+          <h3 className="text-sm font-semibold text-ink">About {about.name}</h3>
+          <p data-testid="place-about" className="text-base text-ink">
+            {about.about}
+          </p>
+        </div>
+      )}
+      <GrapeAreas research={research} />
+    </section>
   );
 }
 
@@ -375,6 +439,7 @@ export function WinePage({ wine, today }: WinePageProps) {
       </div>
 
       <AboutCard research={wine.report.research} />
+      <PlaceCard wine={wine} />
       <WindowCard wine={wine} today={today} />
       <Bottles wineId={wine.id} bottles={bottleViews(wine)} today={dayKey(today)} />
       <EventsCard wine={wine} />

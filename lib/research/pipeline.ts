@@ -10,6 +10,7 @@ import {
   systemClock,
 } from "@/lib/db";
 import { profileFrom } from "@/lib/ai/profile";
+import { isWholeArea } from "@/lib/origins/lookup";
 import { fillFromResearch } from "./fill";
 import { type WindowInForce, getOwnDates, windowInForce } from "./override";
 import { drinkStatus } from "./status";
@@ -22,7 +23,10 @@ export function wineDetails(wine: Wine): WineDetails {
     vintage: wine.vintage,
     appellation: wine.appellation,
     region: wine.region,
+    // Only when known, so the model is not asked about places the wine does not name.
+    ...(wine.subRegion ? { subRegion: wine.subRegion } : {}),
     country: wine.country,
+    ...(wine.vineyard ? { vineyard: wine.vineyard } : {}),
     grapes: [...wine.grapes],
     colour: wine.colour,
     style: wine.style,
@@ -54,7 +58,7 @@ export async function researchAndStore(db: Db, wineId: number, options: Research
   // The answer can take a while; the wine may have been removed meanwhile.
   if (!getWine(db, wineId)) return undefined;
   // Details the label left out are filled in, and a wine with no point on the map yet gets one (`fill.ts`).
-  fillFromResearch(db, wineId, result, options.clock ?? systemClock);
+  const filled = fillFromResearch(db, wineId, result, options.clock ?? systemClock) ?? wine;
   return addResearch(
     db,
     {
@@ -68,6 +72,8 @@ export async function researchAndStore(db: Db, wineId: number, options: Research
       sources: result.sources,
       // "About this wine" comes with each research, so researching again refreshes it.
       profile: profileFrom(result.profile),
+      // Where the grapes come from is kept only for a wine whose place is a whole state or country.
+      grapeSources: isWholeArea(filled) ? (result.grapeSources ?? []) : [],
       createdBy: options.createdBy ?? null,
     },
     options.clock ?? systemClock,

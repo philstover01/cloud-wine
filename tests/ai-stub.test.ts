@@ -136,8 +136,15 @@ describe("stub readLabel", () => {
 
 /** What research on a wine the stub knows says about the wine itself. */
 function placeAndGrapes(f: (typeof STUB_FIXTURES)[number]) {
-  const { appellation, region, country, grapes } = f.label;
-  return { appellation, region, country, grapes };
+  const { appellation, region, subRegion, country, vineyard, grapes } = f.label;
+  return {
+    appellation,
+    region,
+    ...(subRegion ? { subRegion } : {}),
+    country,
+    ...(vineyard ? { vineyard } : {}),
+    grapes,
+  };
 }
 
 describe("stub researchWine", () => {

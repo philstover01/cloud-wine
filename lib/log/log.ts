@@ -1,4 +1,6 @@
 import { WINE_COLOURS, type WineColour } from "@/lib/ai/types";
+import { pathStartsWith, placePath } from "@/lib/origins/ladder";
+import { PLACE_SEPARATOR } from "@/lib/cellar/list";
 import { normaliseForMatch } from "@/lib/wines/identity";
 
 /**
@@ -18,7 +20,11 @@ export type LogEntry = {
   vintage: number | null;
   appellation: string | null;
   region: string | null;
+  /** Not part of an export. */
+  subRegion?: string | null;
   country: string | null;
+  /** Not part of an export. */
+  vineyard?: string | null;
   grapes: string[];
   colour: WineColour | null;
   style: string | null;
@@ -104,15 +110,14 @@ export type LogFilters = {
   /** Bottles in the cellar, bottles drunk, or both. */
   show: "cellar" | "drunk" | "";
   colour: WineColour | "";
-  country: string;
-  /** Only counts together with `country` (which may be empty for a wine with no country). */
-  region: string;
+  /** A place at any rung, from the country down, as on the cellar list. Empty means every place. */
+  place: string[];
 };
 
-export const NO_LOG_FILTERS: LogFilters = { search: "", show: "", colour: "", country: "", region: "" };
+export const NO_LOG_FILTERS: LogFilters = { search: "", show: "", colour: "", place: [] };
 
 export function hasLogFilters(filters: LogFilters): boolean {
-  return filters.search.trim() !== "" || filters.show !== "" || filters.colour !== "" || filters.country !== "" || filters.region !== "";
+  return filters.search.trim() !== "" || filters.show !== "" || filters.colour !== "" || filters.place.length > 0;
 }
 
 const COLOUR_WORDS: Record<WineColour, string> = { red: "red", white: "white", rose: "rose rosé", orange: "orange" };
@@ -124,7 +129,9 @@ function searchText(entry: LogEntry & { event?: LogEvent | null }): string {
       entry.producer,
       entry.name,
       entry.vintage ?? "NV non-vintage",
+      entry.vineyard,
       entry.appellation,
+      entry.subRegion,
       entry.region,
       entry.country,
       ...entry.grapes,
@@ -133,12 +140,10 @@ function searchText(entry: LogEntry & { event?: LogEvent | null }): string {
       entry.note,
       entry.event?.name ?? null,
     ]
-      .filter((part) => part !== null && part !== "")
+      .filter((part) => part !== null && part !== undefined && part !== "")
       .join(" "),
   );
 }
-
-const same = (a: string | null, b: string) => normaliseForMatch(a ?? "") === normaliseForMatch(b);
 
 /**
  * The bottles that match every filter, in the order given. Search works as on
@@ -150,8 +155,7 @@ export function filterLog<T extends LogEntry>(entries: readonly T[], filters: Lo
   return entries.filter((entry) => {
     if (filters.show !== "" && entry.inCellar !== (filters.show === "cellar")) return false;
     if (filters.colour !== "" && entry.colour !== filters.colour) return false;
-    if (filters.country !== "" && !same(entry.country, filters.country)) return false;
-    if (filters.region !== "" && !(same(entry.region, filters.region) && same(entry.country, filters.country))) return false;
+    if (filters.place.length > 0 && !pathStartsWith(placePath(entry), filters.place)) return false;
     if (words.length === 0) return true;
     const text = searchText(entry);
     return words.every((word) => text.includes(word));
@@ -203,13 +207,20 @@ export function parseLogView(query: Query): LogView {
   const colour = text("colour");
   const show = text("show");
   const sort = text("sort");
+  const place = (Array.isArray(query.place) ? query.place[0] : query.place)?.slice(0, 400) ?? "";
+  const rungs = place
+    .split(PLACE_SEPARATOR)
+    .map((rung) => rung.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  // An older address named a country and a region: they are the same place on the ladder.
+  const older = text("country").trim() || text("region").trim();
   return {
     filters: {
       search: text("q"),
       show: show === "cellar" || show === "drunk" ? show : "",
       colour: (WINE_COLOURS as readonly string[]).includes(colour) ? (colour as WineColour) : "",
-      country: text("country").trim(),
-      region: text("region").trim(),
+      place: rungs.length > 0 ? rungs : older ? placePath({ country: text("country"), region: text("region") }) : [],
     },
     sort: (LOG_SORTS as readonly string[]).includes(sort) ? (sort as LogSort) : DEFAULT_LOG_SORT,
   };
@@ -221,8 +232,7 @@ export function logViewQuery({ filters, sort }: LogView): string {
   if (filters.search.trim() !== "") params.set("q", filters.search.trim());
   if (filters.show !== "") params.set("show", filters.show);
   if (filters.colour !== "") params.set("colour", filters.colour);
-  if (filters.country !== "") params.set("country", filters.country);
-  if (filters.region !== "") params.set("region", filters.region);
+  if (filters.place.length > 0) params.set("place", filters.place.join(PLACE_SEPARATOR));
   if (sort !== DEFAULT_LOG_SORT) params.set("sort", sort);
   const query = params.toString();
   return query === "" ? "" : `?${query}`;

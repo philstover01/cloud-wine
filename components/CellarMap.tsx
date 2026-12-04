@@ -21,7 +21,10 @@ import {
   PLACE_ZOOM,
   parseMapScope,
   pinBounds,
+  pinsUnder,
+  placeOfBottle,
 } from "@/lib/map/pins";
+import { findNode, pathStartsWith, placeTree } from "@/lib/origins/ladder";
 
 type CellarMapProps = {
   /** Every bottle ever logged, in the cellar or drunk. */
@@ -87,6 +90,46 @@ function WineLinks({ wines }: { wines: PinWine[] }) {
   );
 }
 
+/** A bottle the map can draw: its wine has a point. */
+const isPlaced = (bottle: MapBottle) =>
+  bottle.lat !== null && bottle.lng !== null && Number.isFinite(bottle.lat) && Number.isFinite(bottle.lng);
+
+/** One place in the Places list: a narrower list behind it (`more`), or its wines when tapped. */
+function PlaceRow({
+  name,
+  bottles,
+  more = false,
+  pressed,
+  onClick,
+}: {
+  name: string;
+  bottles: number;
+  more?: boolean;
+  pressed: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={more ? undefined : pressed}
+      onClick={onClick}
+      className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-card border bg-white px-3 py-2 text-left active:bg-mist/30 ${FOCUS} ${
+        pressed ? "border-sky" : "border-mist"
+      }`}
+    >
+      <span className="min-w-0 truncate text-base text-ink">{name}</span>
+      <span className="flex shrink-0 items-center gap-2 text-sm text-ink/80">
+        {countOf(bottles, "bottle")}
+        {more && (
+          <span aria-hidden="true" className="text-ink/60">
+            ›
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
 function summary(scope: MapScope, pins: MapPin[], unplacedBottles: number): string {
   const bottles = pins.reduce((sum, pin) => sum + pin.bottles, 0);
   if (bottles === 0 && unplacedBottles === 0) {
@@ -120,6 +163,24 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
   const { pins, unplaced } = useMemo(() => mapPins(bottles, scope), [bottles, scope]);
   const groups = useMemo(() => groupPins(pins, zoom), [pins, zoom]);
   const selected = pins.find((pin) => pin.id === selectedId) ?? null;
+
+  // The Places list is browsed one rung at a time, from the countries down.
+  const [browse, setBrowse] = useState<string[]>([]);
+  const places = useMemo(
+    () =>
+      placeTree(
+        (scope === "all" ? bottles : bottles.filter((bottle) => bottle.inCellar))
+          .filter((bottle) => isPlaced(bottle))
+          .map((bottle) => ({ path: placeOfBottle(bottle), count: 1 })),
+      ),
+    [bottles, scope],
+  );
+  const browseNode = browse.length > 0 ? findNode(places, browse) : null;
+  /** The pin of a place: the one its bottles sit at (the biggest), or for `exact`, only bottles that name nothing narrower. */
+  const pinFor = (path: readonly string[], exact: boolean): MapPin | null =>
+    pins.find((pin) =>
+      pin.places.some((place) => (exact ? place.length === path.length : true) && pathStartsWith(place, path)),
+    ) ?? null;
 
   // Keep the choice in the page address, so coming back from a wine finds the map as it was left.
   const query = mapScopeQuery(scope);
@@ -241,6 +302,15 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
     current?.easeTo({ center: [pin.lng, pin.lat], zoom: Math.max(current.getZoom(), PLACE_ZOOM) });
   };
 
+  // Browsing to a place moves the map to hold the marks under it; back to all places holds them all.
+  const goTo = (path: string[]) => {
+    setBrowse(path);
+    setSelectedId(null);
+    moved.current = true;
+    const under = path.length > 0 ? pinsUnder(pins, path) : pins;
+    if (map.current && under.length > 0) showView(map.current.map, mapView(under), true);
+  };
+
   return (
     <div className="flex w-full flex-col gap-4 text-left">
       <div role="group" aria-label="Show" className="grid grid-cols-2 gap-2">
@@ -295,22 +365,61 @@ export function CellarMap({ bottles, initialScope = DEFAULT_MAP_SCOPE }: CellarM
           <h2 id="map-places" className="text-lg font-semibold text-burgundy">
             Places
           </h2>
+          {browse.length > 0 && (
+            <nav aria-label="Where you are in the places" className="flex flex-wrap items-center gap-x-1 text-sm">
+              <button type="button" onClick={() => goTo([])} className={`min-h-11 px-1 text-sky underline underline-offset-2 ${FOCUS}`}>
+                All places
+              </button>
+              {browseNode?.path.map((rung, index, path) => (
+                <span key={`${index}-${rung}`} className="flex items-center gap-1">
+                  <span aria-hidden="true" className="text-ink/60">
+                    ›
+                  </span>
+                  {index === path.length - 1 ? (
+                    <span aria-current="location" className="min-h-11 content-center px-1 font-semibold text-ink">
+                      {rung}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => goTo(path.slice(0, index + 1))}
+                      className={`min-h-11 px-1 text-sky underline underline-offset-2 ${FOCUS}`}
+                    >
+                      {rung}
+                    </button>
+                  )}
+                </span>
+              ))}
+            </nav>
+          )}
           <ul className="flex flex-col gap-2">
-            {pins.map((pin) => (
-              <li key={pin.id}>
-                <button
-                  type="button"
-                  aria-pressed={pin.id === selected?.id}
-                  onClick={() => choose(pin)}
-                  className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-card border bg-white px-3 py-2 text-left active:bg-mist/30 ${FOCUS} ${
-                    pin.id === selected?.id ? "border-sky" : "border-mist"
-                  }`}
-                >
-                  <span className="min-w-0 truncate text-base text-ink">{pin.name}</span>
-                  <span className="shrink-0 text-sm text-ink/80">{countOf(pin.bottles, "bottle")}</span>
-                </button>
+            {browseNode && browseNode.own > 0 && browseNode.children.length > 0 && (
+              <li>
+                <PlaceRow
+                  name={`Just ${browseNode.name}`}
+                  bottles={browseNode.own}
+                  pressed={pinFor(browseNode.path, true)?.id === selected?.id && selected !== null}
+                  onClick={() => {
+                    const pin = pinFor(browseNode.path, true);
+                    if (pin) choose(pin);
+                  }}
+                />
               </li>
-            ))}
+            )}
+            {(browseNode ? browseNode.children : places).map((node) => {
+              const pin = node.children.length === 0 ? pinFor(node.path, false) : null;
+              return (
+                <li key={node.path.join("|")}>
+                  <PlaceRow
+                    name={node.name}
+                    bottles={node.count}
+                    more={node.children.length > 0}
+                    pressed={pin !== null && pin.id === selected?.id}
+                    onClick={() => (node.children.length > 0 ? goTo(node.path) : pin && choose(pin))}
+                  />
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

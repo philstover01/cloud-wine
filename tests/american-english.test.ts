@@ -28,7 +28,7 @@ const DOC_DIR = "docs";
 const DOC_SKIP = path.join("docs", "ops");
 
 /** Proper names that hold a British-looking word, in lower case. */
-const ALLOWED = new Set<string>(["centre-val de loire", "greywether cellars"]);
+const ALLOWED = new Set<string>(["centre-val de loire", "centre-loire", "greywether cellars"]);
 
 const BRITISH = new RegExp(
   "\\b(" +

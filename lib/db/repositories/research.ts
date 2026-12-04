@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "../client";
 import { type Clock, systemClock, timestamp } from "../clock";
-import { type Confidence, type Research, type ResearchProfile, type ResearchSource, bottles, research } from "../schema";
+import { type Confidence, type Research, type ResearchGrapeSource, type ResearchProfile, type ResearchSource, bottles, research } from "../schema";
 
 /*
  * The `research` table holds two kinds of row, told apart by `overridden`:
@@ -27,13 +27,14 @@ export type ResearchInput = {
   reason: string;
   sources?: ResearchSource[];
   profile?: ResearchProfile | null;
+  grapeSources?: ResearchGrapeSource[];
   createdBy?: string | null;
 };
 
 export function addResearch(db: Db, input: ResearchInput, clock: Clock = systemClock): Research {
   return db
     .insert(research)
-    .values({ ...input, sources: input.sources ?? [], profile: input.profile ?? null, overridden: false, createdAt: timestamp(clock) })
+    .values({ ...input, sources: input.sources ?? [], profile: input.profile ?? null, grapeSources: input.grapeSources ?? [], overridden: false, createdAt: timestamp(clock) })
     .returning()
     .get();
 }
@@ -55,6 +56,28 @@ export function getLatestResearch(db: Db, wineId: number): Research | undefined 
     .orderBy(desc(research.createdAt), desc(research.id))
     .limit(1)
     .get();
+}
+
+/**
+ * Where the grapes come from, by wine, from each wine's newest research that
+ * says: one query for the map. Wines whose newest research says nothing are
+ * left out.
+ */
+export function listLatestGrapeSources(db: Db): Map<number, ResearchGrapeSource[]> {
+  const rows = db
+    .select({ wineId: research.wineId, grapeSources: research.grapeSources })
+    .from(research)
+    .where(eq(research.overridden, false))
+    .orderBy(research.wineId, desc(research.createdAt), desc(research.id))
+    .all();
+  const latest = new Map<number, ResearchGrapeSource[]>();
+  const seen = new Set<number>();
+  for (const row of rows) {
+    if (seen.has(row.wineId)) continue;
+    seen.add(row.wineId);
+    if (row.grapeSources.length > 0) latest.set(row.wineId, row.grapeSources);
+  }
+  return latest;
 }
 
 export function updateResearch(

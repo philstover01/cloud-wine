@@ -19,10 +19,13 @@ export const RESEARCH_PAUSE_REASONS = ["rate_limit", "usage_limit", "sign_in", "
 export type ResearchPauseReason = (typeof RESEARCH_PAUSE_REASONS)[number];
 
 /** A detail of a wine that research can fill in when the label did not say. */
-export type ResearchedField = "appellation" | "region" | "country" | "grapes";
+export type ResearchedField = "appellation" | "subRegion" | "region" | "country" | "vineyard" | "grapes";
 
 /** A link the research drew on. */
 export type ResearchSource = { title: string; url: string };
+
+/** One area the grapes of a broadly labeled wine come from, with the page that says so when there is one. */
+export type ResearchGrapeSource = { area: string; source: ResearchSource | null };
 
 /** "About this wine", in the app's own words (see `WineProfile` in lib/ai/types.ts). */
 export type ResearchProfile = { style: string | null; taste: string | null; producer: string | null; foods: string[] };
@@ -39,7 +42,11 @@ export const wines = sqliteTable(
     vintage: integer("vintage"),
     appellation: text("appellation"),
     region: text("region"),
+    /** Between the region and the appellation: "Central Coast", "Montalcino". */
+    subRegion: text("sub_region"),
     country: text("country"),
+    /** A vineyard or cru the label names: "Vigna Piaggia", "Bien Nacido Vineyard". */
+    vineyard: text("vineyard"),
     grapes: text("grapes", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     colour: text("colour", { enum: WINE_COLOURS }),
     /** Free text for now: still, sparkling, fortified, sweet… */
@@ -97,6 +104,12 @@ export const research = sqliteTable(
     sources: text("sources", { mode: "json" }).$type<ResearchSource[]>().notNull().default(sql`'[]'`),
     /** About the wine itself, from the same research; null when it found nothing reliable, and on rows of dates set by hand. */
     profile: text("profile", { mode: "json" }).$type<ResearchProfile>(),
+    /**
+     * Where the grapes come from, for a wine labeled with a whole state or
+     * country because it blends several areas. Empty when research did not
+     * say, or the wine's place is narrower than that.
+     */
+    grapeSources: text("grape_sources", { mode: "json" }).$type<ResearchGrapeSource[]>().notNull().default(sql`'[]'`),
     /**
      * False for research a provider found; true for a row holding the dates a
      * person set by hand (see repositories/research.ts).

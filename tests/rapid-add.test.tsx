@@ -169,7 +169,7 @@ describe("rapid add", () => {
     expect(save.body).toEqual({
       bottles: [
         { photoId: photo(1), wine: barolo },
-        { photoId: photo(2), wine: { ...gevrey, vintage: 2018 } },
+        { photoId: photo(2), wine: { ...gevrey, subRegion: null, vineyard: null, vintage: 2018 } },
         { photoId: photo(3), wine: barolo },
       ],
     });
@@ -253,7 +253,7 @@ describe("rapid add", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add 1 bottle to the cellar" }));
 
     expect(await screen.findByRole("heading", { name: "1 bottle added to the cellar" })).toBeInTheDocument();
-    expect(sent(calls, "/api/bottles/batch")[0].body).toEqual({ bottles: [{ photoId: photo(2), wine: gevrey }] });
+    expect(sent(calls, "/api/bottles/batch")[0].body).toEqual({ bottles: [{ photoId: photo(2), wine: { ...gevrey, subRegion: null, vineyard: null } }] });
   });
 
   it("a photo that did not save says so and is left out of the batch", async () => {
