@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const guide = read("docs/SELF_HOST.md");
-const templates = ["deploy/macos/com.cloudwine.app.plist", "deploy/macos/com.cloudwine.backup.plist"];
+const templates = ["deploy/macos/com.cloudwine.app.plist", "deploy/macos/com.cloudwine.backup.plist",
+  "deploy/macos/com.cloudwine.update.plist",
+];
 
 describe.each(templates)("%s", (file) => {
   const text = read(file);

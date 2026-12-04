@@ -283,13 +283,59 @@ The map screen draws its background from [OpenStreetMap](https://www.openstreetm
 
 ## 9. Update to a newer version
 
+One command does it:
+
 ```sh
 cd ~/cloud-wine
-npm run backup
-git pull
-npm ci
-npm run build
-launchctl kickstart -k gui/$(id -u)/com.cloudwine.app
+npm run update
+```
+
+What it does, in order:
+
+1. Checks that no file of the app was changed in this folder. If one was, it stops and lists them. Your data folder and `.env.local` do not count.
+2. Asks GitHub whether there is a newer version. If there is not, it says "Already up to date" and stops; nothing is touched and no backup is made.
+3. Backs up your cellar, the same way as `npm run backup` (section 6).
+4. Fetches the new version (`git pull --ff-only`) and installs its packages (`npm ci`).
+5. Builds the new version. It is built once in a folder of its own first, which the running app does not read, so a version that does not build never reaches the app you are using.
+6. Restarts the app, if it runs as the launchd service from section 5. If it does not, the command says so and tells you how to restart it yourself.
+
+At the end it prints the version it started from and the one it ended on, and whether the app answered on the Mac:
+
+```
+Updated from 4082186 to 9c1e2aa.
+The app was restarted and answers on http://127.0.0.1:3000.
+```
+
+If the packages cannot be installed or the new version does not build, the app keeps running as it was, the code is put back to the version that was running, and the command says what went wrong. Try again after the next release, or open an issue.
+
+If you changed the port in the launchd file, tell the command which one to ask afterwards: `PORT=3100 npm run update`. If you moved `DATA_DIR` or the backup folder, pass them as you do to the backup (section 6).
+
+### Update every night (optional)
+
+A third template runs the update at 4:15 every night, after the nightly backup. Most nights there is nothing new and it does nothing. When there is a new version, the app restarts by itself, which takes a few seconds.
+
+Leave this out if you would rather choose when to update: a new version then arrives without you having looked at it.
+
+```sh
+sed -e "s|__REPO_DIR__|$(pwd)|g" \
+    -e "s|__NODE_BIN_DIR__|$(dirname "$(command -v node)")|g" \
+    -e "s|__HOME__|$HOME|g" \
+    deploy/macos/com.cloudwine.update.plist > ~/Library/LaunchAgents/com.cloudwine.update.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.cloudwine.update.plist
+```
+
+Run it once now, then read what it did:
+
+```sh
+launchctl kickstart gui/$(id -u)/com.cloudwine.update
+cat ~/Library/Logs/cloud-wine-update.log
+```
+
+To stop updating every night:
+
+```sh
+launchctl bootout gui/$(id -u)/com.cloudwine.update
+rm ~/Library/LaunchAgents/com.cloudwine.update.plist
 ```
 
 ## If something is not working

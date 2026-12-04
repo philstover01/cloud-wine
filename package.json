@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "backup": "node scripts/backup-data.mjs",
+    "update": "node scripts/update.mjs",
     "signin": "tsx scripts/signin.ts",
     "member": "tsx scripts/member.ts",
     "siwc:check": "tsx scripts/siwc-check.ts",

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Optional: updates Cloud Wine every night at 4:15, after the nightly backup.
+  It does nothing when there is no newer version.
+  Template: docs/SELF_HOST.md shows the command that fills in the placeholders
+  and installs the result in ~/Library/LaunchAgents.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.cloudwine.update</string>
+
+  <key>WorkingDirectory</key>
+  <string>__REPO_DIR__</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE_BIN_DIR__/node</string>
+    <string>scripts/update.mjs</string>
+  </array>
+
+  <!-- Add DATA_DIR, BACKUP_DIR or PORT here if you moved any of them from its default. -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>__NODE_BIN_DIR__:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>4</integer>
+    <key>Minute</key>
+    <integer>15</integer>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/cloud-wine-update.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/cloud-wine-update.log</string>
+</dict>
+</plist>
