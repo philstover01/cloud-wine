@@ -226,13 +226,13 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: tests for each message and for remove and move.
 
 ### CW-71 — One-command update for a self-hosted install
-- status: in-review (PR #34)
+- status: done (PR #34)
 - depends_on: —
 - goal: the first real install has no way to pick up merged fixes. Add `npm run update` (a script under `scripts/`): refuse if the working tree has local changes, take a backup first, `git pull --ff-only`, `npm ci`, `npm run build`, then restart the launchd service if it is installed (otherwise print how to restart); print the old and new commit and whether the app answered on 127.0.0.1 afterwards; leave the running app untouched if the build fails. Document it in docs/SELF_HOST.md section 9, including an optional nightly launchd agent that runs it.
 - acceptance: script logic unit-tested with the shell-outs mocked (clean tree, dirty tree, build failure, no service installed).
 
 ### CW-72 — The demo and the quick start open without pairing
-- status: in-review (PR #35)
+- status: done (PR #35)
 - depends_on: —
 - goal: added 2026-12-03 by the check-in from the CW-67 run's open point, confirmed in the code: `npm run demo` sends the browser to "Pair this device", while the README says the demo needs "no sign-in", and "Quick start with your own cellar" says "open http://localhost:3000 and add a bottle" with no pairing step. (1) In demo mode only (`CLOUD_WINE_DEMO=1`), a browser on the machine itself (`isLoopbackRequest`) is let in as a demo member that the demo seed creates; any other device still has to pair, and nothing changes when demo mode is off. (2) In the README's own-cellar quick start, add the household member and pairing steps (or point to the section of docs/SELF_HOST.md that has them) before "add a bottle". Do not loosen `decideAccess` outside demo mode and do not add to `OPEN_TO_UNPAIRED`.
 - acceptance: tests that in demo mode a loopback request reaches the cellar and a request from elsewhere is sent to pair; that with demo mode off a loopback request is still sent to pair; the route audit still passes; the README matches what a new person sees.
@@ -240,25 +240,25 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 ## From Phil's screen review, 2026-12-03
 
 ### CW-73 — Cellar home built for a hundred bottles
-- status: in-review (PR #36)
+- status: done (PR #36)
 - depends_on: —
 - goal: on a phone the first wine starts halfway down the screen and each row is about a third of the screen tall, so 100 bottles is a long scroll. (1) Move the wordmark into the top bar at a small size (still Parisienne, at least 20px tall) and drop the large one from the cellar page. (2) Make rows compact: small thumbnail, producer and wine on one or two lines, status chip, confidence dots, bottle count; aim for at least five rows visible on a 375 by 812 screen below the search and filters. (3) Shrink the fixed bottom bar: the top bar already has Add, so keep one slim "Add a bottle" button and move "Add several in a row" and "Type one in" onto the Add screen. (4) "What should we open?" becomes a slim button or moves under More. (5) Group the list under status headings in urgency order (Past, Drink up, Peak, Ready, Hold) with counts.
 - acceptance: layout test or screenshot check at 375 by 812 showing five rows; grouping and order tested; tap targets stay at least 44px.
 
 ### CW-74 — The map opens on your wines
-- status: in-review (PR #37)
+- status: done (PR #37)
 - depends_on: —
 - goal: the map opens zoomed out to the whole world with one small cluster. Fit the view to the pins on load and when the toggle changes (a sensible maximum zoom for a single place, padding so pins are not at the edge). Two wines that are both simply "California" show as two places: when a wine's place is a whole state or country, pin it at one shared point for that area so they group, and name the place in the Places list.
 - acceptance: tests for the bounds calculation (one pin, several pins, none) and for whole-area grouping.
 
 ### CW-75 — Wording and consistency pass
-- status: in-review (PR #38)
+- status: done (PR #38)
 - depends_on: —
 - goal: from the screen review. (1) As a label or status, "drunk" reads badly ("0 drunk", "Cellar and drunk", "in the cellar and drunk"): use "opened" for the state and counts everywhere; the action button stays plain ("Opened a bottle"). (2) Page headings are centered on some screens and left-aligned on others; left-align all of them. (3) With the top bar on every screen, remove the "Back to the cellar" links. (4) Placeholder "1 to 99, if you like" becomes "Optional". (5) Check every screen for the top bar overlapping content when scrolled.
 - acceptance: copy test that fails on "drunk" in user-facing strings; headings share one component or class.
 
 ### CW-76 — About this wine
-- status: in-review (PR #39)
+- status: done (PR #39)
 - depends_on: —
 - goal: the wine page shows when to drink a wine but nothing about the wine itself. Have research also return a short profile written in the app's own words, never copied from a source: what style of wine it is, what it tends to taste like, a line about the producer, and two or three foods it suits. Store it with the research row, show it as an "About this wine" card above the drinking window, keep the same sources list, and let "research again" refresh it. Empty when research found nothing reliable; never invented.
 - acceptance: stub fixtures include profiles; mapping and display tested; a prompt rule and a test that the profile is not a verbatim copy of any source text supplied in fixtures.
