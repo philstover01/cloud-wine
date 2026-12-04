@@ -66,6 +66,12 @@ function Pick({ pick }: { pick: Suggestion }) {
             <StatusChip status={wine.status} />
           </span>
           <span className="mt-2 text-sm text-ink">{pick.reason}</span>
+          {pick.place && (
+            <span className="mt-1 text-sm text-ink/80">
+              <span className="sr-only">In the cabinet: </span>
+              {pick.place}
+            </span>
+          )}
         </span>
       </Link>
     </li>

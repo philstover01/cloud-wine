@@ -40,7 +40,7 @@ describe("the way around", () => {
     }
   });
 
-  it("opens More on the map, the log, events and what to open, and closes it again", () => {
+  it("opens More on the map, the cabinet, the log, events and what to open, and closes it again", () => {
     render(<SiteNav />);
     expect(within(nav()).queryByRole("link", { name: "The map" })).toBeNull();
 
@@ -54,6 +54,7 @@ describe("the way around", () => {
     ).toEqual([
       ["What should we open?", "/open"],
       ["The map", "/map"],
+      ["The cabinet", "/cabinet"],
       ["The full log", "/log"],
       ["Events", "/events"],
     ]);

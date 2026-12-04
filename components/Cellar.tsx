@@ -20,6 +20,7 @@ import {
   groupByStatus,
   hasFilters,
   parseCellarFilters,
+  placeLine,
   windowLine,
 } from "@/lib/cellar/list";
 import { isUnderWay } from "@/lib/research/state";
@@ -136,6 +137,12 @@ function WineRow({ wine, year, onResearched }: { wine: CellarWine; year: number;
               )
             )}
           </span>
+          {placeLine(wine.places) && (
+            <span className="truncate text-xs leading-4 text-ink/70">
+              <span className="sr-only">In the cabinet: </span>
+              {placeLine(wine.places)}
+            </span>
+          )}
         </span>
       </Link>
       {wine.research === "failed" && (

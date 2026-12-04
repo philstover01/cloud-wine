@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { QuantityField } from "@/components/QuantityField";
 import { AddedResearch } from "@/components/ResearchNote";
+import { PlaceStep } from "@/components/PlaceStep";
 import {
   EMPTY_FORM,
   type FormValues,
@@ -16,7 +17,7 @@ import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 import { PageHeading } from "@/components/PageHeading";
 
-type Saved = { wineId: number; wine: string; matched: boolean; added: number; bottlesInCellar: number };
+type Saved = { wineId: number; wine: string; matched: boolean; added: number; bottleIds: number[]; bottlesInCellar: number };
 
 const SAVE_FAILED = "That did not save. Try again.";
 const LOOK_AGAIN = "Some details need another look.";
@@ -71,6 +72,7 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
         wine: describeWine(parsed.wine),
         matched: Boolean(result.matched),
         added: result.added ?? count.quantity,
+        bottleIds: Array.isArray(result.bottleIds) ? result.bottleIds.filter((id): id is number => typeof id === "number") : [],
         bottlesInCellar: result.bottlesInCellar,
       });
     } catch (cause) {
@@ -106,6 +108,7 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
               : `A new wine for the list, ${saved.added} bottles.`}
         </p>
         <AddedResearch wineId={saved.wineId} pollMs={researchPollMs} />
+        <PlaceStep bottles={saved.bottleIds.map((bottleId) => ({ bottleId, wineId: saved.wineId }))} />
         <button type="button" className={PRIMARY} onClick={another}>
           Add another by hand
         </button>

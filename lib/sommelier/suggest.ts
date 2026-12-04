@@ -1,6 +1,8 @@
 import type { AiProvider, CellarBottle, Occasion } from "@/lib/ai/types";
 import { cellarInventory } from "@/lib/cellar/inventory";
 import type { CellarWine } from "@/lib/cellar/list";
+import { placesByBottle } from "@/lib/cabinet/addresses";
+import { reachRank } from "@/lib/cabinet/layout";
 import { type Db, getBottle, getWine, listBottles } from "@/lib/db";
 
 /** How many wines are suggested at most. */
@@ -13,16 +15,26 @@ export type Suggestion = {
   wine: CellarWine;
   /** A short reason for this pick. */
   reason: string;
+  /** Where that bottle sits in the cabinet, when noted: "Middle rack, row 7, left side, front". */
+  place?: string | null;
 };
 
 /**
  * The bottles the provider chooses from: one for each wine in the cellar (the
- * one added first), with where the wine stands today. Wines come in the order
+ * one a hand reaches first, as `reachRank` orders them, then the one added
+ * first), with where the wine stands today. Wines come in the order
  * of the cellar list, most urgent first. Consumed bottles are never offered.
  */
-export function bottlesOnOffer(db: Db, today: Date = new Date()): { bottle: CellarBottle; wine: CellarWine }[] {
+export function bottlesOnOffer(
+  db: Db,
+  today: Date = new Date(),
+): { bottle: CellarBottle; wine: CellarWine; place: string | null }[] {
+  // The bottle a hand reaches first, oldest first among equals.
+  const spots = placesByBottle(db);
+  const depthOf = (id: number) => reachRank(spots.get(id)?.position);
   const firstBottle = new Map<number, number>();
-  for (const bottle of listBottles(db, { status: "in_cellar" })) {
+  const inCellar = listBottles(db, { status: "in_cellar" }).sort((a, b) => depthOf(a.id) - depthOf(b.id));
+  for (const bottle of inCellar) {
     if (!firstBottle.has(bottle.wineId)) firstBottle.set(bottle.wineId, bottle.id);
   }
   return cellarInventory(db, today).flatMap((wine) => {
@@ -31,6 +43,7 @@ export function bottlesOnOffer(db: Db, today: Date = new Date()): { bottle: Cell
     return [
       {
         wine,
+        place: spots.get(bottleId)?.address ?? null,
         bottle: {
           bottleId,
           status: wine.status,
@@ -86,6 +99,7 @@ export async function suggestBottles(
       bottleId: pick.bottleId,
       wine: entry.wine,
       reason: String(pick.reason ?? "").trim() || "A good match for the occasion.",
+      place: entry.place,
     });
   }
   return suggestions;

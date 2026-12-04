@@ -40,7 +40,16 @@ export type CellarWine = {
   photo: string | null;
   /** Where the wine's research stands: waiting, running, paused, done, failed, or never asked for. */
   research: ResearchState;
+  /** Where its bottles sit in the cabinet, the one to reach for first first; empty or left out when none is noted. */
+  places?: string[];
 };
+
+/** A wine's place on the cellar list: "Middle rack, row 7, left side, front", "… and 2 more places". Null when none is noted. */
+export function placeLine(places: readonly string[] | undefined): string | null {
+  if (!places || places.length === 0) return null;
+  const more = places.length - 1;
+  return more === 0 ? places[0] : `${places[0]} and ${more === 1 ? "1 more place" : `${more} more places`}`;
+}
 
 /**
  * Most urgent first: wines whose window has closed or is closing, then the

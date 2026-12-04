@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import type { WineDetails } from "@/lib/ai/types";
 import { AddedResearch } from "@/components/ResearchNote";
+import { PlaceStep } from "@/components/PlaceStep";
 import {
   EMPTY_FORM,
   type FormValues,
@@ -30,7 +31,7 @@ type ConfirmBottleProps = {
 type Phase = "reading" | "editing" | "saving" | "saved";
 /** What is under way besides reading and saving: a retake, or a cancel. */
 type Busy = "retaking" | "cancelling" | null;
-type Saved = { wineId: number | null; matched: boolean; bottlesInCellar: number };
+type Saved = { wineId: number | null; bottleId: number | null; matched: boolean; bottlesInCellar: number };
 
 const READ_FAILED = "We could not read this label. Type the details in instead.";
 const SAVE_FAILED = "That did not save. Try again.";
@@ -115,6 +116,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
       }
       setSaved({
         wineId: typeof result.wineId === "number" ? result.wineId : null,
+        bottleId: typeof result.bottleId === "number" ? result.bottleId : null,
         matched: Boolean(result.matched),
         bottlesInCellar: result.bottlesInCellar,
       });
@@ -225,6 +227,9 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
             : "A new wine for the list."}
         </p>
         {saved.wineId !== null && <AddedResearch wineId={saved.wineId} pollMs={researchPollMs} />}
+        {saved.wineId !== null && saved.bottleId !== null && (
+          <PlaceStep bottles={[{ bottleId: saved.bottleId, wineId: saved.wineId }]} />
+        )}
         {/* Side by side, both within reach of a thumb; the main one keeps the Burgundy. */}
         <div className="flex gap-2">
           <Link

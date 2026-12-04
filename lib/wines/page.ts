@@ -5,6 +5,7 @@ import { type Db, type ResearchedField, getWine, listBottles, listEventLinks, li
 import { eventDay } from "@/lib/events/events";
 import { type LadderRung, placeLadder } from "@/lib/origins/ladder";
 import { type ResearchReport, researchReport } from "@/lib/research/report";
+import { type BottleSpot, cabinetLayout, placesByBottle } from "@/lib/cabinet/places";
 
 /** One bottle of a wine, as the wine page shows it. */
 export type WinePageBottle = {
@@ -20,6 +21,8 @@ export type WinePageBottle = {
   note: string | null;
   /** The event the bottle was opened at, if it belongs to one. */
   event: { id: number; name: string } | null;
+  /** Where a bottle in the cellar sits in the cabinet, when that has been noted. */
+  place?: BottleSpot | null;
 };
 
 /** An event at which the wine was opened. */
@@ -59,6 +62,8 @@ export type WinePageData = {
   bottles: WinePageBottle[];
   /** The events the wine was opened at, the latest first. */
   events: WinePageEvent[];
+  /** True once the household has set up a cabinet, so bottles can be given a place. */
+  hasCabinet?: boolean;
 };
 
 /** "photos/2026/3f0c….jpg" (as stored) to the address the photo is served from. */
@@ -89,6 +94,7 @@ export function winePage(db: Db, wineId: number, today: Date = new Date(), asker
     else events.set(event.id, { id: event.id, name: event.name, day: eventDay(event.date), bottles: 1 });
   }
 
+  const spots = placesByBottle(db);
   const shown = (bottle: (typeof all)[number]): WinePageBottle => ({
     id: bottle.id,
     inCellar: bottle.status === "in_cellar",
@@ -98,6 +104,7 @@ export function winePage(db: Db, wineId: number, today: Date = new Date(), asker
     rating: bottle.rating,
     note: bottle.note?.trim() || null,
     event: bottle.status === "in_cellar" ? null : (eventOf.get(bottle.id) ?? null),
+    place: bottle.status === "in_cellar" ? (spots.get(bottle.id) ?? null) : null,
   });
   const inCellar = all.filter((bottle) => bottle.status === "in_cellar").map(shown);
   const drunk = all
@@ -124,5 +131,6 @@ export function winePage(db: Db, wineId: number, today: Date = new Date(), asker
     report: researchReport(db, wine.id, today, asker),
     bottles: [...inCellar, ...drunk],
     events: [...events.values()],
+    hasCabinet: cabinetLayout(db).some((cabinet) => cabinet.sections.length > 0),
   };
 }
