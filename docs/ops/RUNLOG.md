@@ -318,3 +318,11 @@
 - Verified: lint, typecheck, test (88 files, 1374 tests), build all pass. A Playwright check at 375 by 812 against `npm run demo` found 5 full rows between the filters and the bottom bar, rows of 62–63px, every target outside the strip at least 44px, and no sideways scroll.
 - Decisions (details in the PR): the place line is off the rows (still searchable); the date line can truncate on long date-and-confidence pairs; "Drink soon" kept but compact. Open point for Phil: whether to drop the strip now that Past and Drink up head the list.
 - Nothing added to INBOX.
+
+## 2026-12-04 — CW-74 The map opens on your wines → in-review (PR #37)
+- PRs #34, #35 and #36 were open and clean against `main`, so there was nothing to repair. CW-74 was the first `ready` ticket (no dependencies). The branch `cw-74-map-fit` is from `cw-73-compact-cellar`, so #34–#36 merge first.
+- `mapView(pins)` sets the opening view and the view after the toggle: the world, one place at zoom 6, or the box of every pin (56px padding, max zoom 6). The box crosses the date line when that is smaller. The map fits again when its tiles load or its box resizes, until a person moves it. Wines that are a whole state or country share one point per area (`wholeAreaOrigin`, `AREA_POINTS`) and are named for it in the Places list. This is for the map only and is never stored on the wine.
+- Verified: lint, typecheck, test (88 files, 1389 tests) and build all pass. Playwright at 375 by 812 against the demo: US-only wines fit California, two "California" wines are one mark, and Sonoma plus Marlborough fits across the Pacific.
+- Decisions (details in the PR): a wine that names only a country now gets a pin at that country's point.
+- Open point for Phil: the original "whole world" view did not reproduce in the demo. If it still happens on the Mac mini, look in the Places list for a stray place.
+- Nothing added to INBOX.
