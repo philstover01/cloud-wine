@@ -356,3 +356,9 @@
 - Decisions (details in the PR): the ladder is worked out from the table, not stored; about lines cover the main places and the rest fall back to a parent's line; the log export and CellarTracker's SubRegion column are unchanged.
 - Nothing added to INBOX. Next eligible: CW-79, stacked on `cw-78-place-depth` while PR #41 is open.
 
+## 2026-12-04 — CW-79 Where each bottle sits → in-review (PR #42)
+- PRs #40 and #41 were open, green and clean against `main`, so there was nothing to repair. CW-79 was the first `ready` ticket (CW-73 is done). Branch `cw-79-cabinet` is from `cw-78-place-depth`, so #40 and #41 merge first.
+- Migration 0006 adds cabinets, racks (sections), rows (`across` by `depth` slots, or a bin) and `bottle_places`. Its unique index means one bottle to a slot, and a bottle that is opened loses its place. The setup screen does "19 rows of 6 and 2 of 3" in two taps, from an example or by tapping the short rows. Places read as "Middle rack, row 7, left side, second back". `/cabinet` shows one rack per screen with a tall column of rows, each tinted by status with the word. Find this bottle says what is in front. There is an optional "Where is it?" step after every way of adding ("Same shelf, next slot"), a "Where they are" card on the wine page, places on the cellar list and in What should we open?, and printable row markers.
+- Verified: lint, typecheck, test (98 files, 1546 tests) and build all pass. Playwright at 375×812 against the demo: no sideways scroll, and five cellar rows are visible with place lines. Not verified: a real phone, printing.
+- Decisions (details in the PR): "Walk the rack" is split out as CW-81 (`ready`, depends on CW-79); a bin is a whole row; a layout change that would leave a bottle without its place is refused, and removing a rack with bottles in it asks twice; "Opened a bottle" takes the front bottle first.
+- Nothing added to INBOX. Next eligible: CW-80, stacked on `cw-79-cabinet` while PR #42 is open.
