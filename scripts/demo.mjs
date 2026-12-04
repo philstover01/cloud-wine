@@ -8,6 +8,8 @@
 // system's temporary folder (not DATA_DIR), answers from the built-in stub
 // provider (no sign-in, no key, no network), and starts from the same sample
 // cellar every time: anything added or changed is gone at the next start.
+// A browser on this computer is let in without pairing, as the demo's own
+// member (lib/auth/demo.ts); any other device still has to pair.
 // The sample is lib/demo/cellar.ts; it is written in by instrumentation.ts.
 import { spawn } from "node:child_process";
 import { rm } from "node:fs/promises";
@@ -39,7 +41,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dataDir = demoDataDir();
   await resetDemoData(dataDir);
   console.log("Cloud Wine demo: a sample cellar on the built-in stub provider.");
-  console.log(`Sample data only, kept in ${dataDir} and reset at every start.\n`);
+  console.log(`Sample data only, kept in ${dataDir} and reset at every start.`);
+  console.log("Open it in a browser on this computer: no pairing is needed here. Any other device is asked to pair.\n");
 
   const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
   const child = spawn(process.execPath, [next, "dev", ...process.argv.slice(2)], {

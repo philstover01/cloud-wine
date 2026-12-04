@@ -26,7 +26,7 @@ npm ci
 npm run demo
 ```
 
-Then open http://localhost:3000. The demo is a sample cellar of 30 invented bottles answered by a built-in stub: no sign-in, no key, nothing sent anywhere. It keeps its own database in the system's temporary folder, never your real one, and starts from the same sample every time, so anything you add is gone at the next start.
+Then open http://localhost:3000 on the same computer. The demo is a sample cellar of 30 invented bottles answered by a built-in stub: no sign-in, no pairing, no key, nothing sent anywhere. (Only the browser on that computer is let straight in. Any other device is asked to pair, as it would be with a real cellar.) It keeps its own database in the system's temporary folder, never your real one, and starts from the same sample every time, so anything you add is gone at the next start.
 
 ## Quick start with your own cellar
 ```sh
@@ -35,7 +35,16 @@ npm run build
 npm start
 ```
 
-Open http://localhost:3000 and add a bottle. Your cellar is kept in `data/`: one SQLite file and a folder of label photos. Nothing is sent to a hosting service, and `data/` is never committed.
+Leave that running. Cloud Wine is private to your household, so a browser sees nothing until it has been paired with a person, and that includes the browser on the computer itself. In a second terminal, in the same folder, add yourself and make a one-time pairing code:
+
+```sh
+npm run member -- add "Rosa"
+npm run member -- pair "Rosa"
+```
+
+Open http://localhost:3000. It lands on a page headed "Pair this device": type the code, and you are in. Add a bottle. (The same two steps are on the page at http://127.0.0.1:3000/host/members, which opens only on the computer itself. With `AI_PROVIDER=chatgpt` a person is added by signing in, not by name. [Section 4 of docs/SELF_HOST.md](docs/SELF_HOST.md#4-build-start-and-pair) has the whole of it.)
+
+Your cellar is kept in `data/`: one SQLite file and a folder of label photos. Nothing is sent to a hosting service, and `data/` is never committed.
 
 Out of the box `AI_PROVIDER` is `stub`, which answers with built-in sample wines so you can look around without an account. For real label reading and research, pick a provider in `.env.local`:
 
@@ -64,9 +73,11 @@ The details the code follows are in [docs/reference/siwc/README.md](docs/referen
 - Adding bottles by photo, several in a row, or by typing; editing a wine later.
 - Drinking windows with a confidence level, a one-line reason and sources; researching again; setting your own dates.
 - The cellar sorted by what most needs drinking, with search and filters; a page for each wine; marking a bottle drunk with a rating and a note; the full log, with export to CSV and JSON.
-- The `stub` and `openai` providers, and the demo.
+- Household members and pairing: each phone or browser is paired once with a person, from the computer that runs the app.
+- The map of where your wines come from, "What should we open?", events, and import from CellarTracker or InVintory.
+- The `stub`, `openai` and `chatgpt` providers (Sign in with ChatGPT, with `npm run signin`), and the demo.
 
-On its way, each in a pull request under review: Sign in with ChatGPT (`AI_PROVIDER=chatgpt`, `npm run signin`), household members and phone pairing, the map of where your wines come from, "What should we open?", and events. Sign in with ChatGPT has not yet been tried against a real account. The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
+The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Documentation
 - [docs/SELF_HOST.md](docs/SELF_HOST.md) — install it on your own Mac, back it up, and reach it from your phones

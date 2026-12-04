@@ -7,13 +7,11 @@ import {
   listWines,
   transaction,
 } from "@/lib/db";
+import { createDemoMember } from "@/lib/auth/demo";
 import { setOwnDates } from "@/lib/research/override";
 import { demoCellar } from "./cellar";
 
-/** Demo mode is on when `CLOUD_WINE_DEMO` is 1 (`npm run demo` sets it). */
-export function isDemoMode(env: Record<string, string | undefined> = process.env): boolean {
-  return env.CLOUD_WINE_DEMO?.trim() === "1";
-}
+export { isDemoMode } from "./mode";
 
 export type DemoSeed =
   | { seeded: true; wines: number; bottlesInCellar: number; bottlesDrunk: number }
@@ -30,10 +28,17 @@ const at = (date: Date) => () => date;
  *
  * The research is written straight in (it is part of the sample), so nothing
  * is queued and no provider is asked. The same day gives the same rows.
+ *
+ * With the cellar goes the demo's member, "Demo", and the one device that
+ * lets a browser on this machine in without pairing (lib/auth/demo.ts). They
+ * are written here and nowhere else, so a database the seed left alone has
+ * neither.
  */
 export function seedDemoCellar(db: Db, today: Date = new Date()): DemoSeed {
   return transaction(db, (tx): DemoSeed => {
     if (listWines(tx).length > 0 || listBottles(tx).length > 0) return { seeded: false };
+
+    createDemoMember(tx, at(today));
 
     const cellar = demoCellar(today);
     let bottlesInCellar = 0;
