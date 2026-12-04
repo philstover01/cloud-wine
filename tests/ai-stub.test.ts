@@ -187,6 +187,7 @@ describe("stub researchWine", () => {
       reason: "Only the label to go on; a broad rule for a red.",
       sources: [],
       origin: null,
+      profile: null,
     });
 
     const white = await stub.researchWine({ ...unknown, colour: "white" });

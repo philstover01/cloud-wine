@@ -1,0 +1,1 @@
+ALTER TABLE `research` ADD `profile` text;

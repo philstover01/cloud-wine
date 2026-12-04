@@ -25,6 +25,7 @@ import {
   type Rung,
   type WineColour,
 } from "../types";
+import { profileFrom } from "../profile";
 
 type Json = Record<string, unknown>;
 
@@ -277,6 +278,8 @@ export function parseResearch(output: ResponsesOutput): ResearchResult {
     sources: sources(doc.sources, output.citations),
     origin: origin(doc.origin),
     details: details(doc.details),
+    // Checked part by part; null when nothing in it can be kept (lib/ai/profile.ts).
+    profile: profileFrom(doc.profile),
   };
 }
 

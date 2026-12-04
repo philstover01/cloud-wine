@@ -77,6 +77,25 @@ export type ResearchDetails = {
   grapes: string[];
 };
 
+/**
+ * A short profile of the wine, written in the app's own words from what the
+ * research found: never copied from a source. Each part is null (or no foods)
+ * when the research found nothing reliable to say; nothing is made up.
+ */
+export type WineProfile = {
+  /** What style of wine it is: "A dry, full-bodied red from old-vine Nebbiolo." */
+  style: string | null;
+  /** What it tends to taste like. */
+  taste: string | null;
+  /** One line about the producer. */
+  producer: string | null;
+  /** Two or three foods it suits. */
+  foods: string[];
+};
+
+/** Most foods a profile lists. */
+export const MAX_PROFILE_FOODS = 3;
+
 export type ResearchResult = {
   // The drinking window, as calendar years. Null when the research could not say.
   readyFrom: number | null;
@@ -92,6 +111,8 @@ export type ResearchResult = {
   origin: ResearchOrigin | null;
   /** The wine's place and grapes as the research found them. Left out or null when it found none. */
   details?: ResearchDetails | null;
+  /** About the wine itself, in the app's own words. Left out or null when the research found nothing reliable. */
+  profile?: WineProfile | null;
 };
 
 /** One bottle that is in the cellar and could be opened. */

@@ -18,6 +18,7 @@ import {
   type Occasion,
   type WineDetails,
 } from "../types";
+import { MAX_PROFILE_LINE } from "../profile";
 
 export const DEFAULT_OPENAI_MODEL = "gpt-5";
 export const DEFAULT_MAX_PICKS = 3;
@@ -82,6 +83,17 @@ export const RESEARCH_SCHEMA = object({
     country: nullable("string"),
     grapes: { type: "array", items: { type: "string" } },
   }),
+  profile: {
+    anyOf: [
+      object({
+        style: nullable("string"),
+        taste: nullable("string"),
+        producer: nullable("string"),
+        foods: { type: "array", items: { type: "string" } },
+      }),
+      { type: "null" },
+    ],
+  },
   origin: {
     anyOf: [
       object({
@@ -130,6 +142,7 @@ Rules:
 - sources: the pages you relied on for the window, each with its title, its full URL and what it is about: "wine" (this wine), "producer", "vintage" (how the year went) or "region" (the appellation or wine region). Only pages you opened in this search; an empty list at rung 4.
 - A page you opened only to find where a place is (a map, a gazetteer, a page of coordinates) is not a source. Leave it out, or if you list it, mark it "${LOCATION_ONLY}".
 - details: the appellation, region, country and grape varieties of this exact wine, as your sources give them, for a label that left them out. Write each as it is usually written ("Barolo", "Piedmont", "Italy"). Use null, or an empty list for grapes, for anything your sources do not settle; never guess from the name alone. What the person already gave is kept as it is, so repeat it or leave it null.
+- profile: a short "About this wine" for the person who owns the bottle, written entirely in your own words. style: one sentence on what style of wine it is. taste: one sentence on what it tends to taste like. producer: one sentence about who makes it. foods: two or three foods it suits, a few words each. Each sentence under ${MAX_PROFILE_LINE} characters. Never copy, quote or closely paraphrase a source, a critic, the producer's own notes or a tasting note; say it plainly and briefly in a different way. Write only what your sources support for this wine (or, at rung 3, for wines of its grape and place): use null, or an empty list for foods, for any part they do not settle, and null for the whole profile when you found nothing reliable. Never invent tasting notes, awards, history or facts about the producer.
 - origin: latitude and longitude of where the wine comes from, and its basis: "appellation" (the appellation named on the wine), "region" (the wine region it comes from, when there is no appellation) or "producer" (the producer's winery or vineyards). Null when unknown.
 - When the appellation or region is a whole state or a whole country (for example "California" or "France"), never give the middle of that area, and never use coordinates from a page that gives the geographic center of a state or country. Give the producer's location, or the smaller wine region the wine actually comes from, or null. A point that is only the middle of a large area has the basis "${AREA_CENTRE}" and will be thrown away.`;
 }

@@ -24,6 +24,9 @@ export type ResearchedField = "appellation" | "region" | "country" | "grapes";
 /** A link the research drew on. */
 export type ResearchSource = { title: string; url: string };
 
+/** "About this wine", in the app's own words (see `WineProfile` in lib/ai/types.ts). */
+export type ResearchProfile = { style: string | null; taste: string | null; producer: string | null; foods: string[] };
+
 // Timestamps are ISO 8601 strings in UTC, written by the repositories.
 
 export const wines = sqliteTable(
@@ -92,6 +95,8 @@ export const research = sqliteTable(
     /** The one-line reason shown beside the window. */
     reason: text("reason").notNull(),
     sources: text("sources", { mode: "json" }).$type<ResearchSource[]>().notNull().default(sql`'[]'`),
+    /** About the wine itself, from the same research; null when it found nothing reliable, and on rows of dates set by hand. */
+    profile: text("profile", { mode: "json" }).$type<ResearchProfile>(),
     /**
      * False for research a provider found; true for a row holding the dates a
      * person set by hand (see repositories/research.ts).
