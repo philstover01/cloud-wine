@@ -10,6 +10,7 @@ export const metadata = { title: "Add a bottle" };
 const OTHER_WAYS = [
   { href: "/add/several", label: "Add several in a row", hint: "Photograph one label after another, then check them together." },
   { href: "/add/by-hand", label: "Type one in", hint: "For a bottle without a label to photograph." },
+  { href: "/cabinet/walk", label: "Walk the rack", hint: "Go along a rack place by place, so each bottle gets its place as you add it." },
   { href: "/import", label: "Import from another app", hint: "A CellarTracker or InVintory export." },
 ] as const;
 
