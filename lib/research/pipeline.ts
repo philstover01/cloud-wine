@@ -9,6 +9,7 @@ import {
   getWine,
   systemClock,
 } from "@/lib/db";
+import { profileFrom } from "@/lib/ai/profile";
 import { fillFromResearch } from "./fill";
 import { type WindowInForce, getOwnDates, windowInForce } from "./override";
 import { drinkStatus } from "./status";
@@ -65,6 +66,8 @@ export async function researchAndStore(db: Db, wineId: number, options: Research
       confidence: result.confidence,
       reason: result.reason,
       sources: result.sources,
+      // "About this wine" comes with each research, so researching again refreshes it.
+      profile: profileFrom(result.profile),
       createdBy: options.createdBy ?? null,
     },
     options.clock ?? systemClock,

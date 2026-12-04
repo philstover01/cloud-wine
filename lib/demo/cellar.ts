@@ -1,4 +1,4 @@
-import type { Confidence, ResearchSource, Rung, WineDetails } from "@/lib/ai/types";
+import type { Confidence, ResearchSource, Rung, WineDetails, WineProfile } from "@/lib/ai/types";
 
 /**
  * The sample cellar for `npm run demo`.
@@ -26,6 +26,8 @@ type Sample = {
   rung: Rung;
   confidence: Confidence;
   reason: string;
+  /** "About this wine", in the app's own words; left out where research would have found nothing reliable. */
+  profile?: WineProfile;
   /** Titles of the sources; the links are made up from them. */
   sources?: readonly string[];
   /** A drink-by year the household set by hand, in years from this year. */
@@ -53,6 +55,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 1,
     confidence: "high",
     reason: "The producer's note for this vintage gives a long window.",
+    profile: {
+      style: "A Vintage Port: a sweet, fortified red from a single fine year, made to age for decades.",
+      taste: "Blackberry, plum and violet when young, moving toward dried fruit, spice and nuts with time.",
+      producer: "An old quinta on terraced slopes above the Douro river.",
+      foods: ["Stilton", "Dark chocolate", "Walnuts"],
+    },
     sources: ["Producer note, Vintage Port"],
   },
   {
@@ -73,6 +81,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 2,
     confidence: "medium",
     reason: "Notes on the two vintages either side say it is near the end of its window.",
+    profile: {
+      style: "A Rioja Gran Reserva: a mellow red from Tempranillo, aged for years in oak and bottle before release.",
+      taste: "Dried cherry, tobacco and vanilla, soft tannins and a long, savory finish.",
+      producer: "A traditional bodega that holds its best wines back until they are ready to drink.",
+      foods: ["Roast lamb", "Jamón", "Aged Manchego"],
+    },
     sources: ["Tasting notes, Gran Reserva, neighboring vintages"],
   },
   {
@@ -93,6 +107,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 2,
     confidence: "medium",
     reason: "The winery's notes on the vintages before and after put the peak about now.",
+    profile: {
+      style: "A Napa Valley Cabernet Sauvignon from old vines: full-bodied and built to age.",
+      taste: "Blackcurrant, cedar and cocoa, with ripe, firm tannins.",
+      producer: "A family vineyard whose oldest block of vines is behind this bottling.",
+      foods: ["Grilled steak", "Braised short ribs"],
+    },
     sources: ["Winery notes, Old Block Cabernet Sauvignon"],
     drunk: [{ daysAgo: 12, rating: 5, note: "Opened for the anniversary. Dark fruit, very smooth." }],
   },
@@ -134,6 +154,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 1,
     confidence: "high",
     reason: "Two published notes on this vintage agree on the window.",
+    profile: {
+      style: "A red Burgundy from Pinot Noir: graceful, perfumed and lighter in body than it is in flavor.",
+      taste: "Red cherry, raspberry and rose, with silky tannins and earthy notes as it ages.",
+      producer: "A small domaine with vines on the upper slopes of the village.",
+      foods: ["Roast chicken", "Duck breast", "Mushrooms"],
+    },
     sources: ["Review, Les Hauts Murs", "Vintage report, Côte de Nuits"],
   },
   {
@@ -154,6 +180,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 2,
     confidence: "medium",
     reason: "Based on notes for the same wine from the two vintages before.",
+    profile: {
+      style: "A Chianti Classico Riserva: a medium-bodied Sangiovese aged longer before release.",
+      taste: "Sour cherry, dried herbs and leather, with bright acidity and firm tannins.",
+      producer: "A hillside farm in the heart of the Chianti Classico zone.",
+      foods: ["Bistecca", "Tomato-based pasta", "Pecorino"],
+    },
     sources: ["Tasting notes, Chianti Classico Riserva, earlier vintages"],
     ownDrinkBy: 5,
   },
@@ -175,6 +207,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 1,
     confidence: "high",
     reason: "A published review of this vintage says to wait, then gives a long window.",
+    profile: {
+      style: "A Barolo: a powerful, tannic red from Nebbiolo that needs time.",
+      taste: "Rose, tar and red cherry, with high acidity and grippy tannins that soften with age.",
+      producer: "A small cascina farming a single hillside near the village.",
+      foods: ["Braised beef", "Truffle dishes", "Aged cheeses"],
+    },
     sources: ["Review, Bricco Sereno", "Vintage report, Barolo"],
   },
   {
@@ -235,6 +273,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 1,
     confidence: "high",
     reason: "The estate's note for this vintage gives the window.",
+    profile: {
+      style: "A Mosel Riesling Kabinett: light, lightly sweet and low in alcohol.",
+      taste: "Green apple, lime and white peach, with racy acidity and a slate edge.",
+      producer: "A family estate on the steep slate slopes of the Mosel.",
+      foods: ["Spicy noodles", "Smoked fish", "Pork schnitzel"],
+    },
     sources: ["Estate note, Schieferberg Kabinett"],
   },
   {
@@ -275,6 +319,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 1,
     confidence: "high",
     reason: "Published notes on this vintage say it needs several more years.",
+    profile: {
+      style: "A Pauillac: a structured left-bank Bordeaux, mostly Cabernet Sauvignon, made for the cellar.",
+      taste: "Blackcurrant, pencil shavings and cedar, with firm tannins that need a decade to soften.",
+      producer: "An estate on the gravel rises between the river and the forest.",
+      foods: ["Roast lamb", "Ribeye", "Hard cheeses"],
+    },
     sources: ["Review, Château Moulin de Verzac", "Vintage report, Médoc"],
   },
   {
@@ -315,6 +365,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 2,
     confidence: "medium",
     reason: "Non-vintage: based on how earlier releases of this cuvée aged.",
+    profile: {
+      style: "A Blanc de Blancs Champagne: a dry sparkling wine made from Chardonnay alone.",
+      taste: "Lemon, chalk and fresh bread, with fine bubbles and a crisp finish.",
+      producer: "A small house buying grapes from growers on the Côte des Blancs.",
+      foods: ["Oysters", "Fried chicken", "Parmesan"],
+    },
     sources: ["House note, Blanc de Blancs Brut"],
     drunk: [{ daysAgo: 45, rating: null, note: null }],
   },
@@ -415,6 +471,12 @@ const SAMPLES: readonly Sample[] = [
     rung: 3,
     confidence: "medium",
     reason: "Based on the region's Sauvignon Blanc, which is best young.",
+    profile: {
+      style: "A Marlborough Sauvignon Blanc: dry, zesty and best young.",
+      taste: "Typically passion fruit, lime and cut grass, with sharp acidity.",
+      producer: null,
+      foods: ["Goat cheese", "Grilled fish", "Asparagus"],
+    },
     sources: ["Vintage report, Marlborough"],
     drunk: [{ daysAgo: 30, rating: 4, note: "Fresh and bright with the fish." }],
   },
@@ -437,6 +499,7 @@ export type DemoWine = {
     confidence: Confidence;
     reason: string;
     sources: ResearchSource[];
+    profile: WineProfile | null;
   };
   /** A drink-by year set by hand, when the household set one. */
   ownDrinkBy: number | null;
@@ -485,6 +548,7 @@ export function demoCellar(today: Date): DemoWine[] {
         title,
         url: `https://example.com/cloud-wine-demo/${slug(sample.wine.producer)}/${slug(title)}`,
       })),
+      profile: sample.profile ? { ...sample.profile, foods: [...sample.profile.foods] } : null,
     },
     ownDrinkBy: sample.ownDrinkBy === undefined ? null : year + sample.ownDrinkBy,
   }));

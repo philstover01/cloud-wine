@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type BottleView, Bottles } from "@/components/Bottles";
 import { WineResearchNote } from "@/components/ResearchNote";
 import { StatusChip } from "@/components/StatusChip";
+import { hasProfile } from "@/lib/ai/profile";
 import type { Confidence, WineColour } from "@/lib/ai/types";
 import { dayKey } from "@/lib/cellar/consumed-details";
 import { windowLine } from "@/lib/cellar/list";
@@ -144,6 +145,46 @@ function Sources({ research }: { research: ResearchEntry }) {
         })}
       </ul>
     </div>
+  );
+}
+
+/**
+ * "About this wine": the profile from the newest research, in the app's own
+ * words. Left out when the wine has not been researched or the research found
+ * nothing reliable to say. Its sources are the drinking window's, listed there.
+ */
+export function AboutCard({ research }: { research: ResearchEntry | null }) {
+  const profile = research?.profile;
+  if (!hasProfile(profile)) return null;
+  const lines = [profile.style, profile.taste].filter((text): text is string => Boolean(text));
+  return (
+    <section aria-labelledby="about-heading" data-testid="about-wine" className={CARD}>
+      <h2 id="about-heading" className="text-lg font-semibold text-burgundy">
+        About this wine
+      </h2>
+      {lines.map((text) => (
+        <p key={text} className="text-base text-ink">
+          {text}
+        </p>
+      ))}
+      {profile.producer && (
+        <div className="flex flex-col">
+          <h3 className="text-sm font-semibold text-ink">The producer</h3>
+          <p className="text-base text-ink">{profile.producer}</p>
+        </div>
+      )}
+      {profile.foods.length > 0 && (
+        <div className="flex flex-col">
+          <h3 className="text-sm font-semibold text-ink">Good with</h3>
+          <p className="text-base text-ink">{profile.foods.join(" · ")}</p>
+        </div>
+      )}
+      <p className="text-sm text-ink/70">
+        {research && research.sources.length > 0
+          ? "In our own words, from the research. Its sources are listed under the drinking window."
+          : "In our own words, from the research."}
+      </p>
+    </section>
   );
 }
 
@@ -333,6 +374,7 @@ export function WinePage({ wine, today }: WinePageProps) {
         )}
       </div>
 
+      <AboutCard research={wine.report.research} />
       <WindowCard wine={wine} today={today} />
       <Bottles wineId={wine.id} bottles={bottleViews(wine)} today={dayKey(today)} />
       <EventsCard wine={wine} />

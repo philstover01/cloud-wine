@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "../client";
 import { type Clock, systemClock, timestamp } from "../clock";
-import { type Confidence, type Research, type ResearchSource, bottles, research } from "../schema";
+import { type Confidence, type Research, type ResearchProfile, type ResearchSource, bottles, research } from "../schema";
 
 /*
  * The `research` table holds two kinds of row, told apart by `overridden`:
@@ -26,13 +26,14 @@ export type ResearchInput = {
   confidence: Confidence;
   reason: string;
   sources?: ResearchSource[];
+  profile?: ResearchProfile | null;
   createdBy?: string | null;
 };
 
 export function addResearch(db: Db, input: ResearchInput, clock: Clock = systemClock): Research {
   return db
     .insert(research)
-    .values({ ...input, sources: input.sources ?? [], overridden: false, createdAt: timestamp(clock) })
+    .values({ ...input, sources: input.sources ?? [], profile: input.profile ?? null, overridden: false, createdAt: timestamp(clock) })
     .returning()
     .get();
 }
