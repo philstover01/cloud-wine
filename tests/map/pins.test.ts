@@ -5,8 +5,10 @@ import {
   groupPins,
   mapPins,
   mapScopeQuery,
+  mapView,
   parseMapScope,
   pinBounds,
+  PLACE_ZOOM,
 } from "@/lib/map/pins";
 import { SAMPLE_BOTTLES, bottle } from "./sample";
 
@@ -50,6 +52,17 @@ describe("pins for the map", () => {
     expect(mapPins([bottle({ ...at, region: "Piedmont", country: "Italy" })]).pins[0].name).toBe("Piedmont");
     expect(mapPins([bottle({ ...at, country: "Italy" })]).pins[0].name).toBe("Italy");
     expect(mapPins([bottle({ ...at, appellation: "  " })]).pins[0].name).toBe("Somewhere without a name");
+  });
+
+  it("names a whole state or country by the area it stands for", () => {
+    const california = { lat: 37, lng: -120, area: "California" };
+    const { pins } = mapPins([
+      bottle({ ...california, wineId: 1, appellation: "California", country: "United States" }),
+      bottle({ ...california, wineId: 2, appellation: "California AVA" }),
+      bottle({ lat: 39.5, lng: -98.5, wineId: 3, appellation: "American", area: "United States" }),
+    ]);
+    expect(summary(pins)).toEqual(["California 2", "United States 1"]);
+    expect(pins[0].wines.map((wine) => wine.wineId)).toEqual([1, 2]);
   });
 
   it("uses the name most bottles at the point go by, and treats spellings alike as one", () => {
@@ -142,6 +155,62 @@ describe("the box that holds the pins", () => {
       [2, 1],
     ]);
     expect(pinBounds([])).toBeNull();
+  });
+
+  it("crosses the date line when that is the smaller box", () => {
+    // Sonoma and Marlborough: across the Pacific, not around Europe and Africa.
+    expect(
+      pinBounds([
+        { lat: 38.45, lng: -123 },
+        { lat: -41.52, lng: 173.87 },
+      ]),
+    ).toEqual([
+      [173.87, -41.52],
+      [237, 38.45],
+    ]);
+    // Add Barolo: the widest empty stretch is now the Indian Ocean side, so the box runs east from Marlborough to Barolo.
+    expect(
+      pinBounds([
+        { lat: 38.45, lng: -123 },
+        { lat: -41.52, lng: 173.87 },
+        { lat: 44.61, lng: 7.94 },
+      ]),
+    ).toEqual([
+      [173.87, -41.52],
+      [7.94 + 360, 44.61],
+    ]);
+  });
+});
+
+describe("where the map opens", () => {
+  it("is the whole world when there is nothing to show", () => {
+    expect(mapView([])).toEqual({ kind: "world" });
+  });
+
+  it("is one place, a region's width across, when there is one pin", () => {
+    expect(mapView([{ lat: 37, lng: -120 }])).toEqual({ kind: "place", center: [-120, 37], zoom: PLACE_ZOOM });
+    expect(PLACE_ZOOM).toBeGreaterThanOrEqual(5);
+    expect(PLACE_ZOOM).toBeLessThanOrEqual(8);
+  });
+
+  it("is one place when every pin is at the same point", () => {
+    expect(mapView([{ lat: 37, lng: -120 }, { lat: 37, lng: -120 }])).toMatchObject({ kind: "place", center: [-120, 37] });
+  });
+
+  it("holds every pin when there are several, with room for a mark at the edge and no closer than one place", () => {
+    const view = mapView(mapPins(SAMPLE_BOTTLES, "cellar").pins);
+    expect(view).toEqual({
+      kind: "box",
+      bounds: [
+        [7.94, -34.53],
+        [138.95, 44.73],
+      ],
+      padding: 56,
+      maxZoom: PLACE_ZOOM,
+    });
+    if (view.kind === "box") expect(view.padding).toBeGreaterThan(44);
+    // Napa and Sonoma side by side do not open at street level.
+    expect(mapView([{ lat: 38.5, lng: -122.32 }, { lat: 38.45, lng: -123 }])).toMatchObject({ kind: "box", maxZoom: PLACE_ZOOM });
   });
 });
 

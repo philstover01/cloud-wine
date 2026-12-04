@@ -1,8 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { STUB_FIXTURES } from "@/lib/ai/stub";
-import { COUNTRY_NAMES, isValidCoordinates, isWholeArea, knownCountry, lookupOrigin, samePlace } from "@/lib/origins/lookup";
-import { ORIGIN_ROWS } from "@/lib/origins/table";
+import {
+  COUNTRY_NAMES,
+  WIDE_AREAS,
+  isValidCoordinates,
+  isWholeArea,
+  knownCountry,
+  lookupOrigin,
+  samePlace,
+  wholeAreaOrigin,
+} from "@/lib/origins/lookup";
+import { AREA_POINTS, ORIGIN_ROWS } from "@/lib/origins/table";
 import { normaliseForMatch } from "@/lib/wines/identity";
 
 describe("the bundled table of places", () => {
@@ -223,6 +232,41 @@ describe("a whole state or country", () => {
 
   it("has the table's point for the states it lists, so they never wait on research", () => {
     expect(lookupOrigin({ appellation: "California", country: "USA" })).toMatchObject({ name: "California", lat: 37, lng: -120 });
+  });
+});
+
+describe("the shared point for a whole state or country", () => {
+  it("is one point and one name for every wine that is simply that area", () => {
+    const california = { name: "California", lat: 37, lng: -120 };
+    expect(wholeAreaOrigin({ appellation: "California", country: "USA" })).toEqual(california);
+    expect(wholeAreaOrigin({ appellation: "California AVA" })).toEqual(california);
+    expect(wholeAreaOrigin({ appellation: null, region: "California", country: "United States" })).toEqual(california);
+  });
+
+  it("names the area as the map shows it", () => {
+    expect(wholeAreaOrigin({ appellation: "Washington State" })?.name).toBe("Washington");
+    expect(wholeAreaOrigin({ appellation: "New York State" })?.name).toBe("New York");
+    expect(wholeAreaOrigin({ appellation: "American", country: "USA" })?.name).toBe("United States");
+    expect(wholeAreaOrigin({ appellation: "Vin de France", country: "France" })?.name).toBe("France");
+    expect(wholeAreaOrigin({ appellation: null, region: "España" })?.name).toBe("Spain");
+    expect(wholeAreaOrigin({ appellation: " ", region: "", country: "USA" })?.name).toBe("United States");
+  });
+
+  it("is nothing for a narrower place, no place, or a country it has no point for", () => {
+    expect(wholeAreaOrigin({ appellation: "Napa Valley", region: "California", country: "USA" })).toBeNull();
+    expect(wholeAreaOrigin({ appellation: null, region: null, country: null })).toBeNull();
+    expect(wholeAreaOrigin({ country: "Japan" })).toBeNull();
+  });
+
+  it("has a point for every whole area and every country the table knows, and agrees with the table where both list one", () => {
+    for (const name of [...WIDE_AREAS, ...Object.keys(COUNTRY_NAMES)]) {
+      const area = wholeAreaOrigin({ appellation: name });
+      expect(area, name).not.toBeNull();
+      expect(isValidCoordinates(area), name).toBe(true);
+    }
+    for (const [name, , lat, lng] of ORIGIN_ROWS) {
+      if (AREA_POINTS[name]) expect(AREA_POINTS[name], name).toEqual([lat, lng]);
+    }
   });
 });
 

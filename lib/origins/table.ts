@@ -311,3 +311,64 @@ export const ORIGIN_ROWS: readonly OriginRow[] = [
   ["Elgin", "South Africa", -34.15, 19.03],
   ["Walker Bay", "South Africa", -34.4, 19.25, ["Hemel-en-Aarde"]],
 ];
+
+/**
+ * One shared point for each whole state, wine area as wide as one, and
+ * country that a wine can name as its only place ("California", "Vin de
+ * France", or a country and nothing else). The map pins every such wine at its
+ * area's point, so two wines that are simply "California" are one place, not
+ * two (`wholeAreaOrigin` in `lookup.ts`). The point is roughly the middle of
+ * where the area's wine is grown, not a claim about any one wine; it is never
+ * stored on a wine. Keys are the names `lookup.ts` shows in the Places list.
+ * Where the table above has the same area, the point is the same.
+ */
+export const AREA_POINTS: Readonly<Record<string, readonly [lat: number, lng: number]>> = {
+  // States and areas as wide as one
+  California: [37.0, -120.0],
+  Oregon: [44.9, -123.0],
+  Washington: [46.4, -119.8],
+  "New York": [42.6, -76.9],
+  Virginia: [38.0, -78.5],
+  Texas: [30.3, -98.9],
+  Michigan: [44.8, -85.6],
+  Idaho: [43.6, -116.6],
+  Arizona: [31.6, -110.6],
+  "New Mexico": [34.5, -106.6],
+  Colorado: [39.1, -108.4],
+  Pennsylvania: [40.3, -76.9],
+  Ohio: [41.7, -81.0],
+  Missouri: [38.6, -91.2],
+  "North Carolina": [36.2, -80.6],
+  "British Columbia": [49.5, -119.6],
+  Ontario: [43.1, -79.4],
+  "South Australia": [-34.6, 138.8],
+  "Western Australia": [-33.9, 115.1],
+  "New South Wales": [-32.8, 151.3],
+  Victoria: [-37.5, 145.0],
+  "South Eastern Australia": [-34.5, 142.0],
+  "Western Cape": [-33.8, 19.0],
+  // Countries, as written in `COUNTRY_NAMES`
+  Argentina: [-33.5, -68.5],
+  Australia: [-35.0, 143.0],
+  Austria: [48.0, 15.9],
+  Canada: [46.0, -80.0],
+  Chile: [-34.8, -71.2],
+  Croatia: [45.3, 15.8],
+  France: [46.6, 2.4],
+  Georgia: [42.0, 44.0],
+  Germany: [49.8, 8.0],
+  Greece: [39.0, 22.5],
+  Hungary: [47.2, 19.4],
+  Italy: [42.8, 12.5],
+  Lebanon: [33.9, 35.8],
+  Mexico: [25.5, -103.0],
+  "New Zealand": [-41.3, 174.0],
+  Portugal: [40.0, -8.0],
+  Slovenia: [46.1, 14.8],
+  "South Africa": [-33.9, 19.5],
+  Spain: [40.4, -3.7],
+  Switzerland: [46.6, 7.4],
+  "United Kingdom": [51.3, -0.5],
+  "United States": [39.5, -98.5],
+  Uruguay: [-34.6, -56.2],
+};
