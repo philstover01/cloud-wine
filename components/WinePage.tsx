@@ -11,6 +11,7 @@ import { isUnderWay } from "@/lib/research/state";
 import { type WindowTimeline, windowTimeline } from "@/lib/research/timeline";
 import { fromResearchLine } from "@/lib/wines/from-research";
 import type { WinePageBottle, WinePageData } from "@/lib/wines/page";
+import { PageHeading } from "@/components/PageHeading";
 
 type WinePageProps = {
   wine: WinePageData;
@@ -311,11 +312,7 @@ export function WinePage({ wine, today }: WinePageProps) {
   const fromResearch = fromResearchLine(wine.fromResearch);
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/" className={`${SMALL_LINK} self-start`}>
-        Back to the cellar
-      </Link>
-
-      {wine.photo && (
+            {wine.photo && (
         <div className="overflow-hidden rounded-card border border-mist bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={wine.photo} alt="The label" className="mx-auto max-h-96 w-full object-contain" />
@@ -323,7 +320,7 @@ export function WinePage({ wine, today }: WinePageProps) {
       )}
 
       <div className="flex flex-col gap-0.5 text-left">
-        <h1 className="text-2xl font-semibold text-burgundy">{wine.producer}</h1>
+        <PageHeading>{wine.producer}</PageHeading>
         <p className="text-lg text-ink">
           {wine.name} {wine.vintage ?? "NV"}
         </p>

@@ -3,6 +3,7 @@ import { EventForm } from "@/components/EventForm";
 import { dayKey } from "@/lib/cellar/consumed-details";
 import { getDb } from "@/lib/db";
 import { eventChoices, eventView } from "@/lib/events/events";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "Change this event" };
 // Always read from the database as it is now.
@@ -23,12 +24,12 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
       </Link>
       {event ? (
         <>
-          <h1 className="text-2xl font-semibold text-burgundy">Change this event</h1>
+          <PageHeading>Change this event</PageHeading>
           <EventForm event={event} choices={eventChoices(db)} today={dayKey(new Date())} />
         </>
       ) : (
         <div className="flex flex-col gap-3">
-          <h1 className="text-2xl font-semibold text-burgundy">That event is not on the list</h1>
+          <PageHeading>That event is not on the list</PageHeading>
           <p className="text-base text-ink/80">It may have been deleted on another phone.</p>
         </div>
       )}

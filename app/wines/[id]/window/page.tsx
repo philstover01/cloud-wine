@@ -3,6 +3,7 @@ import { DrinkingWindow } from "@/components/DrinkingWindow";
 import { getDb, getWine } from "@/lib/db";
 import { researchReport } from "@/lib/research/report";
 import { describeWine } from "@/lib/wines/describe";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "Drinking window" };
 // Always read from the database as it is now.
@@ -22,7 +23,7 @@ export default async function WindowPage({ params }: WindowPageProps) {
         <DrinkingWindow wineId={wine.id} wineName={describeWine(wine)} report={researchReport(db, wine.id)} />
       ) : (
         <>
-          <h1 className="text-2xl font-semibold text-burgundy">That wine is not on the list</h1>
+          <PageHeading>That wine is not on the list</PageHeading>
           <p className="text-base text-ink/80">It may have been changed on another phone.</p>
           <Link
             href="/"

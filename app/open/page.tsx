@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { WhatToOpen } from "@/components/WhatToOpen";
 import { getDb, listBottles } from "@/lib/db";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "What should we open?" };
 
@@ -12,10 +13,10 @@ export default function WhatToOpenPage() {
   const empty = listBottles(getDb(), { status: "in_cellar" }).length === 0;
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 pt-8 pb-10">
-      <h1 className="text-center text-2xl font-semibold text-burgundy">What should we open?</h1>
+      <PageHeading>What should we open?</PageHeading>
       {empty ? (
         <>
-          <p className="text-center text-base text-ink/80">
+          <p className="text-base text-ink/80">
             There is nothing in the cellar to choose from yet. Add a bottle first.
           </p>
           <Link
@@ -27,7 +28,7 @@ export default function WhatToOpenPage() {
         </>
       ) : (
         <>
-          <p className="text-center text-sm text-ink/80">
+          <p className="text-sm text-ink/80">
             Say what the evening is and we will pick a few bottles from the cellar.
           </p>
           <WhatToOpen />

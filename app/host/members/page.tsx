@@ -9,6 +9,7 @@ import { getAccountFromHeaders } from "@/lib/auth";
 import { listHousehold, moveOffers, syncMembersFromSignIns, type HouseholdMember } from "@/lib/auth/members";
 import { formatPairingCode, normalizePairingCode } from "@/lib/auth/tokens";
 import { getDb } from "@/lib/db";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata: Metadata = { title: "Household" };
 export const dynamic = "force-dynamic";
@@ -73,7 +74,7 @@ export default async function HostMembersPage({ searchParams }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 pt-12 pb-16">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-burgundy">Household</h1>
+        <PageHeading>Household</PageHeading>
         <p className="text-base text-ink/80">
           Everyone here shares one cellar. A phone gets in by pairing with one person: make a code here, then
           enter it on the phone. This page only opens on this computer.

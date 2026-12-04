@@ -2,6 +2,7 @@ import Link from "next/link";
 import { countOf } from "@/lib/cellar/list";
 import { getDb } from "@/lib/db";
 import { eventView } from "@/lib/events/events";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "Event" };
 // Always read from the database as it is now.
@@ -25,7 +26,7 @@ export default async function EventPage({ params }: EventPageProps) {
       {event ? (
         <>
           <div className="flex flex-col gap-1 text-left">
-            <h1 className="text-2xl font-semibold break-words text-burgundy">{event.name}</h1>
+            <PageHeading>{event.name}</PageHeading>
             <p className="text-base text-ink/80 tabular-nums">{event.day}</p>
           </div>
           {event.note && <p className="text-base break-words whitespace-pre-line text-ink">{event.note}</p>}
@@ -67,7 +68,7 @@ export default async function EventPage({ params }: EventPageProps) {
         </>
       ) : (
         <div className="flex flex-col gap-3">
-          <h1 className="text-2xl font-semibold text-burgundy">That event is not on the list</h1>
+          <PageHeading>That event is not on the list</PageHeading>
           <p className="text-base text-ink/80">It may have been deleted on another phone.</p>
         </div>
       )}

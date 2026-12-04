@@ -10,6 +10,7 @@ import {
   type SkippedRow,
   decodeImportBytes,
 } from "@/lib/import/read";
+import { PageHeading } from "@/components/PageHeading";
 
 type ReportedWine = {
   label: string;
@@ -123,8 +124,8 @@ export function ImportBottles() {
   if (report?.saved) {
     const { saved } = report;
     return (
-      <section className="flex flex-col gap-5 pb-10 text-center" aria-live="polite">
-        <h1 className="text-2xl font-semibold text-burgundy">{saved.bottles === 0 ? "Nothing new to add" : "Added to the cellar"}</h1>
+      <section className="flex flex-col gap-5 pb-10" aria-live="polite">
+        <PageHeading>{saved.bottles === 0 ? "Nothing new to add" : "Added to the cellar"}</PageHeading>
         <p className="text-base text-ink">
           {saved.bottles === 0
             ? "Every wine in this file is already on your list."
@@ -149,8 +150,8 @@ export function ImportBottles() {
 
   return (
     <div className="flex flex-col gap-4 pb-10">
-      <h1 className="text-center text-2xl font-semibold text-burgundy">Bring in a cellar</h1>
-      <p className="text-center text-sm text-ink/80">
+      <PageHeading>Bring in a cellar</PageHeading>
+      <p className="text-sm text-ink/80">
         Kept your wines in CellarTracker or InVintory? Export your cellar there as a CSV file, then choose the file here. Nothing is added
         until you have looked it over.
       </p>
@@ -268,14 +269,16 @@ export function ImportBottles() {
               Add {bottlesOf(sum(toAdd))} to the cellar
             </button>
           ) : (
-            <p className="text-center text-base text-ink/80">There is nothing new to add from this file.</p>
+            <p className="text-base text-ink/80">There is nothing new to add from this file.</p>
           )}
         </>
       )}
 
-      <Link href="/" className={QUIET}>
-        {report ? "Not now" : "Back to the cellar"}
-      </Link>
+      {report && (
+        <Link href="/" className={QUIET}>
+          Not now
+        </Link>
+      )}
     </div>
   );
 }

@@ -29,6 +29,9 @@
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     -webkit-text-size-adjust: 100%;
+    /* The top bar stays put while a screen scrolls: a field brought into view
+       (a mistake to fix, a link to a part of the page) stops below it, not under it. */
+    scroll-padding-top: calc(4rem + env(safe-area-inset-top));
   }
 
   body {

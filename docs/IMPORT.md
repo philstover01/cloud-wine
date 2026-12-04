@@ -4,7 +4,7 @@ Cloud Wine can read a cellar exported as a CSV file from **CellarTracker** or **
 
 What comes in: each wine (producer, name, vintage, appellation, region, country, grapes, color, style) and how many bottles of it are in the cellar. Each wine new to the list then has its drinking window researched in the background, like any other new wine.
 
-What does not come in: prices, bottle sizes, storage locations, purchase dates, notes, scores, the other app's own drinking windows, and bottles already drunk. Magnums and half bottles count as bottles of the same wine.
+What does not come in: prices, bottle sizes, storage locations, purchase dates, notes, scores, the other app's own drinking windows, and bottles already opened. Magnums and half bottles count as bottles of the same wine.
 
 ## Getting the file
 

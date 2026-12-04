@@ -28,7 +28,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
 
   if (consumed !== undefined) {
     if (consumed !== false) {
-      return Response.json({ error: "To mark a bottle as drunk, use the wine's own address." }, { status: 400 });
+      return Response.json({ error: "To mark a bottle as opened, use the wine's own address." }, { status: 400 });
     }
     const back = putBackBottle(getDb(), Number(id));
     if (!back.ok) return Response.json({ error: NOT_FOUND }, { status: 404 });
@@ -42,7 +42,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const changed = changeConsumed(getDb(), Number(id), parsed.changes);
   if (!changed.ok) {
     if (changed.reason === "not-found") return Response.json({ error: NOT_FOUND }, { status: 404 });
-    return Response.json({ error: "That bottle is in the cellar, not drunk." }, { status: 409 });
+    return Response.json({ error: "That bottle is in the cellar, not opened." }, { status: 409 });
   }
   return Response.json({ bottle: changed.bottle, bottlesInCellar: changed.bottlesInCellar });
 }

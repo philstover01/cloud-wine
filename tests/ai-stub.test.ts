@@ -245,7 +245,7 @@ describe("stub recommend", () => {
     const { picks } = await stub.recommend(cellar, { description: "Tuesday supper" });
     expect(picks).toEqual([
       { bottleId: 3, reason: "At its peak." },
-      { bottleId: 5, reason: "Should be drunk soon." },
+      { bottleId: 5, reason: "Should be opened soon." },
       { bottleId: 2, reason: "Ready to drink." },
     ]);
   });
@@ -271,7 +271,7 @@ describe("stub recommend", () => {
 
   it("leans towards wines that suit the menu", async () => {
     const fish = await stub.recommend(cellar, { description: "Dinner for four", menu: "Grilled fish", maxPicks: 1 });
-    expect(fish.picks).toEqual([{ bottleId: 5, reason: "Should be drunk soon, and a white suits the food." }]);
+    expect(fish.picks).toEqual([{ bottleId: 5, reason: "Should be opened soon, and a white suits the food." }]);
 
     const lamb = await stub.recommend(cellar, { description: "Sunday lunch", menu: "Roast lamb", maxPicks: 2 });
     expect(lamb.picks.map((p) => p.bottleId)).toEqual([3, 2]);

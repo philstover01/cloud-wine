@@ -77,7 +77,7 @@ function dayOf(iso: string | null): string {
   return date && !Number.isNaN(date.getTime()) ? DAY.format(date) : "";
 }
 
-const GONE = "One of those bottles is no longer marked as drunk. Look at the list again.";
+const GONE = "One of those bottles is no longer marked as opened. Look at the list again.";
 const TAKEN = "One of those bottles already belongs to another event.";
 
 /** Checks the bottles, marks the ones from the cellar as drunk, and returns every bottle of the event. Runs inside a transaction. */

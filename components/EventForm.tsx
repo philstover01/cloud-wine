@@ -155,7 +155,7 @@ export function EventForm({ event, choices, today }: EventFormProps) {
         {event && event.bottles.length > 0 && (
           <div className="flex flex-col">
             <h3 className="text-sm font-semibold text-ink">At this event</h3>
-            <p className="text-sm text-ink/70">Untick a bottle to take it out. It stays marked as drunk.</p>
+            <p className="text-sm text-ink/70">Untick a bottle to take it out. It stays marked as opened.</p>
             {event.bottles.map((bottle) => (
               <label key={bottle.bottleId} className={CHECK_ROW}>
                 <input type="checkbox" checked={ticked.has(bottle.bottleId)} onChange={(e) => tick(bottle.bottleId, e.target.checked)} className={CHECKBOX} />
@@ -171,7 +171,7 @@ export function EventForm({ event, choices, today }: EventFormProps) {
             <p className="text-sm text-ink/70">There is nothing in the cellar now.</p>
           ) : (
             <>
-              <p className="text-sm text-ink/70">These are marked as drunk on the day of the event when you save.</p>
+              <p className="text-sm text-ink/70">These are marked as opened on the day of the event when you save.</p>
               {picked.map((wine) => {
                 const count = opened.get(wine.wineId) ?? 0;
                 return (
@@ -220,13 +220,13 @@ export function EventForm({ event, choices, today }: EventFormProps) {
 
         {choices.drunk.length > 0 && (
           <div className="flex flex-col">
-            <h3 className="text-sm font-semibold text-ink">Already marked as drunk</h3>
+            <h3 className="text-sm font-semibold text-ink">Already opened</h3>
             {choices.drunk.map((bottle) => (
               <label key={bottle.bottleId} className={CHECK_ROW}>
                 <input type="checkbox" checked={ticked.has(bottle.bottleId)} onChange={(e) => tick(bottle.bottleId, e.target.checked)} className={CHECKBOX} />
                 <span className="flex min-w-0 flex-col">
                   <span className="break-words">{bottle.wine}</span>
-                  {bottle.drunkDay && <span className="text-sm text-ink/70 tabular-nums">Drunk {bottle.drunkDay}</span>}
+                  {bottle.drunkDay && <span className="text-sm text-ink/70 tabular-nums">Opened {bottle.drunkDay}</span>}
                 </span>
               </label>
             ))}
@@ -250,7 +250,7 @@ export function EventForm({ event, choices, today }: EventFormProps) {
       {event &&
         (deleting ? (
           <div className="flex flex-col gap-2 rounded-card border border-mist bg-white p-4">
-            <p className="text-base text-ink">Delete this event? Its bottles stay marked as drunk.</p>
+            <p className="text-base text-ink">Delete this event? Its bottles stay marked as opened.</p>
             <div className="flex gap-2">
               <button type="button" onClick={remove} disabled={busy} className={`${PRIMARY_BUTTON} flex-1`}>
                 Yes, delete it

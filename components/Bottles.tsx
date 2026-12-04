@@ -149,7 +149,7 @@ export function Bottles({ wineId, bottles, today, undoMs = 10_000 }: BottlesProp
       </h2>
       <p className="text-base text-ink">
         {inCellar.length === 0 ? "None in the cellar now." : `${countOf(inCellar.length, "bottle")} in the cellar.`}
-        {drunk.length > 0 && ` ${countOf(drunk.length, "bottle")} drunk.`}
+        {drunk.length > 0 && ` ${countOf(drunk.length, "bottle")} opened.`}
       </p>
       {added.size > 0 && (
         <ul aria-label="In the cellar" className="flex flex-col gap-1 text-sm text-ink/80">
@@ -161,14 +161,14 @@ export function Bottles({ wineId, bottles, today, undoMs = 10_000 }: BottlesProp
 
       {inCellar.length > 0 && (
         <button type="button" onClick={drinkOne} disabled={busy} className={PRIMARY_BUTTON}>
-          Drank a bottle
+          Opened a bottle
         </button>
       )}
 
       <div role="status" className="flex flex-col empty:hidden">
         {open?.justDrunk && (
           <p className="flex flex-wrap items-center justify-between gap-x-3 text-base text-ink">
-            <span>Marked as drunk today.</span>
+            <span>Marked as opened today.</span>
             {canUndo && (
               <button type="button" onClick={() => putBack(open.id)} disabled={busy} className={`${SMALL_BUTTON} font-medium`}>
                 Undo
@@ -184,7 +184,7 @@ export function Bottles({ wineId, bottles, today, undoMs = 10_000 }: BottlesProp
           <p className="text-sm text-ink/80">
             {open.justDrunk ? "Add a rating or a note if you like." : "Change the day, the rating or the note."}
           </p>
-          <Field label="Day it was drunk" error={errors.drunkOn}>
+          <Field label="Day it was opened" error={errors.drunkOn}>
             {(props) => (
               <input
                 {...props}
@@ -254,11 +254,11 @@ export function Bottles({ wineId, bottles, today, undoMs = 10_000 }: BottlesProp
       )}
 
       {drunk.length > 0 && (
-        <ul aria-label="Drunk" className="flex flex-col text-sm text-ink/80">
+        <ul aria-label="Opened" className="flex flex-col text-sm text-ink/80">
           {drunk.map((bottle) => (
             <li key={bottle.id} className="flex items-center justify-between gap-x-3">
               <span className="flex flex-wrap gap-x-2">
-                <span>{bottle.drunkDay ? `Drunk ${bottle.drunkDay}` : "Drunk"}</span>
+                <span>{bottle.drunkDay ? `Opened ${bottle.drunkDay}` : "Opened"}</span>
                 {bottle.rating !== null && (
                   <span className="whitespace-nowrap">
                     <span aria-hidden="true">{stars(bottle.rating)}</span>
@@ -271,7 +271,7 @@ export function Bottles({ wineId, bottles, today, undoMs = 10_000 }: BottlesProp
                 type="button"
                 onClick={() => change(bottle)}
                 disabled={busy}
-                aria-label={`Change the bottle drunk ${bottle.drunkDay}`.trim()}
+                aria-label={`Change the bottle opened ${bottle.drunkDay}`.trim()}
                 className={SMALL_BUTTON}
               >
                 Change

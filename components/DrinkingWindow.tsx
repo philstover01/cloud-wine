@@ -6,6 +6,7 @@ import type { Confidence, DrinkStatus } from "@/lib/ai/types";
 import { Field, INPUT } from "@/components/WineFields";
 import { type OwnDateChanges, type OwnDateErrors, WINDOW_DATES, type WindowDate } from "@/lib/research/own-dates";
 import type { ResearchReport } from "@/lib/research/report";
+import { PageHeading } from "@/components/PageHeading";
 
 type DrinkingWindowProps = {
   wineId: number;
@@ -209,8 +210,8 @@ export function DrinkingWindow({ wineId, wineName, report: initial, pollMs = 150
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 text-center">
-        <h1 className="text-2xl font-semibold text-burgundy">Drinking window</h1>
+      <div className="flex flex-col gap-1">
+        <PageHeading>Drinking window</PageHeading>
         <p className="text-sm text-ink/80">{wineName}</p>
       </div>
 

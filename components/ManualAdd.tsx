@@ -14,6 +14,7 @@ import {
 import { describeWine } from "@/lib/wines/describe";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
+import { PageHeading } from "@/components/PageHeading";
 
 type Saved = { wineId: number; wine: string; matched: boolean; added: number; bottlesInCellar: number };
 
@@ -94,8 +95,8 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
         ? "the only bottle of it in the cellar"
         : `${saved.bottlesInCellar} bottles of it in the cellar`;
     return (
-      <section className="flex flex-col gap-5 pb-10 text-center" aria-live="polite">
-        <h1 className="text-2xl font-semibold text-burgundy">Added to the cellar</h1>
+      <section className="flex flex-col gap-5 pb-10" aria-live="polite">
+        <PageHeading>Added to the cellar</PageHeading>
         <p className="text-base text-ink">{saved.wine}</p>
         <p className="text-base text-ink/80">
           {saved.matched
@@ -123,8 +124,8 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
-      <h1 className="text-center text-2xl font-semibold text-burgundy">Add a bottle by hand</h1>
-      <p className="text-center text-sm text-ink/80">
+      <PageHeading>Add a bottle by hand</PageHeading>
+      <p className="text-sm text-ink/80">
         No photo needed. Producer, wine and vintage are enough; the rest can wait.
       </p>
 

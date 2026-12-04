@@ -4,6 +4,7 @@ import { WinePage } from "@/components/WinePage";
 import { aiMemberOf, getAccountFromHeaders } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { winePage } from "@/lib/wines/page";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "Wine" };
 // Always read from the database as it is now.
@@ -26,7 +27,7 @@ export default async function WinePageRoute({ params }: WinePageRouteProps) {
         <WinePage wine={wine} today={today} />
       ) : (
         <div className="flex flex-col gap-5 px-2 pt-4">
-          <h1 className="text-2xl font-semibold text-burgundy">That wine is not on the list</h1>
+          <PageHeading>That wine is not on the list</PageHeading>
           <p className="text-base text-ink/80">It may have been changed on another phone.</p>
           <Link
             href="/"

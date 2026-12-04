@@ -55,7 +55,7 @@ function wine(changes: Partial<CellarWine>): CellarWine {
 
 const PICKS: Suggestion[] = [
   { bottleId: 11, reason: "At its peak, and a red suits the food.", wine: wine({ id: 103, producer: "Poggio Sereno", name: "Riserva", vintage: 2016, status: "peak", bottles: 3 }) },
-  { bottleId: 12, reason: "Should be drunk soon.", wine: wine({ id: 106, producer: "Cave Lumière", name: "Brut", vintage: null, status: "drink_up", colour: "white" }) },
+  { bottleId: 12, reason: "Should be opened soon.", wine: wine({ id: 106, producer: "Cave Lumière", name: "Brut", vintage: null, status: "drink_up", colour: "white" }) },
 ];
 
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
@@ -108,6 +108,8 @@ describe("what should we open?", () => {
     expect(document.querySelector(".font-display")).toBeNull();
     expect(field("What is the occasion?")).toHaveValue("");
     expect(field("How many people?")).toHaveValue("");
+    // CW-75: a plain word, not "1 to 99, if you like".
+    expect(field("How many people?")).toHaveAttribute("placeholder", "Optional");
     expect(field("What are you eating?")).toHaveValue("");
     expect(screen.getByRole("button", { name: "Suggest bottles" }).className).toContain("min-h-14");
   });

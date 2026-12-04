@@ -8,6 +8,7 @@ import { getAccountFromHeaders } from "@/lib/auth";
 import { isLoopbackRequest } from "@/lib/auth/host";
 import { moveOffers, syncMembersFromSignIns } from "@/lib/auth/members";
 import { getDb } from "@/lib/db";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata: Metadata = { title: "Sign in with ChatGPT" };
 export const dynamic = "force-dynamic";
@@ -61,7 +62,7 @@ export default async function HostSignInPage({ searchParams }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 pt-12 pb-16">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-burgundy">Sign in with ChatGPT</h1>
+        <PageHeading>Sign in with ChatGPT</PageHeading>
         <p className="text-base text-ink/80">
           Cloud Wine reads labels and researches drinking windows on your own ChatGPT plan. Each person in the
           household signs in once, here on this computer. Phones never sign in to ChatGPT.

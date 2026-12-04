@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AddBottle } from "@/components/AddBottle";
 import { ConfirmBottle } from "@/components/ConfirmBottle";
 import { isPhotoId } from "@/lib/photos/storage";
+import { PageHeading } from "@/components/PageHeading";
 
 export const metadata = { title: "Add a bottle" };
 
@@ -29,7 +30,7 @@ export default async function AddPage({ searchParams }: AddPageProps) {
         <ConfirmBottle key={photoId} photoId={photoId} />
       ) : (
         <>
-          <h1 className="text-2xl font-semibold text-burgundy">Add a bottle</h1>
+          <PageHeading>Add a bottle</PageHeading>
           <p className="text-base text-ink/80">
             Photograph the label with the button at the bottom and the details are read for you.
           </p>

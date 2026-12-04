@@ -7,6 +7,7 @@ import { QuantityField } from "@/components/QuantityField";
 import { type FormValues, WineMainFields, WineMoreFields, toForm, toPayload } from "@/components/WineFields";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { CELLAR_RANGE, parseQuantity } from "@/lib/wines/quantity";
+import { PageHeading } from "@/components/PageHeading";
 
 type EditWineProps = {
   wineId: number;
@@ -82,8 +83,8 @@ export function EditWine({ wineId, wine, bottlesInCellar }: EditWineProps) {
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
-      <h1 className="text-center text-2xl font-semibold text-burgundy">Change this wine</h1>
-      <p className="text-center text-sm text-ink/80">
+      <PageHeading>Change this wine</PageHeading>
+      <p className="text-sm text-ink/80">
         Changes apply to every bottle of this wine.
       </p>
 
@@ -99,7 +100,7 @@ export function EditWine({ wineId, wine, bottlesInCellar }: EditWineProps) {
         error={quantityError}
         hint={
           removing > 0
-            ? `Saving takes ${removing === 1 ? "1 bottle" : `${removing} bottles`} off the list without logging ${removing === 1 ? "it" : "them"} as drunk.`
+            ? `Saving takes ${removing === 1 ? "1 bottle" : `${removing} bottles`} off the list without logging ${removing === 1 ? "it" : "them"} as opened.`
             : "For fixing a miscount."
         }
         disabled={saving}
