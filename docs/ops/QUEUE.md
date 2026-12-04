@@ -262,3 +262,9 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - depends_on: —
 - goal: the wine page shows when to drink a wine but nothing about the wine itself. Have research also return a short profile written in the app's own words, never copied from a source: what style of wine it is, what it tends to taste like, a line about the producer, and two or three foods it suits. Store it with the research row, show it as an "About this wine" card above the drinking window, keep the same sources list, and let "research again" refresh it. Empty when research found nothing reliable; never invented.
 - acceptance: stub fixtures include profiles; mapping and display tested; a prompt rule and a test that the profile is not a verbatim copy of any source text supplied in fixtures.
+
+### CW-77 — Drinking window screen: a way out after research
+- status: ready
+- depends_on: —
+- goal: from Phil's use. On `/wines/:id/window`, after "Research again" finishes the only button is "Save dates", which is the wrong action when nothing was typed. (1) The fixed bar's main button is "Back to the wine" whenever the date fields are unchanged; it becomes "Save dates" only once a date is edited, with "Back to the wine" still available as a secondary link. (2) When new research lands, show what changed in one line ("Drink by moved from 2028 to 2029") and update the fields without a reload. (3) Saving or going back returns to the wine page, scrolled to the drinking window card.
+- acceptance: tests for the button state (unchanged, edited, after research) and the what-changed line.
