@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { NO_WINDOW_WORD, STATUS_WORDS, StatusChip } from "@/components/StatusChip";
+import { NO_WINDOW_WORD, STATUS_WORDS, StatusChip, StatusDot } from "@/components/StatusChip";
 import { type Confidence, type DrinkStatus, WINE_COLOURS, type WineColour } from "@/lib/ai/types";
 import {
   type CellarFilters,
@@ -16,6 +16,7 @@ import {
   countOf,
   drinkSoon,
   filterCellar,
+  groupByStatus,
   hasFilters,
   parseCellarFilters,
   windowLine,
@@ -51,16 +52,6 @@ const wineAddress = (wine: CellarWine) => `/wines/${wine.id}`;
 
 const vintageOf = (wine: CellarWine) => wine.vintage ?? "NV";
 
-/** "Barolo · Piedmont · Italy", leaving out what is not known or repeats. */
-function placeOf(wine: CellarWine): string {
-  const parts: string[] = [];
-  for (const part of [wine.appellation, wine.region, wine.country]) {
-    const text = part?.trim();
-    if (text && !parts.some((seen) => seen.toLowerCase() === text.toLowerCase())) parts.push(text);
-  }
-  return parts.join(" · ");
-}
-
 // A country or region as a <select> value.
 const placeValue = (country: string, region: string) => (country === "" && region === "" ? "" : JSON.stringify([country, region]));
 function readPlace(value: string): Pick<CellarFilters, "country" | "region"> {
@@ -87,7 +78,6 @@ export function LabelPhoto({ wine, className }: { wine: CellarWine; className: s
 
 function WineRow({ wine, year, onResearched }: { wine: CellarWine; year: number; onResearched: () => void }) {
   const line = windowLine(wine.status, wine.window, year);
-  const place = placeOf(wine);
   const [asking, setAsking] = useState(false);
   const [notAsked, setNotAsked] = useState(false);
 
@@ -109,42 +99,41 @@ function WineRow({ wine, year, onResearched }: { wine: CellarWine; year: number;
   const waiting = isUnderWay(wine.research);
   const waitingWord = wine.research === "paused" ? "Research paused" : "Researching…";
   return (
-    <li className="flex flex-col">
+    <li className="flex flex-col border-b border-mist last:border-b-0">
+      {/* Two lines a row: who and what with the bottle count, then where it stands. */}
       <Link
         href={wineAddress(wine)}
-        className={`flex gap-3 rounded-card border border-mist bg-white p-3 text-left active:bg-mist/30 ${FOCUS}`}
+        className={`flex min-h-14 items-center gap-2.5 px-2.5 py-2 text-left active:bg-mist/30 ${FOCUS}`}
       >
-        <LabelPhoto wine={wine} className="h-20 w-14" />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <LabelPhoto wine={wine} className="h-11 w-8" />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-base font-semibold text-ink">{wine.producer}</span>
-            <span className="shrink-0 text-sm text-ink/80">{countOf(wine.bottles, "bottle")}</span>
+            <span className="truncate text-base leading-5 text-ink">
+              <span className="font-semibold">{wine.producer}</span> {wine.name} {vintageOf(wine)}
+            </span>
+            <span className="shrink-0 text-sm leading-5 text-ink/80 tabular-nums">{countOf(wine.bottles, "bottle")}</span>
           </span>
-          <span className="text-base text-ink">
-            {wine.name} {vintageOf(wine)}
-          </span>
-          {place && <span className="truncate text-sm text-ink/70">{place}</span>}
-          <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="flex min-w-0 items-center gap-2">
             {waiting && wine.status === null ? (
               <span data-research={wine.research} className="text-sm text-ink/80">
                 {waitingWord}
               </span>
             ) : (
-              <StatusChip status={wine.status} />
+              <StatusChip status={wine.status} size="small" />
             )}
-            {line && <span className="text-sm text-ink">{line.text}</span>}
+            {line && <span className="min-w-0 flex-1 truncate text-sm text-ink tabular-nums">{line.text}</span>}
             {waiting && wine.status !== null && (
-              <span data-research={wine.research} className="text-sm text-ink/70">
+              <span data-research={wine.research} className="shrink-0 text-sm text-ink/70">
                 {waitingWord}
               </span>
             )}
             {line && wine.own[line.date] ? (
-              <span className="text-sm text-ink/70">your date</span>
+              <span className="ml-auto shrink-0 text-sm text-ink/70">your date</span>
             ) : (
               line &&
               wine.confidence && (
-                <span className="text-sm text-ink/70">
-                  <span aria-hidden="true" className="tracking-widest">
+                <span className="ml-auto shrink-0 text-sm text-ink/70">
+                  <span aria-hidden="true" className="text-xs">
                     {CONFIDENCE[wine.confidence].dots}
                   </span>{" "}
                   {CONFIDENCE[wine.confidence].word}
@@ -227,6 +216,7 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000
   const shown = useMemo(() => filterCellar(wines, filters), [wines, filters]);
   const filtering = hasFilters(filters);
   const totals = cellarTotals(shown);
+  const groups = useMemo(() => groupByStatus(shown), [shown]);
 
   // Keep the filters in the page address, so coming back from a wine finds the list as it was left.
   const query = cellarFiltersQuery(filters);
@@ -235,28 +225,29 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000
   }, [query]);
 
   return (
-    <div className="flex w-full flex-col gap-5 text-left">
+    <div className="flex w-full flex-col gap-3 text-left">
       {soon.length > 0 && !filtering && (
-        <section aria-labelledby="drink-soon" className="flex flex-col gap-2">
-          <h2 id="drink-soon" className="text-lg font-semibold text-burgundy">
+        <section aria-labelledby="drink-soon" className="flex flex-col gap-1.5">
+          <h2 id="drink-soon" className="text-base font-semibold text-burgundy">
             Drink soon
           </h2>
-          <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+          <ul className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-1">
             {soon.map((wine) => (
-              <li key={wine.id} className="w-36 shrink-0 snap-start">
+              <li key={wine.id} className="w-44 shrink-0 snap-start">
                 <Link
                   href={wineAddress(wine)}
-                  className={`flex h-full flex-col gap-2 rounded-card border border-mist bg-white p-2 active:bg-mist/30 ${FOCUS}`}
+                  className={`relative flex h-full items-center gap-2 rounded-card border border-mist bg-white p-2 active:bg-mist/30 ${FOCUS}`}
                 >
-                  <LabelPhoto wine={wine} className="aspect-4/3 w-full" />
-                  <span className="flex min-w-0 flex-1 flex-col px-1">
-                    <span className="truncate text-sm font-semibold text-ink">{wine.producer}</span>
-                    <span className="line-clamp-2 text-sm text-ink">
-                      {wine.name} {vintageOf(wine)}
+                  <LabelPhoto wine={wine} className="h-11 w-8" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="truncate text-sm leading-5 text-ink">
+                      <span className="font-semibold">{wine.producer}</span>
+                      <span className="sr-only"> {wine.name}</span>
                     </span>
-                  </span>
-                  <span className="px-1 pb-1">
-                    <StatusChip status={wine.status} />
+                    <span className="flex items-center gap-1.5">
+                      <StatusChip status={wine.status} size="small" />
+                      <span className="text-sm text-ink/80 tabular-nums">{vintageOf(wine)}</span>
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -265,8 +256,8 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000
         </section>
       )}
 
-      <section aria-labelledby="in-the-cellar" className="flex flex-col gap-3">
-        <h2 id="in-the-cellar" className="text-lg font-semibold text-burgundy">
+      <section aria-labelledby="in-the-cellar" className="flex flex-col gap-2">
+        <h2 id="in-the-cellar" className="sr-only">
           In the cellar
         </h2>
 
@@ -281,7 +272,7 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000
               value={filters.search}
               onChange={(event) => change({ search: event.target.value })}
               placeholder="Search by name, place or grape"
-              className={`min-h-12 w-full rounded-card border border-mist bg-white px-3 text-base text-ink placeholder:text-ink/60 ${FOCUS}`}
+              className={`min-h-11 w-full rounded-card border border-mist bg-white px-3 text-base text-ink placeholder:text-ink/60 ${FOCUS}`}
             />
           </label>
           <div className="grid grid-cols-3 gap-2">
@@ -342,7 +333,7 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000
           </div>
         </form>
 
-        <div className="flex min-h-11 items-center justify-between gap-3">
+        <div className={`flex items-center justify-between gap-3 ${filtering ? "min-h-11" : ""}`}>
           <p role="status" className="text-sm text-ink/80">
             {totals.wines === 0
               ? "Nothing in the cellar matches."
@@ -359,11 +350,28 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000
           )}
         </div>
 
-        <ul className="flex flex-col gap-2">
-          {shown.map((wine) => (
-            <WineRow key={wine.id} wine={wine} year={year} onResearched={() => router.refresh()} />
-          ))}
-        </ul>
+        {groups.map(({ status, wines: under, bottles }) => {
+          const id = `status-${status ?? "none"}`;
+          return (
+            <section key={id} aria-labelledby={id} className="flex flex-col gap-1">
+              <h3 id={id} className="flex items-baseline justify-between gap-2 px-1 pt-1">
+                <span className="flex items-center gap-2 text-base font-semibold text-ink">
+                  {status && <StatusDot status={status} />}
+                  {status ? STATUS_WORDS[status] : NO_WINDOW_WORD}
+                </span>
+                <span className="text-sm font-normal text-ink/70 tabular-nums">
+                  {countOf(bottles, "bottle")}
+                  {under.length !== bottles && `, ${countOf(under.length, "wine")}`}
+                </span>
+              </h3>
+              <ul className="flex flex-col overflow-hidden rounded-card border border-mist bg-white">
+                {under.map((wine) => (
+                  <WineRow key={wine.id} wine={wine} year={year} onResearched={() => router.refresh()} />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </section>
     </div>
   );

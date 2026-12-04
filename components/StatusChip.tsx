@@ -22,11 +22,19 @@ export const NO_WINDOW_WORD = "No window yet";
 type StatusChipProps = {
   /** Null for a wine with no drinking window yet. */
   status: DrinkStatus | null;
+  /** "small" for compact list rows: the same word and dot with less padding. */
+  size?: "regular" | "small";
 };
 
+/** The status colour by itself, for beside the word (a heading, say). Never on its own. */
+export function StatusDot({ status }: { status: DrinkStatus }) {
+  return <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS[status].dot}`} />;
+}
+
 /** Hold, Ready, Peak, Drink up or Past as a small chip. */
-export function StatusChip({ status }: StatusChipProps) {
-  const base = "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium whitespace-nowrap";
+export function StatusChip({ status, size = "regular" }: StatusChipProps) {
+  const padding = size === "small" ? "px-2 py-0 leading-5" : "px-2.5 py-0.5";
+  const base = `inline-flex shrink-0 items-center gap-1.5 rounded-full border ${padding} text-sm font-medium whitespace-nowrap`;
   if (status === null) {
     return <span className={`${base} border-mist bg-canvas font-normal text-ink/80`}>{NO_WINDOW_WORD}</span>;
   }

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import {
+  groupByStatus,
   type CellarWine,
   NO_FILTERS,
   cellarFiltersQuery,
@@ -278,5 +279,28 @@ describe("windowLine", () => {
     expect(windowLine(null, none, 2026)).toBeNull();
     expect(windowLine("ready", { ...none, readyFrom: 2020 }, 2026)).toBeNull();
     expect(windowLine("ready", { ...none, readyFrom: 2020, peak: 2022 }, 2026)).toBeNull();
+  });
+});
+
+describe("groupByStatus", () => {
+  it("puts the list under status headings in urgency order, with bottle counts, leaving out empty ones", () => {
+    const list = sortByUrgency([
+      wine({ id: 1, status: "hold", bottles: 2 }),
+      wine({ id: 2, status: null, bottles: 1 }),
+      wine({ id: 3, status: "past", bottles: 1 }),
+      wine({ id: 4, status: "ready", bottles: 4 }),
+      wine({ id: 5, status: "past", bottles: 3 }),
+      wine({ id: 6, status: "drink_up", bottles: 1 }),
+    ]);
+    const groups = groupByStatus(list);
+    expect(groups.map((group) => group.status)).toEqual(["past", "drink_up", "ready", "hold", null]);
+    expect(groups.map((group) => group.bottles)).toEqual([4, 1, 4, 2, 1]);
+    expect(groups[0].wines.map((w) => w.id)).toEqual(list.filter((w) => w.status === "past").map((w) => w.id));
+    // Every wine is in exactly one group, in the order given.
+    expect(groups.flatMap((group) => group.wines)).toEqual(list);
+  });
+
+  it("is empty for an empty list", () => {
+    expect(groupByStatus([])).toEqual([]);
   });
 });

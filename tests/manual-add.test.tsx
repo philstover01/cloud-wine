@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { ManualAdd } from "@/components/ManualAdd";
-import { renderEmptyHome } from "./render-home";
+import AddPage from "@/app/add/page";
 
 type Reply = { ok: boolean; status?: number; body: unknown };
 
@@ -30,11 +30,11 @@ afterEach(() => {
 });
 
 describe("add a bottle by hand", () => {
-  it("is one tap from home", async () => {
-    await renderEmptyHome();
+  it("is on the Add screen, one tap from the bar at the top", async () => {
+    render(await AddPage({ searchParams: Promise.resolve({}) }));
     const link = screen.getByRole("link", { name: "Type one in" });
     expect(link).toHaveAttribute("href", "/add/by-hand");
-    expect(link.className).toContain("min-h-11");
+    expect(link.className).toContain("min-h-12");
   });
 
   it("starts empty, with one bottle", () => {

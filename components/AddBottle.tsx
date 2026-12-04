@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { downscalePhoto } from "@/lib/photos/downscale";
@@ -18,7 +17,9 @@ const GENERIC_ERROR = "That photo did not save. Try again.";
 /**
  * "Add a bottle": one tap opens the phone's camera. The photo is shrunk in the
  * browser and uploaded, then the confirm screen opens to read the label. The
- * button sits at the bottom of the screen, within reach of a thumb.
+ * button sits in a slim bar at the bottom of the screen, within reach of a
+ * thumb. The other ways to add (several in a row, typing one in) are on the
+ * Add screen.
  */
 export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
   const inputId = useId();
@@ -40,13 +41,15 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
   }
 
   const saving = status === "saving" || status === "opening";
+  const message = status === "saving" ? "Saving the photo…" : status === "opening" ? "Reading the label…" : error;
 
   return (
     <>
       {/* Canvas behind the button, so a list scrolling underneath stays readable. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 border-t border-mist bg-canvas px-6 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <p role="status" className="min-h-5 text-sm text-ink/80">
-          {status === "saving" ? "Saving the photo…" : status === "opening" ? "Reading the label…" : error}
+      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1 border-t border-mist bg-canvas px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {/* Takes no room until there is something to say; stays in place so it is still announced. */}
+        <p role="status" className={message ? "text-sm text-ink/80" : "sr-only"}>
+          {message}
         </p>
         <input
           id={inputId}
@@ -64,7 +67,7 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
         />
         <label
           htmlFor={inputId}
-          className={`flex min-h-14 w-full max-w-md items-center justify-center gap-2 rounded-card bg-burgundy px-6 text-base font-medium text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky ${
+          className={`flex min-h-12 w-full max-w-md items-center justify-center gap-2 rounded-card bg-burgundy px-6 text-base font-medium text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky ${
             saving ? "opacity-60" : "cursor-pointer active:opacity-90"
           }`}
         >
@@ -82,20 +85,6 @@ export function AddBottle({ prepare = downscalePhoto }: AddBottleProps) {
           </svg>
           Add a bottle
         </label>
-        <div className="flex flex-wrap items-center justify-center gap-x-2">
-          <Link
-            href="/add/several"
-            className="flex min-h-11 items-center px-3 text-sm text-sky underline underline-offset-2"
-          >
-            Add several in a row
-          </Link>
-          <Link
-            href="/add/by-hand"
-            className="flex min-h-11 items-center px-3 text-sm text-sky underline underline-offset-2"
-          >
-            Type one in
-          </Link>
-        </div>
       </div>
     </>
   );
