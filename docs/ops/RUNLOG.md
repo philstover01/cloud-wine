@@ -307,3 +307,7 @@
 ## 2026-12-03 — no ready work
 - Synced `main`. PRs #34 (CW-71) and #35 (CW-72) are still open, both clean against `main`, so no repair.
 - No `ready` ticket: every ticket is `done` except CW-71 and CW-72, which are `in-review`. Nothing claimed, nothing built, nothing added to INBOX.
+
+## 2026-12-03 — no ready work
+- Synced `main`. PRs #34 (CW-71) and #35 (CW-72) are still open, both clean against `main`, so no repair.
+- No `ready` ticket: every ticket is `done` except CW-71 and CW-72, which are `in-review`. Nothing claimed, nothing built, nothing added to INBOX.
