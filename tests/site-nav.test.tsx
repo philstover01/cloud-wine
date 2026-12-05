@@ -57,6 +57,7 @@ describe("the way around", () => {
       ["The cabinet", "/cabinet"],
       ["The full log", "/log"],
       ["Events", "/events"],
+      ["Cellar value", "/value"],
     ]);
     for (const link of within(nav()).getAllByRole("link").slice(2)) expect(link.className).toContain("min-h-12");
 

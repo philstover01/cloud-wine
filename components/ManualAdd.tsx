@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
+import { PaidField } from "@/components/PaidField";
 import { QuantityField } from "@/components/QuantityField";
 import { AddedResearch } from "@/components/ResearchNote";
 import { PlaceStep } from "@/components/PlaceStep";
@@ -16,6 +17,7 @@ import { describeWine } from "@/lib/wines/describe";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 import { PageHeading } from "@/components/PageHeading";
+import { parsePaid } from "@/lib/value/money";
 
 type Saved = { wineId: number; wine: string; matched: boolean; added: number; bottleIds: number[]; bottlesInCellar: number };
 
@@ -34,6 +36,8 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
   const [quantity, setQuantity] = useState("1");
   const [errors, setErrors] = useState<WineFieldErrors>({});
   const [quantityError, setQuantityError] = useState<string | undefined>();
+  const [paid, setPaid] = useState("");
+  const [paidError, setPaidError] = useState<string | undefined>();
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -45,9 +49,11 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
     event.preventDefault();
     const parsed = parseWineDetails(toPayload(values));
     const count = parseQuantity(quantity, ADD_RANGE);
+    const cost = parsePaid(paid);
     setErrors(parsed.ok ? {} : parsed.errors);
     setQuantityError(count.ok ? undefined : count.error);
-    if (!parsed.ok || !count.ok) {
+    setPaidError(cost.ok ? undefined : cost.error);
+    if (!parsed.ok || !count.ok || !cost.ok) {
       setNotice(LOOK_AGAIN);
       return;
     }
@@ -57,14 +63,15 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
       const response = await fetch("/api/wines", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wine: parsed.wine, quantity: count.quantity }),
+        body: JSON.stringify({ wine: parsed.wine, quantity: count.quantity, ...(cost.cents === null ? {} : { paid: cost.cents / 100 }) }),
       });
       const result = (await response.json().catch(() => null)) as
-        | (Partial<Saved> & { error?: string; fields?: WineFieldErrors; quantity?: string })
+        | (Partial<Saved> & { error?: string; fields?: WineFieldErrors; quantity?: string; paid?: string })
         | null;
       if (!response.ok || typeof result?.wineId !== "number" || typeof result.bottlesInCellar !== "number") {
         setErrors(result?.fields ?? {});
         setQuantityError(typeof result?.quantity === "string" ? result.quantity : undefined);
+        setPaidError(typeof result?.paid === "string" ? result.paid : undefined);
         throw new Error(result?.error ?? SAVE_FAILED);
       }
       setSaved({
@@ -87,6 +94,8 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
     setQuantity("1");
     setErrors({});
     setQuantityError(undefined);
+    setPaid("");
+    setPaidError(undefined);
     setNotice(null);
     setSaved(null);
   }
@@ -142,6 +151,13 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
         disabled={saving}
       />
       <WineMoreFields values={values} errors={errors} set={set} />
+      <PaidField
+        label={quantity.trim() === "1" ? "What you paid (optional)" : "What you paid for each (optional)"}
+        value={paid}
+        onChange={setPaid}
+        error={paidError}
+        disabled={saving}
+      />
 
       <Link href="/import" className={QUIET}>
         Bring in a cellar from another app

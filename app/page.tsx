@@ -5,6 +5,8 @@ import { ResearchProgress } from "@/components/ResearchProgress";
 import { cellarInventory } from "@/lib/cellar/inventory";
 import { parseCellarFilters } from "@/lib/cellar/list";
 import { getDb, listLog } from "@/lib/db";
+import { readCellarValue } from "@/lib/value/read";
+import { cellarValueLine } from "@/lib/value/value";
 import { PageHeading } from "@/components/PageHeading";
 
 // Always read from the database as it is now.
@@ -50,6 +52,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     );
   }
 
+  const valueLine = cellarValueLine(readCellarValue(db, today));
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-3 px-3 pt-3 pb-24">
       <h1 className="sr-only">Your cellar</h1>
@@ -59,6 +62,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         year={today.getFullYear()}
         initialFilters={parseCellarFilters((await searchParams) ?? {})}
       />
+      {valueLine && (
+        <Link href="/value" data-testid="cellar-value" className={`${QUIET_LINK} tabular-nums`}>
+          {valueLine}
+        </Link>
+      )}
       <nav aria-label="More" className="flex flex-wrap justify-center gap-x-6">
         <Link href="/map" className={QUIET_LINK}>
           The map

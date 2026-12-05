@@ -37,7 +37,7 @@ export type AddedByHand = {
  */
 export function addBottlesByHand(
   db: Db,
-  input: { wine: WineDetails; quantity: number },
+  input: { wine: WineDetails; quantity: number; /** What each bottle cost, in US cents; null or left out when not noted. */ paidCents?: number | null },
   clock: Clock = systemClock,
 ): AddedByHand {
   if (!Number.isInteger(input.quantity) || input.quantity < 1) {
@@ -45,7 +45,7 @@ export function addBottlesByHand(
   }
   const saved = saveConfirmedBottles(
     db,
-    Array.from({ length: input.quantity }, () => ({ wine: input.wine })),
+    Array.from({ length: input.quantity }, () => ({ wine: input.wine, paidCents: input.paidCents ?? null })),
     clock,
   );
   const first = saved[0];

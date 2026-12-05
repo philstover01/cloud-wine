@@ -1,4 +1,4 @@
-import type { Confidence, GrapeSource, ResearchSource, Rung, WineDetails, WineProfile } from "@/lib/ai/types";
+import type { Confidence, GrapeSource, PriceEstimate, ResearchSource, Rung, WineDetails, WineProfile } from "@/lib/ai/types";
 
 /**
  * The sample cellar for `npm run demo`.
@@ -34,6 +34,10 @@ type Sample = {
   grapeSources?: readonly { area: string; source: string }[];
   /** A drink-by year the household set by hand, in years from this year. */
   ownDrinkBy?: number;
+  /** An estimated retail price per bottle, in whole dollars, with its confidence; left out where research would have found none. */
+  price?: readonly [number, number, Confidence];
+  /** What was paid for each bottle in the cellar, in dollars; left out where nobody noted it. */
+  paid?: number;
   /** Bottles already drunk, on top of the ones in the cellar. */
   drunk?: readonly { daysAgo: number; rating: number | null; note: string | null }[];
 };
@@ -56,6 +60,8 @@ const SAMPLES: readonly Sample[] = [
     window: [-3, 10, 30],
     rung: 1,
     confidence: "high",
+    price: [60, 85, "high"],
+    paid: 48,
     reason: "The producer's note for this vintage gives a long window.",
     profile: {
       style: "A Vintage Port: a sweet, fortified red from a single fine year, made to age for decades.",
@@ -82,6 +88,8 @@ const SAMPLES: readonly Sample[] = [
     window: [-8, -3, 1],
     rung: 2,
     confidence: "medium",
+    price: [30, 42, "medium"],
+    paid: 25,
     reason: "Notes on the two vintages either side say it is near the end of its window.",
     profile: {
       style: "A Rioja Gran Reserva: a mellow red from Tempranillo, aged for years in oak and bottle before release.",
@@ -108,6 +116,7 @@ const SAMPLES: readonly Sample[] = [
     window: [-3, 0, 7],
     rung: 2,
     confidence: "medium",
+    price: [45, 60, "medium"],
     reason: "The winery's notes on the vintages before and after put the peak about now.",
     profile: {
       style: "A Napa Valley Cabernet Sauvignon from old vines: full-bodied and built to age.",
@@ -156,6 +165,8 @@ const SAMPLES: readonly Sample[] = [
     window: [-2, 2, 8],
     rung: 1,
     confidence: "high",
+    price: [70, 95, "medium"],
+    paid: 62,
     reason: "Two published notes on this vintage agree on the window.",
     profile: {
       style: "A red Burgundy from Pinot Noir: graceful, perfumed and lighter in body than it is in flavor.",
@@ -182,6 +193,8 @@ const SAMPLES: readonly Sample[] = [
     window: [-3, 2, 7],
     rung: 2,
     confidence: "medium",
+    price: [22, 30, "high"],
+    paid: 19.5,
     reason: "Based on notes for the same wine from the two vintages before.",
     profile: {
       style: "A Chianti Classico Riserva: a medium-bodied Sangiovese aged longer before release.",
@@ -209,6 +222,7 @@ const SAMPLES: readonly Sample[] = [
     window: [3, 8, 18],
     rung: 1,
     confidence: "high",
+    price: [50, 68, "medium"],
     reason: "A published review of this vintage says to wait, then gives a long window.",
     profile: {
       style: "A Barolo: a powerful, tannic red from Nebbiolo that needs time.",
@@ -254,6 +268,7 @@ const SAMPLES: readonly Sample[] = [
     window: [-3, -1, 2],
     rung: 3,
     confidence: "medium",
+    price: [38, 50, "low"],
     reason: "Based on how the appellation's wines from this vintage are drinking.",
     sources: ["Vintage report, Montalcino"],
     drunk: [{ daysAgo: 20, rating: 4, note: "Pizza night. Bright cherry, gone in an hour." }],
@@ -275,6 +290,8 @@ const SAMPLES: readonly Sample[] = [
     window: [-4, 1, 9],
     rung: 1,
     confidence: "high",
+    price: [20, 28, "medium"],
+    paid: 18,
     reason: "The estate's note for this vintage gives the window.",
     profile: {
       style: "A Mosel Riesling Kabinett: light, lightly sweet and low in alcohol.",
@@ -321,6 +338,8 @@ const SAMPLES: readonly Sample[] = [
     window: [4, 10, 22],
     rung: 1,
     confidence: "high",
+    price: [40, 55, "medium"],
+    paid: 35,
     reason: "Published notes on this vintage say it needs several more years.",
     profile: {
       style: "A Pauillac: a structured left-bank Bordeaux, mostly Cabernet Sauvignon, made for the cellar.",
@@ -367,6 +386,7 @@ const SAMPLES: readonly Sample[] = [
     window: [-1, 1, 4],
     rung: 2,
     confidence: "medium",
+    price: [45, 58, "medium"],
     reason: "Non-vintage: based on how earlier releases of this cuvée aged.",
     profile: {
       style: "A Blanc de Blancs Champagne: a dry sparkling wine made from Chardonnay alone.",
@@ -414,6 +434,7 @@ const SAMPLES: readonly Sample[] = [
     window: [1, 3, 8],
     rung: 3,
     confidence: "medium",
+    price: [35, 48, "low"],
     reason: "Based on the valley's Pinot Noir in this vintage; better with another year.",
     sources: ["Vintage report, Willamette Valley"],
   },
@@ -434,6 +455,7 @@ const SAMPLES: readonly Sample[] = [
     window: [-2, 0, 3],
     rung: 3,
     confidence: "medium",
+    price: [28, 36, "medium"],
     reason: "Based on cool-coast Chardonnay from this vintage.",
     sources: ["Winery page, Coastal Chardonnay"],
     grapeSources: [
@@ -508,7 +530,10 @@ export type DemoWine = {
     sources: ResearchSource[];
     profile: WineProfile | null;
     grapeSources: GrapeSource[];
+    price: PriceEstimate | null;
   };
+  /** What was paid for each bottle in the cellar, in cents; null when not noted. */
+  paidCents: number | null;
   /** A drink-by year set by hand, when the household set one. */
   ownDrinkBy: number | null;
 };
@@ -561,7 +586,20 @@ export function demoCellar(today: Date): DemoWine[] {
         area,
         source: { title: source, url: `https://example.com/cloud-wine-demo/${slug(sample.wine.producer)}/${slug(source)}` },
       })),
+      price: sample.price
+        ? {
+            low: sample.price[0],
+            high: sample.price[1],
+            confidence: sample.price[2],
+            asOf: null,
+            sources: [1, 2].map((n) => ({
+              title: `Sample shop listing ${n}`,
+              url: `https://example.com/cloud-wine-demo/${slug(sample.wine.producer)}/price-listing-${n}`,
+            })),
+          }
+        : null,
     },
+    paidCents: sample.paid === undefined ? null : Math.round(sample.paid * 100),
     ownDrinkBy: sample.ownDrinkBy === undefined ? null : year + sample.ownDrinkBy,
   }));
 }

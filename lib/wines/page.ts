@@ -6,6 +6,7 @@ import { eventDay } from "@/lib/events/events";
 import { type LadderRung, placeLadder } from "@/lib/origins/ladder";
 import { type ResearchReport, researchReport } from "@/lib/research/report";
 import { type BottleSpot, cabinetLayout, placesByBottle } from "@/lib/cabinet/places";
+import { isPaidCents } from "@/lib/value/money";
 
 /** One bottle of a wine, as the wine page shows it. */
 export type WinePageBottle = {
@@ -23,6 +24,8 @@ export type WinePageBottle = {
   event: { id: number; name: string } | null;
   /** Where a bottle in the cellar sits in the cabinet, when that has been noted. */
   place?: BottleSpot | null;
+  /** What was paid for it, in US cents, when noted. */
+  paidCents?: number | null;
 };
 
 /** An event at which the wine was opened. */
@@ -105,6 +108,7 @@ export function winePage(db: Db, wineId: number, today: Date = new Date(), asker
     note: bottle.note?.trim() || null,
     event: bottle.status === "in_cellar" ? null : (eventOf.get(bottle.id) ?? null),
     place: bottle.status === "in_cellar" ? (spots.get(bottle.id) ?? null) : null,
+    paidCents: isPaidCents(bottle.paidCents) ? bottle.paidCents : null,
   });
   const inCellar = all.filter((bottle) => bottle.status === "in_cellar").map(shown);
   const drunk = all

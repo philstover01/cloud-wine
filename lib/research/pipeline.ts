@@ -10,6 +10,7 @@ import {
   systemClock,
 } from "@/lib/db";
 import { profileFrom } from "@/lib/ai/profile";
+import { priceFrom } from "@/lib/ai/price";
 import { isWholeArea } from "@/lib/origins/lookup";
 import { fillFromResearch } from "./fill";
 import { type WindowInForce, getOwnDates, windowInForce } from "./override";
@@ -74,6 +75,8 @@ export async function researchAndStore(db: Db, wineId: number, options: Research
       profile: profileFrom(result.profile),
       // Where the grapes come from is kept only for a wine whose place is a whole state or country.
       grapeSources: isWholeArea(filled) ? (result.grapeSources ?? []) : [],
+      // The price estimate is refreshed with each research too; null when it found no reliable price.
+      price: priceFrom(result.price),
       createdBy: options.createdBy ?? null,
     },
     options.clock ?? systemClock,

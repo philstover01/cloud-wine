@@ -50,6 +50,13 @@
       "when": 1796416290573,
       "tag": "0006_cabinet",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796430683397,
+      "tag": "0007_cellar_value",
+      "breakpoints": true
     }
   ]
 }

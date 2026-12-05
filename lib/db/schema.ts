@@ -30,6 +30,19 @@ export type ResearchGrapeSource = { area: string; source: ResearchSource | null 
 /** "About this wine", in the app's own words (see `WineProfile` in lib/ai/types.ts). */
 export type ResearchProfile = { style: string | null; taste: string | null; producer: string | null; foods: string[] };
 
+/**
+ * An estimated current retail price range for one bottle, in whole US dollars
+ * (see `PriceEstimate` in lib/ai/types.ts). Never an appraisal.
+ */
+export type ResearchPrice = {
+  low: number;
+  high: number;
+  confidence: Confidence;
+  sources: ResearchSource[];
+  /** The day the prices were seen ("2026-12-04"), when the research said; the research's own date otherwise. */
+  asOf: string | null;
+};
+
 // Timestamps are ISO 8601 strings in UTC, written by the repositories.
 
 export const wines = sqliteTable(
@@ -76,6 +89,11 @@ export const bottles = sqliteTable(
     /** 1 to 5. */
     rating: integer("rating"),
     note: text("note"),
+    /**
+     * What the household paid for this bottle, in US cents; null when not noted.
+     * Checked in lib/value/money.ts (an added column cannot carry a check in SQLite).
+     */
+    paidCents: integer("paid_cents"),
   },
   (t) => [
     index("bottles_wine_id_idx").on(t.wineId),
@@ -110,6 +128,8 @@ export const research = sqliteTable(
      * say, or the wine's place is narrower than that.
      */
     grapeSources: text("grape_sources", { mode: "json" }).$type<ResearchGrapeSource[]>().notNull().default(sql`'[]'`),
+    /** An estimated retail price range per bottle from the same research; null when it found no reliable price, and on hand rows. */
+    price: text("price", { mode: "json" }).$type<ResearchPrice>(),
     /**
      * False for research a provider found; true for a row holding the dates a
      * person set by hand (see repositories/research.ts).

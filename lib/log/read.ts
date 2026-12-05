@@ -1,26 +1,34 @@
-import { type Db, listEventLinks, listLog, listWines } from "@/lib/db";
+import { priceFrom } from "@/lib/ai/price";
+import { type Db, listEventLinks, listLatestPrices, listLog, listWines } from "@/lib/db";
+import { isPaidCents } from "@/lib/value/money";
 import type { LogBottle, LogEntry, LogEvent } from "./log";
 
 /** Every bottle ever logged, in the cellar or drunk, in the order they were logged. This is what an export holds. */
 export function logEntries(db: Db): LogEntry[] {
-  return listLog(db).map(({ bottle, wine }) => ({
-    bottleId: bottle.id,
-    wineId: wine.id,
-    producer: wine.producer,
-    name: wine.name,
-    vintage: wine.vintage,
-    appellation: wine.appellation,
-    region: wine.region,
-    country: wine.country,
-    grapes: wine.grapes,
-    colour: wine.colour,
-    style: wine.style,
-    inCellar: bottle.status === "in_cellar",
-    addedAt: bottle.addedAt,
-    consumedAt: bottle.status === "consumed" ? bottle.consumedAt : null,
-    rating: bottle.rating,
-    note: bottle.note,
-  }));
+  const prices = listLatestPrices(db);
+  return listLog(db).map(({ bottle, wine }) => {
+    const price = priceFrom(prices.get(wine.id));
+    return {
+      bottleId: bottle.id,
+      wineId: wine.id,
+      producer: wine.producer,
+      name: wine.name,
+      vintage: wine.vintage,
+      appellation: wine.appellation,
+      region: wine.region,
+      country: wine.country,
+      grapes: wine.grapes,
+      colour: wine.colour,
+      style: wine.style,
+      inCellar: bottle.status === "in_cellar",
+      addedAt: bottle.addedAt,
+      consumedAt: bottle.status === "consumed" ? bottle.consumedAt : null,
+      rating: bottle.rating,
+      note: bottle.note,
+      ...(isPaidCents(bottle.paidCents) ? { paidCents: bottle.paidCents } : {}),
+      ...(price ? { estimate: { low: price.low, high: price.high } } : {}),
+    };
+  });
 }
 
 const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric" });

@@ -32,6 +32,8 @@ export type ConfirmedBottleInput = {
   wine: WineDetails;
   /** The label photo, relative to DATA_DIR ("photos/2026/….jpg"), when there is one. */
   photoPath?: string | null;
+  /** What was paid for the bottle, in US cents (lib/value/money.ts); left out or null when not noted. */
+  paidCents?: number | null;
 };
 
 export type ConfirmedBottle = {
@@ -94,7 +96,7 @@ function saveOne(tx: Db, input: ConfirmedBottleInput, clock: Clock): ConfirmedBo
   const existing = findMatchingWine(tx, input.wine);
   // A new wine gets its point on the map from the bundled table, when the table has its place.
   const wine = existing ?? createWine(tx, { ...input.wine, ...originColumns(input.wine) }, clock);
-  const bottle = addBottle(tx, { wineId: wine.id }, clock);
+  const bottle = addBottle(tx, { wineId: wine.id, paidCents: input.paidCents ?? null }, clock);
   if (input.photoPath) addPhoto(tx, { bottleId: bottle.id, path: input.photoPath }, clock);
 
   return { wine, bottle, matched: existing !== undefined, alreadySaved: false, bottlesInCellar: count(wine.id) };

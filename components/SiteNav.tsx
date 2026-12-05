@@ -12,6 +12,7 @@ export const MORE_LINKS = [
   { href: "/cabinet", label: "The cabinet" },
   { href: "/log", label: "The full log" },
   { href: "/events", label: "Events" },
+  { href: "/value", label: "Cellar value" },
 ] as const;
 
 type Section = "cellar" | "add" | "more" | null;

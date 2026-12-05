@@ -10,6 +10,8 @@ export type BottleInput = {
   consumedAt?: string | null;
   rating?: number | null;
   note?: string | null;
+  /** What was paid for the bottle, in US cents; null when not noted. */
+  paidCents?: number | null;
 };
 
 export type BottleFilter = {

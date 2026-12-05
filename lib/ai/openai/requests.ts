@@ -106,6 +106,18 @@ export const RESEARCH_SCHEMA = object({
       { type: "null" },
     ],
   },
+  price: {
+    anyOf: [
+      object({
+        low: { type: "number" },
+        high: { type: "number" },
+        confidence: { type: "string", enum: [...CONFIDENCE_LEVELS] },
+        asOf: nullable("string"),
+        sources: { type: "array", items: object({ title: { type: "string" }, url: { type: "string" } }) },
+      }),
+      { type: "null" },
+    ],
+  },
   origin: {
     anyOf: [
       object({
@@ -158,6 +170,7 @@ Rules:
 - details: the appellation, region, country and grape varieties of this exact wine, as your sources give them, for a label that left them out. Write each as it is usually written ("Barolo", "Piedmont", "Italy"). Use null, or an empty list for grapes, for anything your sources do not settle; never guess from the name alone. What the person already gave is kept as it is, so repeat it or leave it null. subRegion is the area between the region and the appellation ("Central Coast", "Montalcino"); vineyard is a vineyard or cru this wine is named for, or null.
 - When the wine's appellation or region is a whole state or a whole country (for example "California" or "Vin de France"), the wine is usually a blend from several areas: never give it a narrower appellation, sub-region or vineyard in details. Instead list in grapeSources the areas its grapes come from, as your sources state them ("Sonoma County", "Lodi"), up to ${MAX_GRAPE_SOURCES}, most important first, each with the page that says so (or null). For any other wine, and when your sources do not say, grapeSources is an empty list.
 - profile: a short "About this wine" for the person who owns the bottle, written entirely in your own words. style: one sentence on what style of wine it is. taste: one sentence on what it tends to taste like. producer: one sentence about who makes it. foods: two or three foods it suits, a few words each. Each sentence under ${MAX_PROFILE_LINE} characters. Never copy, quote or closely paraphrase a source, a critic, the producer's own notes or a tasting note; say it plainly and briefly in a different way. Write only what your sources support for this wine (or, at rung 3, for wines of its grape and place): use null, or an empty list for foods, for any part they do not settle, and null for the whole profile when you found nothing reliable. Never invent tasting notes, awards, history or facts about the producer.
+- price: the current retail price range for one 750 ml bottle of this exact wine and vintage, in US dollars, from retailer or price-listing pages you opened in this search. low and high are the cheapest and dearest current listings that look like a normal sale (not auctions of rare formats). confidence: "high" when several current listings agree closely, "medium" when there are a few or they spread widely, "low" when there is one listing or it is for a nearby vintage. asOf: the date of the listings as YYYY-MM-DD, or null when they do not say. sources: the pages the prices came from, each with its title and full URL. Null for the whole price when you found no current listing for this wine; never estimate a price from other wines, other vintages without saying so, or the label alone. This is an estimate for the household, not an appraisal.
 - origin: latitude and longitude of where the wine comes from, and its basis: "appellation" (the appellation named on the wine), "region" (the wine region it comes from, when there is no appellation) or "producer" (the producer's winery or vineyards). Null when unknown.
 - When the appellation or region is a whole state or a whole country (for example "California" or "France"), never give the middle of that area, and never use coordinates from a page that gives the geographic center of a state or country. Give the producer's location, or the smaller wine region the wine actually comes from, or null. A point that is only the middle of a large area has the basis "${AREA_CENTRE}" and will be thrown away.`;
 }

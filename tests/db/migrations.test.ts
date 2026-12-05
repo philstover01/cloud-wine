@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DATABASE_FILENAME,
+  addBottle,
   addResearch,
   createWine,
   getDataDir,
@@ -106,6 +107,23 @@ describe("migrations", () => {
     expect(listWines(temp.db).find((w) => w.id === deeper.id)).toMatchObject({ subRegion: "Santa Ynez Valley", vineyard: "Upper Bench" });
     const sources = [{ area: "Sonoma County", source: { title: "Winery page", url: "https://example.com/a" } }, { area: "Lodi", source: null }];
     expect(addResearch(temp.db, { wineId: wine.id, rung: 3, confidence: "low", reason: "A blend.", grapeSources: sources }).grapeSources).toEqual(sources);
+  });
+
+  it("adds what was paid per bottle and the research's price estimate (0007), without rebuilding a table", () => {
+    temp = openTempDatabase();
+    expect(columnNames(temp, "bottles")).toEqual(expect.arrayContaining(["paid_cents"]));
+    expect(columnNames(temp, "research")).toEqual(expect.arrayContaining(["price"]));
+
+    // Only added columns: rebuilding the bottles table would take its photos and places with it.
+    const sql = fs.readFileSync(path.join(process.cwd(), "drizzle", "0007_cellar_value.sql"), "utf8");
+    expect(sql).not.toMatch(/drop table|create table/i);
+
+    const wine = createWine(temp.db, { producer: "Hollow Oak", name: "Estate Red", vintage: 2021 });
+    expect(addBottle(temp.db, { wineId: wine.id }).paidCents).toBeNull();
+    expect(addBottle(temp.db, { wineId: wine.id, paidCents: 2450 }).paidCents).toBe(2450);
+    expect(addResearch(temp.db, { wineId: wine.id, rung: 4, confidence: "low", reason: "Only the label." }).price).toBeNull();
+    const price = { low: 40, high: 55, confidence: "medium" as const, sources: [{ title: "Shop", url: "https://example.com/shop" }], asOf: null };
+    expect(addResearch(temp.db, { wineId: wine.id, rung: 2, confidence: "medium", reason: "Listings.", price }).price).toEqual(price);
   });
 
   it("creates a missing DATA_DIR, and reopening keeps the data", () => {

@@ -50,6 +50,20 @@ describe("wording", () => {
   });
 });
 
+describe("what the cellar is worth", () => {
+  // CW-80: a price is always an estimate, never an appraisal.
+  const VALUE_SCREENS = [path.join("components", "WineValue.tsx"), path.join("components", "CellarValue.tsx")];
+
+  it('says "estimate" on every screen that shows a price', () => {
+    for (const file of VALUE_SCREENS) {
+      const texts = shownTexts(file, read(file)).map(({ text }) => text).join(" ");
+      expect(texts, file).toMatch(/\bestimate/i);
+      expect(texts, file).toMatch(/not an appraisal/i);
+      expect(texts, file).not.toMatch(/\bappraised\b|\bvaluation\b/i);
+    }
+  });
+});
+
 describe("page headings", () => {
   const tsx = () => ["app", "components"].flatMap((dir) => filesUnder(dir, /\.tsx$/));
 

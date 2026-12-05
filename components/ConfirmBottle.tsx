@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useId, useState } from "react";
 import type { WineDetails } from "@/lib/ai/types";
 import { AddedResearch } from "@/components/ResearchNote";
 import { PlaceStep } from "@/components/PlaceStep";
+import { PaidField } from "@/components/PaidField";
 import {
   EMPTY_FORM,
   type FormValues,
@@ -17,6 +18,7 @@ import {
 import { downscalePhoto } from "@/lib/photos/downscale";
 import { discardPhoto, uploadPhoto } from "@/lib/photos/upload";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
+import { parsePaid } from "@/lib/value/money";
 import { PageHeading } from "@/components/PageHeading";
 
 type ConfirmBottleProps = {
@@ -59,6 +61,8 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
   // Why the label could not be read. Stays at the top of the form while the details are typed in.
   const [readProblem, setReadProblem] = useState<string | null>(null);
   const [errors, setErrors] = useState<WineFieldErrors>({});
+  const [paid, setPaid] = useState("");
+  const [paidError, setPaidError] = useState<string | undefined>();
   const [saved, setSaved] = useState<Saved | null>(null);
 
   useEffect(() => {
@@ -93,8 +97,10 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
   async function save(event: FormEvent) {
     event.preventDefault();
     const parsed = parseWineDetails(toPayload(values));
-    if (!parsed.ok) {
-      setErrors(parsed.errors);
+    const cost = parsePaid(paid);
+    setPaidError(cost.ok ? undefined : cost.error);
+    if (!parsed.ok || !cost.ok) {
+      setErrors(parsed.ok ? {} : parsed.errors);
       setNotice("Some details need another look.");
       return;
     }
@@ -105,13 +111,14 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
       const response = await fetch("/api/bottles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photoId, wine: parsed.wine }),
+        body: JSON.stringify({ photoId, wine: parsed.wine, ...(cost.cents === null ? {} : { paid: cost.cents / 100 }) }),
       });
       const result = (await response.json().catch(() => null)) as
-        | (Partial<Saved> & { error?: string; fields?: WineFieldErrors })
+        | (Partial<Saved> & { error?: string; fields?: WineFieldErrors; paid?: string })
         | null;
       if (!response.ok || typeof result?.bottlesInCellar !== "number") {
         setErrors(result?.fields ?? {});
+        setPaidError(typeof result?.paid === "string" ? result.paid : undefined);
         throw new Error(result?.error ?? SAVE_FAILED);
       }
       setSaved({
@@ -290,6 +297,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
 
       <WineMainFields values={values} errors={errors} set={set} />
       <WineMoreFields values={values} errors={errors} set={set} />
+      <PaidField value={paid} onChange={setPaid} error={paidError} disabled={waiting} />
 
       {/* Stays within reach of a thumb however long the form is. */}
       <div className="sticky bottom-0 -mx-6 flex flex-col items-center gap-2 border-t border-mist bg-canvas px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">

@@ -28,6 +28,7 @@ import {
   type WineColour,
 } from "../types";
 import { profileFrom } from "../profile";
+import { priceFrom } from "../price";
 
 type Json = Record<string, unknown>;
 
@@ -314,6 +315,8 @@ export function parseResearch(output: ResponsesOutput): ResearchResult {
     ...(grapeSources.length > 0 ? { grapeSources } : {}),
     // Checked part by part; null when nothing in it can be kept (lib/ai/profile.ts).
     profile: profileFrom(doc.profile),
+    // Null unless it is a range in order with at least one real page behind it (lib/ai/price.ts).
+    price: priceFrom(doc.price),
   };
 }
 

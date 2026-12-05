@@ -78,15 +78,15 @@ describe("CSV export", () => {
 
   it("has a heading line, then one line per bottle, with CRLF line ends", () => {
     const lines = logToCsv(SAMPLE_LOG).split("\r\n");
-    expect(lines[0]).toBe("bottle_id,wine_id,producer,name,vintage,appellation,region,country,grapes,color,style,status,added_at,consumed_at,rating,note");
+    expect(lines[0]).toBe("bottle_id,wine_id,producer,name,vintage,appellation,region,country,grapes,color,style,status,added_at,consumed_at,rating,note,paid,estimate_low,estimate_high");
     expect(lines).toHaveLength(SAMPLE_LOG.length + 2);
     expect(lines.at(-1)).toBe("");
     expect(lines[1]).toBe(
-      "1,1,Tarn Hollow,Old Vine Grenache,2014,,Barossa,Australia,Grenache,red,,consumed,2026-10-01T12:00:00.000Z,2026-11-20T20:00:00.000Z,4,Opened with the lamb.",
+      "1,1,Tarn Hollow,Old Vine Grenache,2014,,Barossa,Australia,Grenache,red,,consumed,2026-10-01T12:00:00.000Z,2026-11-20T20:00:00.000Z,4,Opened with the lamb.,,,",
     );
     // Several grapes share a field; non-vintage is an empty vintage.
     expect(lines[4]).toContain(",Syrah; Viognier,");
-    expect(lines[5]).toBe("5,4,Cave Lumière,Brut,,,,France,,white,sparkling,consumed,2026-11-12T12:00:00.000Z,2026-11-28T21:00:00.000Z,,");
+    expect(lines[5]).toBe("5,4,Cave Lumière,Brut,,,,France,,white,sparkling,consumed,2026-11-12T12:00:00.000Z,2026-11-28T21:00:00.000Z,,,,,");
   });
 
   it("quotes fields holding a comma, a quote or a line break", () => {
