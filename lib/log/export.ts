@@ -33,7 +33,12 @@ export const EXPORT_COLUMNS = [
   "consumed_at",
   "rating",
   "note",
+  "paid",
+  "estimate_low",
+  "estimate_high",
 ] as const;
+/** Columns added later: a file without them (made by an older Cloud Wine) is still read. */
+const LATER_COLUMNS: readonly ExportColumn[] = ["paid", "estimate_low", "estimate_high"];
 export type ExportColumn = (typeof EXPORT_COLUMNS)[number];
 
 export const EXPORT_FORMAT = "cloud-wine-log";
@@ -59,6 +64,11 @@ export type ExportRecord = {
   consumed_at: string | null;
   rating: number | null;
   note: string | null;
+  /** What was paid for the bottle, in US dollars ("24.5"); null when not noted. */
+  paid: number | null;
+  /** The wine's estimated retail price per bottle in whole US dollars, from its newest research; null when there is none. An estimate, not an appraisal. */
+  estimate_low: number | null;
+  estimate_high: number | null;
 };
 
 export type JsonExport = {
@@ -88,6 +98,9 @@ const toRecord = (entry: LogEntry): ExportRecord => ({
   consumed_at: entry.consumedAt,
   rating: entry.rating,
   note: entry.note,
+  paid: entry.paidCents === undefined ? null : entry.paidCents / 100,
+  estimate_low: entry.estimate?.low ?? null,
+  estimate_high: entry.estimate?.high ?? null,
 });
 
 const fromRecord = (record: ExportRecord): LogEntry => ({
@@ -107,6 +120,10 @@ const fromRecord = (record: ExportRecord): LogEntry => ({
   consumedAt: record.consumed_at,
   rating: record.rating,
   note: record.note,
+  ...(record.paid === null || record.paid === undefined ? {} : { paidCents: Math.round(record.paid * 100) }),
+  ...(record.estimate_low === null || record.estimate_low === undefined || record.estimate_high === null || record.estimate_high === undefined
+    ? {}
+    : { estimate: { low: record.estimate_low, high: record.estimate_high } }),
 });
 
 // ---------------------------------------------------------------- JSON
@@ -151,6 +168,12 @@ function recordFault(record: unknown): string | null {
   if (!isTime(r.added_at)) return "has no added_at time";
   if (r.consumed_at !== null && !isTime(r.consumed_at)) return "has a consumed_at that is not a time";
   if (r.rating !== null && !(isWholeNumber(r.rating) && r.rating >= 1 && r.rating <= 5)) return "has a rating that is not 1 to 5";
+  // Left out by files from before these columns were added.
+  if (r.paid !== undefined && r.paid !== null && !(typeof r.paid === "number" && Number.isFinite(r.paid) && r.paid >= 0)) return "has a paid amount that is not a price";
+  for (const column of ["estimate_low", "estimate_high"] as const) {
+    if (r[column] !== undefined && r[column] !== null && !(isWholeNumber(r[column]) && (r[column] as number) >= 0)) return `has ${column} that is not a price`;
+  }
+  if ((r.estimate_low ?? null) === null !== ((r.estimate_high ?? null) === null)) return "has only one end of the estimate";
   return null;
 }
 
@@ -195,7 +218,15 @@ export function logToCsv(entries: readonly LogEntry[]): string {
   for (const entry of entries) {
     const record = toRecord(entry);
     lines.push(
-      EXPORT_COLUMNS.map((column) => cell(column === "grapes" ? record.grapes.join(GRAPE_SEPARATOR) : record[column])).join(","),
+      EXPORT_COLUMNS.map((column) =>
+        cell(
+          column === "grapes"
+            ? record.grapes.join(GRAPE_SEPARATOR)
+            : column === "paid" && record.paid !== null
+              ? record.paid.toFixed(2)
+              : record[column],
+        ),
+      ).join(","),
     );
   }
   return `${lines.join("\r\n")}\r\n`;
@@ -258,19 +289,31 @@ const numberOrNull = (field: string): number | null | undefined => {
   return /^-?\d+$/.test(field.trim()) ? Number(field.trim()) : undefined;
 };
 
-/** Reads a CSV export back into log entries. The columns may come in any order; all must be there. */
+/** A field that could not be read becomes NaN, so the record is refused rather than taken as left out. */
+const refuseUnread = (value: number | null | undefined): number | null => (value === undefined ? Number.NaN : value);
+
+/** "24.50" as 24.5; empty as null; anything else as undefined (not a price). */
+const amountOrNull = (field: string): number | null | undefined => {
+  if (field.trim() === "") return null;
+  return /^\d+(\.\d{1,2})?$/.test(field.trim()) ? Number(field.trim()) : undefined;
+};
+
+/**
+ * Reads a CSV export back into log entries. The columns may come in any
+ * order; all must be there except the ones added later (paid and the estimate).
+ */
 export function parseCsvExport(text: string): ParsedExport {
   const rows = parseCsvRows(text);
   if (!rows) return { ok: false, error: "A quoted field in this file is never closed." };
   const [heading, ...lines] = rows;
   if (!heading) return { ok: false, error: "This file is empty." };
   const columns = heading.map((name) => name.trim().toLowerCase()).map((name) => (name === OLD_COLOR_COLUMN ? "color" : name));
-  const missing = EXPORT_COLUMNS.filter((column) => !columns.includes(column));
+  const missing = EXPORT_COLUMNS.filter((column) => !columns.includes(column) && !LATER_COLUMNS.includes(column));
   if (missing.length > 0) return { ok: false, error: `This is not a Cloud Wine log: there is no ${missing.join(", ")} column.` };
   const at = Object.fromEntries(EXPORT_COLUMNS.map((column) => [column, columns.indexOf(column)])) as Record<ExportColumn, number>;
 
   const records = lines.map((line): unknown => {
-    const field = (column: ExportColumn) => line[at[column]] ?? "";
+    const field = (column: ExportColumn) => (at[column] < 0 ? "" : (line[at[column]] ?? ""));
     return {
       bottle_id: numberOrNull(field("bottle_id")),
       wine_id: numberOrNull(field("wine_id")),
@@ -291,6 +334,9 @@ export function parseCsvExport(text: string): ParsedExport {
       consumed_at: textOrNull(field("consumed_at").trim()),
       rating: numberOrNull(field("rating")),
       note: textOrNull(field("note")),
+      paid: refuseUnread(amountOrNull(field("paid"))),
+      estimate_low: refuseUnread(numberOrNull(field("estimate_low"))),
+      estimate_high: refuseUnread(numberOrNull(field("estimate_high"))),
     };
   });
   // Line 1 is the heading.

@@ -115,6 +115,23 @@ export type WineProfile = {
 /** Most foods a profile lists. */
 export const MAX_PROFILE_FOODS = 3;
 
+/**
+ * An estimated current retail price range for one 750 ml bottle of this wine
+ * and vintage, in whole US dollars, with the pages it came from. An estimate,
+ * never an appraisal; checked by `priceFrom` in lib/ai/price.ts, which keeps
+ * none without a source.
+ */
+export type PriceEstimate = {
+  low: number;
+  high: number;
+  /** How far the listings found agree. Shown as a word with dots, like the window's. */
+  confidence: Confidence;
+  /** The retailer or price-listing pages the range came from. Never empty. */
+  sources: ResearchSource[];
+  /** The day the prices were seen, "2026-12-04", when the research said. */
+  asOf: string | null;
+};
+
 export type ResearchResult = {
   // The drinking window, as calendar years. Null when the research could not say.
   readyFrom: number | null;
@@ -134,6 +151,8 @@ export type ResearchResult = {
   profile?: WineProfile | null;
   /** Where the grapes come from, when the wine's place is a whole state or country. Left out or empty otherwise. */
   grapeSources?: GrapeSource[] | null;
+  /** An estimated retail price range per bottle. Left out or null when the research found no reliable price. */
+  price?: PriceEstimate | null;
 };
 
 /** One bottle that is in the cellar and could be opened. */

@@ -75,6 +75,7 @@ The details the code follows are in [docs/reference/siwc/README.md](docs/referen
 - The cellar sorted by what most needs drinking, with search and filters; a page for each wine; marking a bottle opened with a rating and a note; the full log, with export to CSV and JSON.
 - Household members and pairing: each phone or browser is paired once with a person, from the computer that runs the app.
 - The map of where your wines come from, "What should we open?", events, and import from CellarTracker or InVintory.
+- What the cellar is worth: an estimated retail price per bottle from the research (an estimate, not an appraisal), what you paid where you noted it, and a value screen that shows which valuable bottles are past their best.
 - The `stub`, `openai` and `chatgpt` providers (Sign in with ChatGPT, with `npm run signin`), and the demo.
 
 The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).

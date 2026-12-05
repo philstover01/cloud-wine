@@ -15,6 +15,7 @@ import { fromResearchLine } from "@/lib/wines/from-research";
 import { aboutThePlace, ladderLine } from "@/lib/origins/ladder";
 import type { WinePageBottle, WinePageData } from "@/lib/wines/page";
 import { PageHeading } from "@/components/PageHeading";
+import { WineValue } from "@/components/WineValue";
 
 type WinePageProps = {
   wine: WinePageData;
@@ -51,6 +52,17 @@ const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", ye
 function dayOf(iso: string | null): string {
   const date = iso ? new Date(iso) : null;
   return date && !Number.isNaN(date.getTime()) ? DAY.format(date) : "";
+}
+
+const CALENDAR_DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** When the prices were seen: the research's own date for them, or the day the research ran. */
+function pricedDayOf(research: ResearchEntry | null): string {
+  const asOf = research?.price?.asOf;
+  if (asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf)) {
+    const date = new Date(`${asOf}T00:00:00Z`);
+    if (!Number.isNaN(date.getTime())) return CALENDAR_DAY.format(date);
+  }
+  return research ? dayOf(research.createdAt) : "";
 }
 
 /** "Barolo · Piedmont · Italy", leaving out what is not known or repeats. */
@@ -447,6 +459,15 @@ export function WinePage({ wine, today }: WinePageProps) {
         wineId={wine.id}
         bottles={wine.bottles.filter((bottle) => bottle.inCellar).map((bottle) => ({ id: bottle.id, place: bottle.place ?? null }))}
         hasCabinet={Boolean(wine.hasCabinet)}
+      />
+      <WineValue
+        wineId={wine.id}
+        price={wine.report.research?.price ?? null}
+        researched={wine.report.research !== null}
+        pricedDay={pricedDayOf(wine.report.research)}
+        bottles={wine.bottles
+          .filter((bottle) => bottle.inCellar)
+          .map((bottle) => ({ id: bottle.id, addedDay: dayOf(bottle.addedAt), paidCents: bottle.paidCents ?? null }))}
       />
       <EventsCard wine={wine} />
       <NotesCard wine={wine} />

@@ -1,6 +1,7 @@
 import { type AiMember, needsChatGptSignIn } from "@/lib/ai";
 import { profileFrom } from "@/lib/ai/profile";
-import type { Confidence, DrinkStatus, GrapeSource, ResearchSource, WineProfile } from "@/lib/ai/types";
+import { priceFrom } from "@/lib/ai/price";
+import type { Confidence, DrinkStatus, GrapeSource, PriceEstimate, ResearchSource, WineProfile } from "@/lib/ai/types";
 import { type Db, type Research, type ResearchPauseReason, getLatestResearchJob, getResearchPause, listResearch } from "@/lib/db";
 import type { WindowDate } from "./own-dates";
 import { getCurrentResearch } from "./pipeline";
@@ -22,6 +23,8 @@ export type ResearchEntry = {
   profile?: WineProfile | null;
   /** Where the grapes come from, for a wine labeled with a whole state or country; empty (or left out) otherwise. */
   grapeSources?: GrapeSource[];
+  /** The estimated retail price per bottle from the same research. Null (or left out) when it found no reliable price. */
+  price?: PriceEstimate | null;
   createdAt: string;
 };
 
@@ -61,6 +64,7 @@ const entry = (row: Research): ResearchEntry => ({
   sources: row.sources,
   profile: profileFrom(row.profile),
   grapeSources: row.grapeSources,
+  price: priceFrom(row.price),
   createdAt: row.createdAt,
 });
 

@@ -106,6 +106,7 @@ function copyResearch(result: ResearchResult): ResearchResult {
     sources: result.sources.map((s) => ({ ...s })),
     origin: result.origin ? { ...result.origin } : null,
     profile: result.profile ? { ...result.profile, foods: [...result.profile.foods] } : null,
+    ...(result.price ? { price: { ...result.price, sources: result.price.sources.map((s) => ({ ...s })) } } : {}),
     ...(result.grapeSources
       ? { grapeSources: result.grapeSources.map((entry) => ({ area: entry.area, source: entry.source ? { ...entry.source } : null })) }
       : {}),
@@ -227,8 +228,9 @@ export function createStubProvider(options: StubProviderOptions = {}): AiProvide
         reason: `Only the label to go on; a broad rule for ${rule.label}.`,
         sources: [],
         origin: null,
-        // Only the label to go on, so nothing to say about the wine itself.
+        // Only the label to go on, so nothing to say about the wine itself, and no price.
         profile: null,
+        price: null,
       };
     },
 

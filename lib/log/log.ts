@@ -36,6 +36,10 @@ export type LogEntry = {
   /** 1 to 5, when the bottle was rated. */
   rating: number | null;
   note: string | null;
+  /** What was paid for the bottle, in US cents. Left out when not noted. */
+  paidCents?: number;
+  /** The wine's estimated retail price range per bottle in whole US dollars, from its newest research. Left out when there is none. */
+  estimate?: { low: number; high: number };
 };
 
 /** The event a bottle was opened at. */

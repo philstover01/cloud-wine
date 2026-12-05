@@ -64,7 +64,7 @@ export function seedDemoCellar(db: Db, today: Date = new Date()): DemoSeed {
         bottlesDrunk++;
       }
       for (let i = 0; i < sample.bottlesInCellar; i++) {
-        addBottle(tx, { wineId: wine.id, addedAt });
+        addBottle(tx, { wineId: wine.id, addedAt, paidCents: sample.paidCents });
         bottlesInCellar++;
       }
 

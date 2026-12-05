@@ -193,6 +193,7 @@ describe("stub researchWine", () => {
       confidence: "low",
       reason: "Only the label to go on; a broad rule for a red.",
       sources: [],
+      price: null,
       origin: null,
       profile: null,
     });

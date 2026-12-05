@@ -9,7 +9,8 @@ import type { ResearchResult, WineDetails } from "../types";
  * from a critic or any other publication. Profiles ("About this wine") are
  * written in the app's own words; rung 4 wines have none, since the label is
  * all there is to go on, and rung 3 wines say nothing about their (unknown)
- * producer.
+ * producer. Prices are invented sample ranges with example.com listings; some
+ * wines have none, as when research finds no reliable price.
  */
 export type StubFixture = {
   /** Stable identifier, used by `stubLabelImage`. */
@@ -55,6 +56,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       reason: "The producer's own note for the 2019 gives this window.",
       sources: [source("Producer note, Clos du Verger 2019", "trois-merles-2019")],
       origin: { lat: 47.23, lng: 4.97, basis: "appellation" },
+      price: { low: 85, high: 120, confidence: "high", asOf: "2026-11-20", sources: [source("Sample shop listing 1", "price/trois-merles-2019-1"), source("Sample shop listing 2", "price/trois-merles-2019-2")] },
       profile: {
         style: "A red Burgundy from Pinot Noir, firm when young and made to keep for a decade or more.",
         taste: "Expect red cherry and raspberry at first, turning toward earth and forest floor with age.",
@@ -93,6 +95,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
         source("Vintage report, Barolo 2016", "barolo-2016"),
       ],
       origin: { lat: 44.61, lng: 7.94, basis: "appellation" },
+      price: { low: 95, high: 140, confidence: "medium", asOf: "2026-11-20", sources: [source("Sample shop listing 1", "price/vennaro-2016-1"), source("Sample shop listing 2", "price/vennaro-2016-2")] },
       profile: {
         style: "A Barolo: a full-bodied, high-acid, tannic red from Nebbiolo that needs years in bottle.",
         taste: "Rose petal, sour cherry and tar, with tannins that soften slowly into something silky.",
@@ -126,6 +129,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       reason: "The winery's tech sheet for the 2018 states this window.",
       sources: [source("Tech sheet, Estate Cabernet 2018", "halloran-2018")],
       origin: { lat: 38.5, lng: -122.32, basis: "appellation" },
+      price: { low: 70, high: 95, confidence: "high", asOf: "2026-11-20", sources: [source("Sample shop listing 1", "price/halloran-2018-1"), source("Sample shop listing 2", "price/halloran-2018-2")] },
       profile: {
         style: "A Napa Valley Cabernet Sauvignon: ripe, full-bodied and built to age.",
         taste: "Blackcurrant and plum with cedar and cocoa from the oak, and firm but rounded tannins.",
@@ -159,6 +163,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       reason: "A published review of the 2021 gives this window.",
       sources: [source("Review, Sonnenhang Spätlese 2021", "lindenhof-2021")],
       origin: { lat: 49.92, lng: 7.07, basis: "appellation" },
+      price: { low: 24, high: 32, confidence: "medium", asOf: "2026-11-20", sources: [source("Sample shop listing 1", "price/lindenhof-2021-1"), source("Sample shop listing 2", "price/lindenhof-2021-2")] },
       profile: {
         style: "An off-dry Mosel Riesling of Spätlese ripeness, light in alcohol and long-lived.",
         taste: "Green apple, peach and lime, a touch of sweetness balanced by bright acidity, and a stony edge.",
@@ -197,6 +202,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
         source("Vintage report, Bordeaux 2020", "bordeaux-2020"),
       ],
       origin: { lat: 45.16, lng: -0.74, basis: "appellation" },
+      price: { low: 55, high: 80, confidence: "medium", asOf: "2026-11-20", sources: [source("Sample shop listing 1", "price/bellerive-2020-1"), source("Sample shop listing 2", "price/bellerive-2020-2")] },
       profile: {
         style: "A left-bank Bordeaux red, mostly Cabernet Sauvignon with Merlot, structured for the cellar.",
         taste: "Blackcurrant and cedar with a graphite note, polished tannins and a dry finish.",
@@ -230,6 +236,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       reason: "Based on the 2015 Reserva, shortened for a frost-hit 2017.",
       sources: [source("Review, Peñalara Reserva 2015", "penalara-2015")],
       origin: { lat: 42.47, lng: -2.45, basis: "appellation" },
+      price: { low: 28, high: 38, confidence: "low", asOf: "2026-11-20", sources: [source("Sample shop listing 1", "price/penalara-2017-1")] },
       profile: {
         style: "A Rioja Reserva: a medium-bodied red from Tempranillo, aged in oak before release.",
         taste: "Dried cherry and strawberry with vanilla, dill and leather from the barrels.",
@@ -297,6 +304,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       reason: "Non-vintage: based on how earlier releases of this cuvée aged.",
       sources: [source("Review, Brut Réserve (earlier release)", "aubrac-tessier-nv")],
       origin: { lat: 49.05, lng: 3.95, basis: "appellation" },
+      price: { low: 48, high: 62, confidence: "medium", asOf: "2026-11-20", sources: [source("Sample shop listing 1", "price/aubrac-tessier-nv-1"), source("Sample shop listing 2", "price/aubrac-tessier-nv-2")] },
       profile: {
         style: "A non-vintage Champagne: a dry sparkling wine blended across years for a steady house style.",
         taste: "Lemon, green apple and toasted bread, with fine bubbles and a crisp finish.",
@@ -332,6 +340,7 @@ export const STUB_FIXTURES: readonly StubFixture[] = [
       reason: "Nothing on this wine; typical for an estate Douro red from a warm 2020.",
       sources: [source("Vintage report, Douro 2020", "douro-2020")],
       origin: { lat: 41.16, lng: -7.55, basis: "appellation" },
+      price: { low: 18, high: 25, confidence: "low", asOf: "2026-11-20", sources: [source("Sample shop listing 1", "price/marvao-2020-1")] },
       profile: {
         style: "A dry red from the Douro, made from the same native grapes as Port.",
         taste: "Usually dark fruit and some floral lift, ripe and fairly full, with firm tannins.",
