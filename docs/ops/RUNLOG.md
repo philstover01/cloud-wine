@@ -386,3 +386,6 @@
 - Verified: lint, typecheck, test (109 files, 1662 tests) and build all pass. Playwright at 375×812 against the demo: the stepper shows without scrolling, both added messages are right, and there is no sideways scroll. Not verified: a real phone.
 - Decisions (details in the PR): one `photos` row per bottle for a shared file (no schema change); a count stops at the end of a row; the extra bottles from a Walk the rack count are "Same wine" entries; Add more neither researches again nor copies what was paid.
 - Nothing added to INBOX. Next eligible: none `ready`; workers wait on reviews of #40 to #45.
+
+## 2026-12-04 — no ready work
+- PRs #40 to #45 are open and clean against `main`, so there was nothing to repair. Every ticket in QUEUE.md is `done` or `in-review`; none is `ready`. Stopped.
