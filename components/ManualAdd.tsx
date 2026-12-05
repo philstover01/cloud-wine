@@ -18,6 +18,7 @@ import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 import { PageHeading } from "@/components/PageHeading";
 import { parsePaid } from "@/lib/value/money";
+import { addedWords } from "@/lib/cellar/added";
 
 type Saved = { wineId: number; wine: string; matched: boolean; added: number; bottleIds: number[]; bottlesInCellar: number };
 
@@ -101,23 +102,13 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
   }
 
   if (saved) {
-    const total =
-      saved.bottlesInCellar === 1
-        ? "the only bottle of it in the cellar"
-        : `${saved.bottlesInCellar} bottles of it in the cellar`;
     return (
       <section className="flex flex-col gap-5 pb-10" aria-live="polite">
         <PageHeading>Added to the cellar</PageHeading>
         <p className="text-base text-ink">{saved.wine}</p>
-        <p className="text-base text-ink/80">
-          {saved.matched
-            ? `This wine was already on the list. That makes ${total}.`
-            : saved.added === 1
-              ? "A new wine for the list, one bottle."
-              : `A new wine for the list, ${saved.added} bottles.`}
-        </p>
+        <p className="text-base text-ink/80">{addedWords(saved)}</p>
         <AddedResearch wineId={saved.wineId} pollMs={researchPollMs} />
-        <PlaceStep bottles={saved.bottleIds.map((bottleId) => ({ bottleId, wineId: saved.wineId }))} />
+        <PlaceStep bottles={saved.bottleIds.map((bottleId) => ({ bottleId, wineId: saved.wineId, group: "typed" }))} />
         <button type="button" className={PRIMARY} onClick={another}>
           Add another by hand
         </button>
@@ -143,7 +134,7 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
 
       <WineMainFields values={values} errors={errors} set={set} />
       <QuantityField
-        label="Bottles"
+        label="How many bottles?"
         value={quantity}
         onChange={setQuantity}
         range={ADD_RANGE}

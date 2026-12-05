@@ -16,7 +16,7 @@ import {
 import { originColumnsAfterEdit } from "@/lib/origins/place";
 import { stillFromResearch } from "@/lib/wines/from-research";
 import { wineIdentityKey } from "@/lib/wines/identity";
-import { saveConfirmedBottles } from "./confirm";
+import { saveConfirmedBottle } from "./confirm";
 
 export type AddedByHand = {
   wine: Wine;
@@ -43,19 +43,29 @@ export function addBottlesByHand(
   if (!Number.isInteger(input.quantity) || input.quantity < 1) {
     throw new RangeError("Add at least one bottle.");
   }
-  const saved = saveConfirmedBottles(
-    db,
-    Array.from({ length: input.quantity }, () => ({ wine: input.wine, paidCents: input.paidCents ?? null })),
-    clock,
-  );
-  const first = saved[0];
+  const saved = saveConfirmedBottle(db, { wine: input.wine, paidCents: input.paidCents ?? null, quantity: input.quantity }, clock);
   return {
-    wine: first.wine,
-    matched: first.matched,
-    added: saved.length,
-    bottleIds: saved.map((one) => one.bottle.id),
-    bottlesInCellar: first.bottlesInCellar,
+    wine: saved.wine,
+    matched: saved.matched,
+    added: saved.bottles.length,
+    bottleIds: saved.bottles.map((one) => one.id),
+    bottlesInCellar: saved.bottlesInCellar,
   };
+}
+
+export type AddedMore = { ok: true; added: number; bottleIds: number[]; bottlesInCellar: number } | { ok: false; reason: "not-found" };
+
+/**
+ * "Add more of this wine" on the wine page: more bottles of a wine already on
+ * the list, with no photo and no label read. Nothing is researched again.
+ */
+export function addMoreOfWine(db: Db, wineId: number, quantity: number, clock: Clock = systemClock): AddedMore {
+  if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("Add at least one bottle.");
+  return transaction(db, (tx): AddedMore => {
+    if (!getWine(tx, wineId)) return { ok: false, reason: "not-found" };
+    const bottleIds = Array.from({ length: quantity }, () => addBottle(tx, { wineId }, clock).id);
+    return { ok: true, added: quantity, bottleIds, bottlesInCellar: countInCellar(tx, wineId) };
+  });
 }
 
 export type WineEdit = {

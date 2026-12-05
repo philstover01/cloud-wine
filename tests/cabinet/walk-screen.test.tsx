@@ -97,6 +97,20 @@ describe("Walk the rack", () => {
     expect(window.localStorage.getItem(WALK_STORAGE_KEY)).toBeNull();
   });
 
+  it("a count moves the walk on that many places, stopping at the end of the row", async () => {
+    stubServer();
+    render(<WalkTheRack picture={picture()} prepare={prepare} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start walking" }));
+    expect(screen.getByLabelText("How many bottles?")).toHaveValue("1");
+    fireEvent.change(screen.getByLabelText("How many bottles?"), { target: { value: "3" } });
+    shoot();
+
+    expect(screen.getByText("Row 1 is done.")).toBeInTheDocument();
+    expect(screen.getByText("2 in row 1, which is full from there. Walk on for the other one.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Check row 1" }));
+    expect(screen.getByRole("button", { name: "Save 2 bottles in place" })).toBeInTheDocument();
+  });
+
   it("Back one goes back to the place and drops its photo", async () => {
     const calls = stubServer();
     render(<WalkTheRack picture={picture()} prepare={prepare} />);

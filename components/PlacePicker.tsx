@@ -7,6 +7,7 @@ import {
   type LayoutRow,
   type LayoutSection,
   type Position,
+  type RunStop,
   type Slot,
   acrossWord,
   depthWord,
@@ -61,6 +62,26 @@ export async function sendToPlace(bottleId: number, position: Position): Promise
   const reply = (await response.json().catch(() => null)) as { place?: { address: string }; error?: string } | null;
   if (!response.ok || !reply?.place) throw new Error(reply?.error ?? "That did not save. Try again.");
   return reply.place.address;
+}
+
+/** Several bottles added together, from one chosen place on (`POST /api/bottles/places`). */
+export async function sendRunToPlaces(
+  bottleIds: number[],
+  position: Position,
+): Promise<{ placed: { bottleId: number; position: Position; address: string }[]; stopped: RunStop | null; rowNumber: number }> {
+  const response = await fetch("/api/bottles/places", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bottleIds, ...position }),
+  });
+  const reply = (await response.json().catch(() => null)) as {
+    placed?: { bottleId: number; position: Position; address: string }[];
+    stopped?: RunStop | null;
+    rowNumber?: number;
+    error?: string;
+  } | null;
+  if (!response.ok || !Array.isArray(reply?.placed)) throw new Error(reply?.error ?? "That did not save. Try again.");
+  return { placed: reply.placed, stopped: reply.stopped ?? null, rowNumber: reply.rowNumber ?? 0 };
 }
 
 type Where = { section: LayoutSection; cabinet: string | null };

@@ -168,9 +168,9 @@ describe("rapid add", () => {
     const [save] = sent(calls, "/api/bottles/batch");
     expect(save.body).toEqual({
       bottles: [
-        { photoId: photo(1), wine: barolo },
-        { photoId: photo(2), wine: { ...gevrey, subRegion: null, vineyard: null, vintage: 2018 } },
-        { photoId: photo(3), wine: barolo },
+        { photoId: photo(1), wine: barolo, quantity: 1 },
+        { photoId: photo(2), wine: { ...gevrey, subRegion: null, vineyard: null, vintage: 2018 }, quantity: 1 },
+        { photoId: photo(3), wine: barolo, quantity: 1 },
       ],
     });
     expect(screen.getByText("Castello Vennaro Rocche Alte 2016")).toBeInTheDocument();
@@ -240,6 +240,31 @@ describe("rapid add", () => {
     expect(card(1, 2).getByLabelText("Producer")).toHaveValue("Castello Vennaro");
   });
 
+  it("takes a count for each photo, so one photo can stand for several of the same wine", async () => {
+    const calls = stubServer({
+      reads: [read(barolo), read(gevrey)],
+      save: {
+        ok: true,
+        body: {
+          wines: [
+            { wineId: 1, producer: "Castello Vennaro", name: "Rocche Alte", vintage: 2016, added: 3, bottlesInCellar: 3 },
+            { wineId: 2, producer: "Domaine des Trois Merles", name: "Clos du Verger", vintage: 2019, added: 1, bottlesInCellar: 1 },
+          ],
+        },
+      },
+    });
+    render(<RapidAdd prepare={prepare} />);
+    await shootAndCheck(2);
+
+    expect(card(1, 2).getByLabelText("How many bottles?")).toHaveValue("1");
+    fireEvent.change(card(1, 2).getByLabelText("How many bottles?"), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add 4 bottles to the cellar" }));
+
+    expect(await screen.findByRole("heading", { name: "4 bottles added to the cellar" })).toBeInTheDocument();
+    const body = sent(calls, "/api/bottles/batch")[0].body as { bottles: { quantity: number }[] };
+    expect(body.bottles.map((one) => one.quantity)).toEqual([3, 1]);
+  });
+
   it("a bottle can be removed before the batch is added", async () => {
     const calls = stubServer({
       reads: [read(barolo), read(gevrey)],
@@ -253,7 +278,7 @@ describe("rapid add", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add 1 bottle to the cellar" }));
 
     expect(await screen.findByRole("heading", { name: "1 bottle added to the cellar" })).toBeInTheDocument();
-    expect(sent(calls, "/api/bottles/batch")[0].body).toEqual({ bottles: [{ photoId: photo(2), wine: { ...gevrey, subRegion: null, vineyard: null } }] });
+    expect(sent(calls, "/api/bottles/batch")[0].body).toEqual({ bottles: [{ photoId: photo(2), wine: { ...gevrey, subRegion: null, vineyard: null }, quantity: 1 }] });
   });
 
   it("a photo that did not save says so and is left out of the batch", async () => {

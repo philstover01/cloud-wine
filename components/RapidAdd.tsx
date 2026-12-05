@@ -9,6 +9,8 @@ import { downscalePhoto } from "@/lib/photos/downscale";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { PageHeading } from "@/components/PageHeading";
 import { PlaceStep } from "@/components/PlaceStep";
+import { QuantityField } from "@/components/QuantityField";
+import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 
 type RapidAddProps = {
   /** Replaced in tests. Shrinks the photo in the browser before upload. */
@@ -30,6 +32,9 @@ type Shot = {
   /** Why the photo did not save, or why the label was not read. */
   notice: string | null;
   showMore: boolean;
+  /** How many bottles this one photo stands for, as typed. */
+  count: string;
+  countError?: string;
 };
 
 type Phase = "shooting" | "checking" | "saving" | "done";
@@ -72,7 +77,7 @@ function remember(shots: Shot[]) {
   try {
     const kept = shots
       .filter((shot) => shot.photoId)
-      .map(({ key, photoId, step, values, edited, showMore }) => ({ key, photoId, step, values, edited, showMore }));
+      .map(({ key, photoId, step, values, edited, showMore, count }) => ({ key, photoId, step, values, edited, showMore, count }));
     if (kept.length === 0) window.sessionStorage.removeItem(STORAGE_KEY);
     else window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
   } catch {
@@ -96,6 +101,7 @@ function recall(): Shot[] {
         errors: {},
         notice: null,
         showMore: Boolean(one.showMore),
+        count: typeof one.count === "string" ? one.count : "1",
       }));
   } catch {
     return [];
@@ -112,7 +118,7 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
   const [shots, setShots] = useState<Shot[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [added, setAdded] = useState<AddedWine[]>([]);
-  const [newBottles, setNewBottles] = useState<{ bottleId: number; wineId: number; label: string }[]>([]);
+  const [newBottles, setNewBottles] = useState<{ bottleId: number; wineId: number; label: string; group: string }[]>([]);
   const nextKey = useRef(0);
   const restored = useRef(false);
   // Labels are read one at a time, in the order photographed, so a real provider is not flooded.
@@ -174,7 +180,7 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
     setNotice(null);
     setShots((all) => [
       ...all,
-      { key, photoId: null, step: "saving", values: EMPTY_FORM, edited: false, errors: {}, notice: null, showMore: false },
+      { key, photoId: null, step: "saving", values: EMPTY_FORM, edited: false, errors: {}, notice: null, showMore: false, count: "1" },
     ]);
     try {
       const body = new FormData();
@@ -201,19 +207,32 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
   const uploading = shots.some((shot) => shot.step === "saving");
   const stillReading = kept.filter((shot) => shot.step === "reading").length;
   const full = shots.length >= MAX_RAPID_ADD;
+  // Bottles, not photos: one photo can stand for several of the same wine.
+  const bottleTotal = kept.reduce((sum, shot) => {
+    const count = parseQuantity(shot.count, ADD_RANGE);
+    return sum + (count.ok ? count.quantity : 1);
+  }, 0);
 
   async function save(event: FormEvent) {
     event.preventDefault();
     const wines: WineDetails[] = [];
+    const quantities: number[] = [];
     const problems = new Map<string, WineFieldErrors>();
+    const countProblems = new Map<string, string>();
     for (const shot of kept) {
       const parsed = parseWineDetails(toPayload(shot.values));
       if (parsed.ok) wines.push(parsed.wine);
       else problems.set(shot.key, parsed.errors);
+      const count = parseQuantity(shot.count, ADD_RANGE);
+      if (count.ok) quantities.push(count.quantity);
+      else countProblems.set(shot.key, count.error);
     }
-    setShots((all) => all.map((shot) => ({ ...shot, errors: problems.get(shot.key) ?? {} })));
-    if (problems.size > 0) {
-      setNotice(`${bottles(problems.size)} ${problems.size === 1 ? "needs" : "need"} another look.`);
+    setShots((all) =>
+      all.map((shot) => ({ ...shot, errors: problems.get(shot.key) ?? {}, countError: countProblems.get(shot.key) })),
+    );
+    const needLook = new Set([...problems.keys(), ...countProblems.keys()]);
+    if (needLook.size > 0) {
+      setNotice(`${bottles(needLook.size)} ${needLook.size === 1 ? "needs" : "need"} another look.`);
       return;
     }
 
@@ -223,20 +242,28 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
       const response = await fetch("/api/bottles/batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bottles: kept.map((shot, index) => ({ photoId: shot.photoId, wine: wines[index] })) }),
+        body: JSON.stringify({
+          bottles: kept.map((shot, index) => ({ photoId: shot.photoId, wine: wines[index], quantity: quantities[index] })),
+        }),
       });
       const result = (await response.json().catch(() => null)) as {
         wines?: AddedWine[];
-        bottles?: { bottleId?: number; wineId?: number }[];
+        bottles?: { bottleId?: number; bottleIds?: number[]; wineId?: number; photoId?: string }[];
         error?: string;
         fields?: Record<string, WineFieldErrors>;
+        quantities?: Record<string, string>;
       } | null;
       if (!response.ok || !Array.isArray(result?.wines)) {
         const fields = result?.fields;
-        if (fields) {
+        const counts = result?.quantities;
+        if (fields || counts) {
           const keys = kept.map((shot) => shot.key);
           setShots((all) =>
-            all.map((shot) => ({ ...shot, errors: fields[String(keys.indexOf(shot.key))] ?? {} })),
+            all.map((shot) => ({
+              ...shot,
+              errors: fields?.[String(keys.indexOf(shot.key))] ?? {},
+              countError: counts?.[String(keys.indexOf(shot.key))],
+            })),
           );
         }
         throw new Error(result?.error ?? SAVE_FAILED);
@@ -244,11 +271,14 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
       setAdded(result.wines);
       const names = new Map(result.wines.map((wine) => [wine.wineId, describeAdded(wine)]));
       setNewBottles(
-        (result.bottles ?? []).flatMap((one) =>
-          typeof one.bottleId === "number" && typeof one.wineId === "number"
-            ? [{ bottleId: one.bottleId, wineId: one.wineId, label: names.get(one.wineId) ?? "" }]
-            : [],
-        ),
+        (result.bottles ?? []).flatMap((one, at) => {
+          if (typeof one.wineId !== "number") return [];
+          const wineId = one.wineId;
+          const ids = Array.isArray(one.bottleIds) ? one.bottleIds : typeof one.bottleId === "number" ? [one.bottleId] : [];
+          // The bottles of one photo go together into consecutive places.
+          const group = one.photoId ?? `photo-${at}`;
+          return ids.map((bottleId) => ({ bottleId, wineId, label: names.get(wineId) ?? "", group }));
+        }),
       );
       setPhase("done");
       setShots([]);
@@ -418,6 +448,15 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
             </div>
 
             <WineMainFields values={shot.values} errors={shot.errors} set={set} />
+            <QuantityField
+              inline
+              label="How many bottles?"
+              value={shot.count}
+              onChange={(count) => change(shot.key, (one) => ({ ...one, count }))}
+              range={ADD_RANGE}
+              error={shot.countError}
+              disabled={saving}
+            />
 
             <button
               type="button"
@@ -454,7 +493,7 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
             : notice ?? (stillReading > 0 ? `Still reading ${stillReading === 1 ? "1 label" : `${stillReading} labels`}…` : null)}
         </p>
         <button type="submit" disabled={saving || kept.length === 0} className={PRIMARY}>
-          {kept.length === 0 ? "Add to the cellar" : `Add ${bottles(kept.length)} to the cellar`}
+          {kept.length === 0 ? "Add to the cellar" : `Add ${bottles(bottleTotal)} to the cellar`}
         </button>
       </div>
     </form>

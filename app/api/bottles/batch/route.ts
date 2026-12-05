@@ -6,10 +6,12 @@ import { queueResearchForNewWines } from "@/lib/research/queue";
 import type { WineDetails } from "@/lib/ai/types";
 import { isPhotoId, readPhoto } from "@/lib/photos/storage";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
+import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 
 /**
  * Adds several bottles at once from confirmed labels (rapid add). JSON body:
- * `{ "bottles": [{ "photoId": "2026/….jpg", "wine": { producer, name, vintage, … } }, …] }`.
+ * `{ "bottles": [{ "photoId": "2026/….jpg", "wine": { producer, name, vintage, … }, "quantity": 3 }, …] }`
+ * (`quantity`, how many bottles one photo stands for, is 1 when left out).
  * Every bottle is checked before anything is saved, and they are saved together
  * or not at all. Problems are reported by position in the list.
  */
@@ -39,14 +41,20 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const wines: WineDetails[] = [];
+  const quantities: number[] = [];
   const fields: Record<number, WineFieldErrors> = {};
+  const counts: Record<number, string> = {};
   for (const [index, entry] of list.entries()) {
     const parsed = parseWineDetails((entry as { wine?: unknown }).wine);
     if (parsed.ok) wines.push(parsed.wine);
     else fields[index] = parsed.errors;
+    const given = (entry as { quantity?: unknown }).quantity;
+    const count = given === undefined ? ({ ok: true, quantity: 1 } as const) : parseQuantity(given, ADD_RANGE);
+    if (count.ok) quantities.push(count.quantity);
+    else counts[index] = count.error;
   }
-  if (Object.keys(fields).length > 0) {
-    return Response.json({ error: "Some details need another look.", fields }, { status: 422 });
+  if (Object.keys(fields).length > 0 || Object.keys(counts).length > 0) {
+    return Response.json({ error: "Some details need another look.", fields, quantities: counts }, { status: 422 });
   }
 
   for (const [index, photoId] of photoIds.entries()) {
@@ -61,7 +69,7 @@ export async function POST(request: Request): Promise<Response> {
   const db = getDb();
   const saved = saveConfirmedBottles(
     db,
-    wines.map((wine, index) => ({ wine, photoPath: `photos/${photoIds[index]}` })),
+    wines.map((wine, index) => ({ wine, photoPath: `photos/${photoIds[index]}`, quantity: quantities[index] })),
   );
   // Each wine new to the list gets its drinking window researched in the background.
   queueResearchForNewWines(db, saved, { createdBy: account.id });
@@ -77,7 +85,7 @@ export async function POST(request: Request): Promise<Response> {
       added: 0,
       bottlesInCellar: one.bottlesInCellar,
     };
-    if (!one.alreadySaved) line.added += 1;
+    if (!one.alreadySaved) line.added += one.bottles.length;
     summary.set(one.wine.id, line);
   }
 
@@ -87,6 +95,7 @@ export async function POST(request: Request): Promise<Response> {
         photoId: photoIds[index],
         wineId: one.wine.id,
         bottleId: one.bottle.id,
+        bottleIds: one.bottles.map((bottle) => bottle.id),
         matched: one.matched,
       })),
       wines: [...summary.values()],

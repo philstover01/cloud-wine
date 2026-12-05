@@ -43,7 +43,7 @@ describe("add a bottle by hand", () => {
       expect(field(name)).toHaveValue("");
     }
     expect(field("Color")).toHaveValue("");
-    expect(field("Bottles")).toHaveValue("1");
+    expect(field("How many bottles?")).toHaveValue("1");
     expect(screen.getByRole("checkbox", { name: /Non-vintage/ })).not.toBeChecked();
   });
 
@@ -56,7 +56,7 @@ describe("add a bottle by hand", () => {
     expect(field("Producer")).toHaveAccessibleDescription("Add the producer.");
     expect(field("Wine")).toHaveAccessibleDescription("Add the wine's name.");
     expect(field("Vintage")).toHaveAccessibleDescription(/Add the vintage as a year, or mark the wine non-vintage\./);
-    expect(field("Bottles")).toBeValid();
+    expect(field("How many bottles?")).toBeValid();
     expect(screen.getByRole("status")).toHaveTextContent("Some details need another look.");
     expect(calls).toEqual([]);
   });
@@ -72,11 +72,11 @@ describe("add a bottle by hand", () => {
     type("Producer", "Quinta do Vale Sereno");
     type("Wine", "Tinto");
     type("Vintage", "2020");
-    type("Bottles", typed);
+    type("How many bottles?", typed);
     submit();
 
-    expect(field("Bottles")).toBeInvalid();
-    expect(field("Bottles")).toHaveAccessibleDescription(message);
+    expect(field("How many bottles?")).toBeInvalid();
+    expect(field("How many bottles?")).toHaveAccessibleDescription(message);
     expect(field("Producer")).toBeValid();
     expect(calls).toEqual([]);
   });
@@ -106,7 +106,7 @@ describe("add a bottle by hand", () => {
     fireEvent.change(field("Color"), { target: { value: "red" } });
     fireEvent.click(screen.getByRole("button", { name: "One more" }));
     fireEvent.click(screen.getByRole("button", { name: "One more" }));
-    expect(field("Bottles")).toHaveValue("3");
+    expect(field("How many bottles?")).toHaveValue("3");
     submit();
 
     expect(await screen.findByRole("heading", { name: "Added to the cellar" })).toBeInTheDocument();
@@ -133,7 +133,7 @@ describe("add a bottle by hand", () => {
       },
     ]);
     expect(screen.getByText("Quinta do Vale Sereno Tinto 2020")).toBeInTheDocument();
-    expect(screen.getByText("A new wine for the list, 3 bottles.")).toBeInTheDocument();
+    expect(screen.getByText("3 bottles added. A new wine for the list.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Change this wine" })).toHaveAttribute("href", "/wines/7/edit");
   });
 
@@ -148,7 +148,7 @@ describe("add a bottle by hand", () => {
 
     expect(await screen.findByText("Maison Clairevoie Brut Réserve NV")).toBeInTheDocument();
     expect((calls[0].body as { wine: { vintage: unknown } }).wine.vintage).toBeNull();
-    expect(screen.getByText("This wine was already on the list. That makes 4 bottles of it in the cellar.")).toBeInTheDocument();
+    expect(screen.getByText("1 bottle added, now 4 in the cellar.")).toBeInTheDocument();
   });
 
   it("does not step below one bottle", () => {
@@ -157,7 +157,7 @@ describe("add a bottle by hand", () => {
     fireEvent.click(screen.getByRole("button", { name: "One more" }));
     expect(screen.getByRole("button", { name: "One fewer" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "One fewer" }));
-    expect(field("Bottles")).toHaveValue("1");
+    expect(field("How many bottles?")).toHaveValue("1");
   });
 
   it("shows what the server refused and keeps what was typed", async () => {
@@ -173,7 +173,7 @@ describe("add a bottle by hand", () => {
     submit();
 
     await waitFor(() => expect(field("Wine")).toHaveAccessibleDescription("Add the wine's name."));
-    expect(field("Bottles")).toHaveAccessibleDescription("Add at least one bottle.");
+    expect(field("How many bottles?")).toHaveAccessibleDescription("Add at least one bottle.");
     expect(field("Producer")).toHaveValue("Quinta do Vale Sereno");
     expect(screen.getByRole("button", { name: "Add to the cellar" })).toBeEnabled();
   });
@@ -196,10 +196,10 @@ describe("add a bottle by hand", () => {
     type("Wine", "Tinto");
     type("Vintage", "2020");
     submit();
-    expect(await screen.findByText("A new wine for the list, one bottle.")).toBeInTheDocument();
+    expect(await screen.findByText("1 bottle added. A new wine for the list.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Add another by hand" }));
     expect(field("Producer")).toHaveValue("");
-    expect(field("Bottles")).toHaveValue("1");
+    expect(field("How many bottles?")).toHaveValue("1");
   });
 });

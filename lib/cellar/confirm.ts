@@ -8,7 +8,7 @@ import {
   addPhoto,
   createWine,
   getBottle,
-  getPhotoByPath,
+  listPhotosByPath,
   getWine,
   listBottles,
   listWines,
@@ -34,11 +34,19 @@ export type ConfirmedBottleInput = {
   photoPath?: string | null;
   /** What was paid for the bottle, in US cents (lib/value/money.ts); left out or null when not noted. */
   paidCents?: number | null;
+  /**
+   * How many bottles of this wine to add; 1 when left out. They all share the
+   * one label photo (each bottle has its own record of the same file).
+   */
+  quantity?: number;
 };
 
 export type ConfirmedBottle = {
   wine: Wine;
+  /** The first of `bottles`. */
   bottle: Bottle;
+  /** Every bottle this label made (or, when `alreadySaved`, had made), oldest first. */
+  bottles: Bottle[];
   /** True when the wine was already on the list and only a bottle was added. */
   matched: boolean;
   /** True when this photo had already been saved, so nothing was added this time. */
@@ -81,23 +89,30 @@ export function saveConfirmedBottles(
 
 function saveOne(tx: Db, input: ConfirmedBottleInput, clock: Clock): ConfirmedBottle {
   const count = (wineId: number) => listBottles(tx, { wineId, status: "in_cellar" }).length;
+  const quantity = input.quantity ?? 1;
+  if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("Add at least one bottle.");
 
   if (input.photoPath) {
-    const photo = getPhotoByPath(tx, input.photoPath);
-    const bottle = photo && getBottle(tx, photo.bottleId);
-    const wine = bottle && getWine(tx, bottle.wineId);
-    if (bottle && wine) {
-      // Answer as the first save did, near enough: the wine was a match if it has other bottles.
-      const matched = listBottles(tx, { wineId: wine.id }).length > 1;
-      return { wine, bottle, matched, alreadySaved: true, bottlesInCellar: count(wine.id) };
+    const owners = listPhotosByPath(tx, input.photoPath).flatMap((photo) => {
+      const bottle = getBottle(tx, photo.bottleId);
+      return bottle ? [bottle] : [];
+    });
+    const wine = owners[0] && getWine(tx, owners[0].wineId);
+    if (wine) {
+      // Answer as the first save did, near enough: the wine was a match if it has bottles from other labels.
+      const matched = listBottles(tx, { wineId: wine.id }).length > owners.length;
+      return { wine, bottle: owners[0], bottles: owners, matched, alreadySaved: true, bottlesInCellar: count(wine.id) };
     }
   }
 
   const existing = findMatchingWine(tx, input.wine);
   // A new wine gets its point on the map from the bundled table, when the table has its place.
   const wine = existing ?? createWine(tx, { ...input.wine, ...originColumns(input.wine) }, clock);
-  const bottle = addBottle(tx, { wineId: wine.id, paidCents: input.paidCents ?? null }, clock);
-  if (input.photoPath) addPhoto(tx, { bottleId: bottle.id, path: input.photoPath }, clock);
+  const bottles = Array.from({ length: quantity }, () => {
+    const bottle = addBottle(tx, { wineId: wine.id, paidCents: input.paidCents ?? null }, clock);
+    if (input.photoPath) addPhoto(tx, { bottleId: bottle.id, path: input.photoPath }, clock);
+    return bottle;
+  });
 
-  return { wine, bottle, matched: existing !== undefined, alreadySaved: false, bottlesInCellar: count(wine.id) };
+  return { wine, bottle: bottles[0], bottles, matched: existing !== undefined, alreadySaved: false, bottlesInCellar: count(wine.id) };
 }

@@ -7,6 +7,7 @@ import type { WineDetails } from "@/lib/ai/types";
 import { AddedResearch } from "@/components/ResearchNote";
 import { PlaceStep } from "@/components/PlaceStep";
 import { PaidField } from "@/components/PaidField";
+import { QuantityField } from "@/components/QuantityField";
 import {
   EMPTY_FORM,
   type FormValues,
@@ -19,6 +20,8 @@ import { downscalePhoto } from "@/lib/photos/downscale";
 import { discardPhoto, uploadPhoto } from "@/lib/photos/upload";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { parsePaid } from "@/lib/value/money";
+import { addedWords } from "@/lib/cellar/added";
+import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 import { PageHeading } from "@/components/PageHeading";
 
 type ConfirmBottleProps = {
@@ -33,7 +36,7 @@ type ConfirmBottleProps = {
 type Phase = "reading" | "editing" | "saving" | "saved";
 /** What is under way besides reading and saving: a retake, or a cancel. */
 type Busy = "retaking" | "cancelling" | null;
-type Saved = { wineId: number | null; bottleId: number | null; matched: boolean; bottlesInCellar: number };
+type Saved = { wineId: number | null; bottleIds: number[]; added: number; matched: boolean; bottlesInCellar: number };
 
 const READ_FAILED = "We could not read this label. Type the details in instead.";
 const SAVE_FAILED = "That did not save. Try again.";
@@ -63,6 +66,9 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
   const [errors, setErrors] = useState<WineFieldErrors>({});
   const [paid, setPaid] = useState("");
   const [paidError, setPaidError] = useState<string | undefined>();
+  // How many bottles this one photo stands for: three of the same wine, one photo.
+  const [quantity, setQuantity] = useState("1");
+  const [quantityError, setQuantityError] = useState<string | undefined>();
   const [saved, setSaved] = useState<Saved | null>(null);
 
   useEffect(() => {
@@ -98,8 +104,10 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
     event.preventDefault();
     const parsed = parseWineDetails(toPayload(values));
     const cost = parsePaid(paid);
+    const count = parseQuantity(quantity, ADD_RANGE);
     setPaidError(cost.ok ? undefined : cost.error);
-    if (!parsed.ok || !cost.ok) {
+    setQuantityError(count.ok ? undefined : count.error);
+    if (!parsed.ok || !cost.ok || !count.ok) {
       setErrors(parsed.ok ? {} : parsed.errors);
       setNotice("Some details need another look.");
       return;
@@ -111,19 +119,30 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
       const response = await fetch("/api/bottles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photoId, wine: parsed.wine, ...(cost.cents === null ? {} : { paid: cost.cents / 100 }) }),
+        body: JSON.stringify({
+          photoId,
+          wine: parsed.wine,
+          quantity: count.quantity,
+          ...(cost.cents === null ? {} : { paid: cost.cents / 100 }),
+        }),
       });
       const result = (await response.json().catch(() => null)) as
-        | (Partial<Saved> & { error?: string; fields?: WineFieldErrors; paid?: string })
+        | (Partial<Saved> & { bottleId?: number; error?: string; fields?: WineFieldErrors; paid?: string; quantity?: string })
         | null;
       if (!response.ok || typeof result?.bottlesInCellar !== "number") {
         setErrors(result?.fields ?? {});
         setPaidError(typeof result?.paid === "string" ? result.paid : undefined);
+        setQuantityError(typeof result?.quantity === "string" ? result.quantity : undefined);
         throw new Error(result?.error ?? SAVE_FAILED);
       }
       setSaved({
         wineId: typeof result.wineId === "number" ? result.wineId : null,
-        bottleId: typeof result.bottleId === "number" ? result.bottleId : null,
+        bottleIds: Array.isArray(result.bottleIds)
+          ? result.bottleIds.filter((id): id is number => typeof id === "number")
+          : typeof result.bottleId === "number"
+            ? [result.bottleId]
+            : [],
+        added: typeof result.added === "number" ? result.added : count.quantity,
         matched: Boolean(result.matched),
         bottlesInCellar: result.bottlesInCellar,
       });
@@ -170,7 +189,9 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
       : busy === "cancelling"
         ? "Canceling…"
         : phase === "saving"
-          ? "Adding the bottle…"
+          ? quantity.trim() === "1"
+            ? "Adding the bottle…"
+            : "Adding the bottles…"
           : null;
 
   // Side by side under the main button: within reach of a thumb, never mistaken for it.
@@ -226,16 +247,12 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
         <PageHeading>Added to the cellar</PageHeading>
         {photo}
         <p className="text-base text-ink">{wine}</p>
-        <p className="text-base text-ink/80">
-          {saved.matched
-            ? saved.bottlesInCellar === 1
-              ? "You have had this wine before. This is the only bottle in the cellar now."
-              : `You already had this wine. That makes ${saved.bottlesInCellar} bottles in the cellar.`
-            : "A new wine for the list."}
-        </p>
+        <p className="text-base text-ink/80">{addedWords(saved)}</p>
         {saved.wineId !== null && <AddedResearch wineId={saved.wineId} pollMs={researchPollMs} />}
-        {saved.wineId !== null && saved.bottleId !== null && (
-          <PlaceStep bottles={[{ bottleId: saved.bottleId, wineId: saved.wineId }]} />
+        {saved.wineId !== null && saved.bottleIds.length > 0 && (
+          <PlaceStep
+            bottles={saved.bottleIds.map((bottleId) => ({ bottleId, wineId: saved.wineId!, group: photoId }))}
+          />
         )}
         {/* Side by side, both within reach of a thumb; the main one keeps the Burgundy. */}
         <div className="flex gap-2">
@@ -297,13 +314,28 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
 
       <WineMainFields values={values} errors={errors} set={set} />
       <WineMoreFields values={values} errors={errors} set={set} />
-      <PaidField value={paid} onChange={setPaid} error={paidError} disabled={waiting} />
+      <PaidField
+        label={quantity.trim() === "1" ? "What you paid (optional)" : "What you paid for each (optional)"}
+        value={paid}
+        onChange={setPaid}
+        error={paidError}
+        disabled={waiting}
+      />
 
       {/* Stays within reach of a thumb however long the form is. */}
       <div className="sticky bottom-0 -mx-6 flex flex-col items-center gap-2 border-t border-mist bg-canvas px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <p role="status" className="text-center text-sm font-medium text-burgundy empty:hidden">
           {progress ?? notice}
         </p>
+        <QuantityField
+          inline
+          label="How many bottles?"
+          value={quantity}
+          onChange={setQuantity}
+          range={ADD_RANGE}
+          error={quantityError}
+          disabled={waiting}
+        />
         <button
           type="submit"
           disabled={waiting}

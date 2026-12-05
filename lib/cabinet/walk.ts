@@ -130,6 +130,36 @@ export function walkRecord(
   return { ...walk, entries: [...walk.entries, { key, kind, position, source, saved: false }] };
 }
 
+/**
+ * Several bottles of one wine at once: records `count` places from where the
+ * walk is, in walk order. A photo is the first of them and the others are
+ * "Same wine" as it; for "same" every one repeats the last wine. Stops at the
+ * end of the row the walk is in, so the rest are walked on the next row by
+ * hand; `recorded` says how many went in. `key` makes each entry's key.
+ */
+export function walkRecordCount(
+  section: LayoutSection,
+  walk: Walk,
+  occupants: readonly Occupant[],
+  kind: "photo" | "same",
+  count: number,
+  key: () => string,
+): { walk: Walk; recorded: number; rowEnded: boolean } {
+  const first = walkStop(section, walk, occupants);
+  if (!first) return { walk, recorded: 0, rowEnded: false };
+  let next = walk;
+  let recorded = 0;
+  while (recorded < count) {
+    const stop = walkStop(section, next, occupants);
+    if (!stop || stop.rowId !== first.rowId) break;
+    const after = walkRecord(section, next, occupants, recorded === 0 ? kind : "same", key());
+    if (after === next) break;
+    next = after;
+    recorded += 1;
+  }
+  return { walk: next, recorded, rowEnded: recorded < count };
+}
+
 /** "Back one": undoes the last place, unless it is already saved. */
 export function walkBack(walk: Walk): Walk {
   const last = walk.entries.at(-1);

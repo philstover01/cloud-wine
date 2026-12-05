@@ -214,6 +214,62 @@ export function suggestedSlot(row: LayoutRow, occupants: readonly Occupant[], wi
   return free ? { slot: free, behind: false } : null;
 }
 
+/** Why a run of bottles stopped short: the next place holds another bottle, the row has no more places, or the bin is full. */
+export type RunStop = "taken" | "row-end" | "full";
+
+/**
+ * Several bottles from one place on: consecutive places in a row in loading
+ * order (front, second, third on one side, then the next side), starting at
+ * `start`. Stops at the first place that holds another bottle, or at the end
+ * of the row, so the rest can be placed by hand; a bin takes as many as it
+ * has room for. `moving` are the bottles being placed, whose own places do
+ * not count as taken. An empty run with a stop means not even `start` is free.
+ */
+export function runOfPlaces(
+  row: LayoutRow,
+  start: Slot,
+  count: number,
+  occupants: readonly Occupant[],
+  moving: readonly number[] = [],
+): { places: Position[]; stopped: RunStop | null } {
+  const others = occupants.filter((one) => one.rowId === row.id && !moving.includes(one.bottleId));
+  if (row.bin !== null) {
+    const room = Math.max(0, row.bin - others.length);
+    const n = Math.min(count, room);
+    return {
+      places: Array.from({ length: n }, () => ({ rowId: row.id, across: null, depth: null })),
+      stopped: n < count ? "full" : null,
+    };
+  }
+  const slots = rowSlots(row);
+  const from = slots.findIndex((slot) => slot.across === start.across && slot.depth === start.depth);
+  if (from === -1) return { places: [], stopped: "row-end" };
+  const taken = new Set(others.map((one) => `${one.across}:${one.depth}`));
+  const places: Position[] = [];
+  for (const slot of slots.slice(from)) {
+    if (places.length === count) break;
+    if (taken.has(`${slot.across}:${slot.depth}`)) return { places, stopped: "taken" };
+    places.push({ rowId: row.id, ...slot });
+  }
+  return { places, stopped: places.length < count ? "row-end" : null };
+}
+
+/**
+ * What a person reads when a run of bottles stopped short: "2 placed. The
+ * next place in row 7 holds another bottle, so place the last one by hand."
+ */
+export function runStopWords(placed: number, left: number, stopped: RunStop, rowNumber: number): string {
+  const rest = left === 1 ? "the last one" : `the other ${left}`;
+  const why =
+    stopped === "taken"
+      ? `the next place in row ${rowNumber} holds another bottle`
+      : stopped === "full"
+        ? `the bin in row ${rowNumber} is full`
+        : `row ${rowNumber} has no more places from there`;
+  const lead = placed === 0 ? "None placed" : placed === 1 ? "1 placed" : `${placed} placed`;
+  return `${lead}: ${why}, so place ${rest} by hand.`;
+}
+
 /** The bottles in front of a slot on the same side, front first. Empty for a bin or a front slot. */
 export function inFrontOf<T extends Occupant>(position: Position, occupants: readonly T[]): T[] {
   if (position.across === null || position.depth === null) return [];

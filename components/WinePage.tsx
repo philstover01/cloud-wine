@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { type BottleView, Bottles } from "@/components/Bottles";
+import { AddMore } from "@/components/AddMore";
 import { BottlePlaces } from "@/components/BottlePlaces";
 import { WineResearchNote } from "@/components/ResearchNote";
 import { StatusChip } from "@/components/StatusChip";
@@ -455,6 +456,7 @@ export function WinePage({ wine, today }: WinePageProps) {
       <PlaceCard wine={wine} />
       <WindowCard wine={wine} today={today} />
       <Bottles wineId={wine.id} bottles={bottleViews(wine)} today={dayKey(today)} />
+      <AddMore wineId={wine.id} />
       <BottlePlaces
         wineId={wine.id}
         bottles={wine.bottles.filter((bottle) => bottle.inCellar).map((bottle) => ({ id: bottle.id, place: bottle.place ?? null }))}
