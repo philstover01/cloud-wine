@@ -379,3 +379,10 @@
 
 ## 2026-12-04 — no ready work
 - PRs #40 to #44 are open and clean against `main`, so there was nothing to repair. Every ticket in QUEUE.md is `done` or `in-review`; none is `ready`. Stopped.
+
+## 2026-12-04 — CW-82 Several bottles from one photo → in-review (PR #45)
+- PRs #40 to #44 were open and clean against `main`, so there was nothing to repair. CW-82, added by Phil today, was the first `ready` ticket (no dependencies). Branch `cw-82-several-bottles` is from `cw-80-cellar-value`, so #40 to #44 merge first.
+- "How many bottles?" stepper (1 to 99, default 1) above "Add to the cellar" on the confirm screen, on each item in Add several in a row, and on Type one in. One photo with a count makes that many bottles, each with its own record of the one file, with one label read and one research job. The added screen says "3 bottles added", plus "now 5 in the cellar" when the wine was already on the list. The wine page has "Add more of this wine" (`POST /api/wines/:id/bottles`). Bottles added together go in consecutive places from the one chosen (`POST /api/bottles/places`), stopping at a taken place or the end of the row with a plain message. In Walk the rack a count moves the walk on that many places within the row. A photo can't be deleted until its last bottle is gone.
+- Verified: lint, typecheck, test (109 files, 1662 tests) and build all pass. Playwright at 375×812 against the demo: the stepper shows without scrolling, both added messages are right, and there is no sideways scroll. Not verified: a real phone.
+- Decisions (details in the PR): one `photos` row per bottle for a shared file (no schema change); a count stops at the end of a row; the extra bottles from a Walk the rack count are "Same wine" entries; Add more neither researches again nor copies what was paid.
+- Nothing added to INBOX. Next eligible: none `ready`; workers wait on reviews of #40 to #45.
