@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { Confidence, DrinkStatus } from "@/lib/ai/types";
 import { Field, INPUT } from "@/components/WineFields";
 import { type OwnDateChanges, type OwnDateErrors, WINDOW_DATES, type WindowDate } from "@/lib/research/own-dates";
 import type { ResearchReport } from "@/lib/research/report";
 import { PageHeading } from "@/components/PageHeading";
+import { windowChangeLine } from "@/lib/research/window-change";
 
 type DrinkingWindowProps = {
   wineId: number;
@@ -36,6 +38,9 @@ const CONFIDENCE: Record<Confidence, { word: string; dots: string }> = {
   low: { word: "Low", dots: "●○○" },
 };
 
+const PRIMARY =
+  "flex min-h-14 w-full items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90 disabled:opacity-60";
+
 const SAVE_FAILED = "That did not save. Try again.";
 const RESEARCH_FAILED = "The research did not start. Try again.";
 const MAX_POLLS = 80;
@@ -50,12 +55,30 @@ const texts = (report: ResearchReport): Texts => ({
 const isReport = (reply: Reply | null): reply is ResearchReport =>
   Boolean(reply && reply.window && reply.own && Array.isArray(reply.history));
 
+/** The researched dates alone, without a person's own. */
+const researchedDates = (report: ResearchReport) =>
+  report.research ? { readyFrom: report.research.readyFrom, peak: report.research.peak, drinkBy: report.research.drinkBy } : null;
+
+/** True once any date field differs from the window in force. */
+const datesEdited = (values: Texts, report: ResearchReport): boolean => {
+  const shown = texts(report);
+  return WINDOW_DATES.some((date) => values[date].trim() !== shown[date]);
+};
+
+/** Where saving or going back leads: the wine page, at its drinking window card. */
+const wineWindowAddress = (wineId: number) => `/wines/${wineId}#drinking-window`;
+
 /**
  * A wine's drinking window: see what the research says, set any date by hand,
  * go back to the researched date, and research the wine again.
  */
 export function DrinkingWindow({ wineId, wineName, report: initial, pollMs = 1500 }: DrinkingWindowProps) {
+  const router = useRouter();
   const [report, setReport] = useState(initial);
+  const reportRef = useRef(report);
+  useEffect(() => {
+    reportRef.current = report;
+  }, [report]);
   const [values, setValues] = useState<Texts>(() => texts(initial));
   /** Dates typed into since the last save; a research result arriving does not overwrite them. */
   const [touched, setTouched] = useState<Partial<Record<WindowDate, boolean>>>({});
@@ -91,6 +114,8 @@ export function DrinkingWindow({ wineId, wineName, report: initial, pollMs = 150
     let stopped = false;
     let polls = 0;
     let timer: ReturnType<typeof setTimeout>;
+    // The research in force when this round began, to say what the new one changed.
+    const before = researchedDates(reportRef.current);
     const ask = async () => {
       if (stopped) return;
       polls += 1;
@@ -100,7 +125,11 @@ export function DrinkingWindow({ wineId, wineName, report: initial, pollMs = 150
         if (stopped) return;
         if (response.ok && isReport(reply) && !reply.researching) {
           show(reply, true);
-          setNotice(reply.history.length > researchCount ? "The research is in." : "The research did not come back. Try again later.");
+          setNotice(
+            reply.history.length > researchCount
+              ? windowChangeLine(before, researchedDates(reply), reply.own)
+              : "The research did not come back. Try again later.",
+          );
           return;
         }
       } catch {
@@ -176,7 +205,10 @@ export function DrinkingWindow({ wineId, wineName, report: initial, pollMs = 150
       setNotice("Nothing to change.");
       return;
     }
-    if (await send("PUT", changes)) setNotice("Saved.");
+    if (await send("PUT", changes)) {
+      setNotice("Saved.");
+      router.push(wineWindowAddress(wineId));
+    }
   }
 
   async function backToResearch(date: WindowDate) {
@@ -200,6 +232,8 @@ export function DrinkingWindow({ wineId, wineName, report: initial, pollMs = 150
 
   const { research, status } = report;
   const anyOwn = WINDOW_DATES.some((date) => report.own[date]);
+  const edited = datesEdited(values, report);
+  const back = wineWindowAddress(wineId);
 
   function hint(date: WindowDate): string {
     const researched = research?.[date] ?? null;
@@ -289,25 +323,26 @@ export function DrinkingWindow({ wineId, wineName, report: initial, pollMs = 150
         </div>
       ))}
 
-      <Link
-        href={`/wines/${wineId}`}
-        className="mx-auto flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2"
-      >
-        Back to the wine
-      </Link>
-
       {/* Stays within reach of a thumb. */}
       <div className="sticky bottom-0 -mx-6 flex flex-col items-center gap-2 border-t border-mist bg-canvas px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <p role="status" className="text-center text-sm font-medium text-burgundy empty:hidden">
           {busy ? "One moment…" : notice}
         </p>
-        <button
-          type="submit"
-          disabled={busy}
-          className="flex min-h-14 w-full items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90 disabled:opacity-60"
-        >
-          Save dates
-        </button>
+        {/* "Save dates" only once a date has been changed; until then the way on is back to the wine. */}
+        {edited ? (
+          <>
+            <button type="submit" disabled={busy} className={PRIMARY}>
+              Save dates
+            </button>
+            <Link href={back} className="flex min-h-11 items-center px-4 text-sm text-sky underline underline-offset-2">
+              Back to the wine
+            </Link>
+          </>
+        ) : (
+          <Link href={back} className={PRIMARY}>
+            Back to the wine
+          </Link>
+        )}
       </div>
     </form>
   );
