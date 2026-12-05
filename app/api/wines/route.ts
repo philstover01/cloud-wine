@@ -41,6 +41,7 @@ export async function POST(request: Request): Promise<Response> {
       wineId: saved.wine.id,
       matched: saved.matched,
       added: saved.added,
+      bottleIds: saved.bottleIds,
       bottlesInCellar: saved.bottlesInCellar,
     },
     { status: 201 },

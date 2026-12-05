@@ -5,10 +5,13 @@ import {
   createWine,
   listBottles,
   listWines,
+  setBottlePlace,
   transaction,
 } from "@/lib/db";
 import { createDemoMember } from "@/lib/auth/demo";
 import { setOwnDates } from "@/lib/research/override";
+import { SECTION_EXAMPLES, sectionPlaces } from "@/lib/cabinet/layout";
+import { addCabinet, addSection, cabinetLayout } from "@/lib/cabinet/places";
 import { demoCellar } from "./cellar";
 
 export { isDemoMode } from "./mode";
@@ -79,6 +82,31 @@ export function seedDemoCellar(db: Db, today: Date = new Date()): DemoSeed {
       }
     }
 
+    seedDemoCabinet(tx, today);
+
     return { seeded: true, wines: cellar.length, bottlesInCellar, bottlesDrunk };
   });
+}
+
+/**
+ * The sample cabinet: two peg racks, the cellar's bottles loaded into the left
+ * one in the order a person fills it (a wine's bottles one behind the other),
+ * and the last wine left with no place noted, as happens before everything is
+ * put away.
+ */
+function seedDemoCabinet(tx: Db, today: Date) {
+  const cabinet = addCabinet(tx, "Wine cabinet", at(today));
+  const peg = SECTION_EXAMPLES[0].rows;
+  addSection(tx, cabinet.id, "Left rack", peg, at(today));
+  addSection(tx, cabinet.id, "Right rack", peg, at(today));
+  const left = cabinetLayout(tx)[0].sections[0];
+  const places = sectionPlaces(left);
+  const inCellar = listBottles(tx, { status: "in_cellar" });
+  const lastWine = inCellar.at(-1)?.wineId;
+  inCellar
+    .filter((bottle) => bottle.wineId !== lastWine)
+    .forEach((bottle, index) => {
+      const place = places[index];
+      if (place) setBottlePlace(tx, bottle.id, place, at(today));
+    });
 }

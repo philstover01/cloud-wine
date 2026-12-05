@@ -24,6 +24,8 @@ export type AddedByHand = {
   matched: boolean;
   /** How many bottles this added. */
   added: number;
+  /** The new bottles, so each can be given a place. */
+  bottleIds: number[];
   /** Bottles of this wine in the cellar, counting the new ones. */
   bottlesInCellar: number;
 };
@@ -51,6 +53,7 @@ export function addBottlesByHand(
     wine: first.wine,
     matched: first.matched,
     added: saved.length,
+    bottleIds: saved.map((one) => one.bottle.id),
     bottlesInCellar: first.bottlesInCellar,
   };
 }

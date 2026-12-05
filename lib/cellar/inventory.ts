@@ -2,6 +2,7 @@ import { type Db, type ResearchJobStatus, getResearchPause, listCellar, listRese
 import { windowInForce } from "@/lib/research/own-dates";
 import { researchStateOf } from "@/lib/research/state";
 import { drinkStatus } from "@/lib/research/status";
+import { placesByWine } from "@/lib/cabinet/addresses";
 import { type CellarWine, sortByUrgency } from "./list";
 
 /** "photos/2026/3f0c….jpg" (as stored) to the address the photo is served from. */
@@ -18,6 +19,7 @@ export function cellarInventory(db: Db, today: Date = new Date()): CellarWine[] 
   const jobs = new Map<number, ResearchJobStatus>();
   for (const job of listResearchJobs(db)) jobs.set(job.wineId, job.status);
   const paused = Boolean(getResearchPause(db));
+  const places = placesByWine(db);
 
   return sortByUrgency(
     listCellar(db).map(({ wine, bottles, research, own, photoPath }) => {
@@ -41,6 +43,7 @@ export function cellarInventory(db: Db, today: Date = new Date()): CellarWine[] 
         confidence: research?.confidence ?? null,
         photo: photoAddress(photoPath),
         research: researchStateOf(jobs.get(wine.id), research !== null, paused),
+        places: places.get(wine.id) ?? [],
       };
     }),
   );

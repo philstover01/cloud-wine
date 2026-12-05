@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "../client";
 import { type Clock, systemClock, timestamp } from "../clock";
-import { type Bottle, type BottleStatus, bottles } from "../schema";
+import { type Bottle, type BottleStatus, bottlePlaces, bottles } from "../schema";
 
 export type BottleInput = {
   wineId: number;
@@ -48,6 +48,10 @@ export function updateBottle(
   id: number,
   changes: Partial<Omit<BottleInput, "wineId">>,
 ): Bottle | undefined {
+  // A bottle that leaves the cellar leaves its place in the cabinet with it.
+  if (changes.status !== undefined && changes.status !== "in_cellar") {
+    db.delete(bottlePlaces).where(eq(bottlePlaces.bottleId, id)).run();
+  }
   return db.update(bottles).set(changes).where(eq(bottles.id, id)).returning().get();
 }
 

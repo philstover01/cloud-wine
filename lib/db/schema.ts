@@ -261,6 +261,89 @@ export const pairingCodes = sqliteTable(
   (t) => [uniqueIndex("pairing_codes_code_hash_idx").on(t.codeHash)],
 );
 
+/**
+ * A cabinet the household keeps wine in (most have one). Its sections are the
+ * racks or shelves, left to right; each section's rows are numbered from the
+ * top down starting at 1. See lib/cabinet/layout.ts.
+ */
+export const cabinets = sqliteTable("cabinets", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  /** Order among the household's cabinets, from 0. */
+  position: integer("position").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+/** A rack or shelf of a cabinet ("Left rack"), in order left to right. */
+export const cabinetSections = sqliteTable(
+  "cabinet_sections",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    cabinetId: integer("cabinet_id")
+      .notNull()
+      .references(() => cabinets.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Order within the cabinet, left to right, from 0. */
+    position: integer("position").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("cabinet_sections_cabinet_id_idx").on(t.cabinetId, t.position)],
+);
+
+/**
+ * One row of a section. A row of slots holds `across` by `depth` bottles, one
+ * to a slot (a peg row of six is 2 across, 3 deep); a bin row holds up to
+ * `bin_capacity` bottles with no slots.
+ */
+export const cabinetRows = sqliteTable(
+  "cabinet_rows",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    sectionId: integer("section_id")
+      .notNull()
+      .references(() => cabinetSections.id, { onDelete: "cascade" }),
+    /** From the top, starting at 1. */
+    number: integer("number").notNull(),
+    across: integer("across").notNull().default(1),
+    depth: integer("depth").notNull().default(1),
+    /** Null for a row of slots; how many bottles the bin holds otherwise. */
+    binCapacity: integer("bin_capacity"),
+  },
+  (t) => [
+    uniqueIndex("cabinet_rows_section_number_idx").on(t.sectionId, t.number),
+    check("cabinet_rows_number_check", sql`${t.number} >= 1`),
+    check("cabinet_rows_across_check", sql`${t.across} between 1 and 12`),
+    check("cabinet_rows_depth_check", sql`${t.depth} between 1 and 6`),
+    check("cabinet_rows_bin_check", sql`${t.binCapacity} is null or ${t.binCapacity} between 1 and 200`),
+  ],
+);
+
+/**
+ * Where a bottle in the cellar sits. A bottle in a row of slots has its slot
+ * (across from the left as you face the rack, depth from the front, both from
+ * 1); a bottle in a bin has neither. The unique index means no slot ever holds
+ * two bottles (SQLite counts nulls as distinct, so a bin holds several). A
+ * bottle that is opened loses its place (repositories/bottles.ts).
+ */
+export const bottlePlaces = sqliteTable(
+  "bottle_places",
+  {
+    bottleId: integer("bottle_id")
+      .primaryKey()
+      .references(() => bottles.id, { onDelete: "cascade" }),
+    rowId: integer("row_id")
+      .notNull()
+      .references(() => cabinetRows.id, { onDelete: "cascade" }),
+    across: integer("across"),
+    depth: integer("depth"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("bottle_places_slot_idx").on(t.rowId, t.across, t.depth),
+    check("bottle_places_slot_check", sql`(${t.across} is null) = (${t.depth} is null)`),
+  ],
+);
+
 export type Wine = typeof wines.$inferSelect;
 export type Member = typeof members.$inferSelect;
 export type Device = typeof devices.$inferSelect;
@@ -269,3 +352,7 @@ export type Research = typeof research.$inferSelect;
 export type ResearchJob = typeof researchJobs.$inferSelect;
 export type Photo = typeof photos.$inferSelect;
 export type CellarEvent = typeof events.$inferSelect;
+export type Cabinet = typeof cabinets.$inferSelect;
+export type CabinetSection = typeof cabinetSections.$inferSelect;
+export type CabinetRow = typeof cabinetRows.$inferSelect;
+export type BottlePlace = typeof bottlePlaces.$inferSelect;

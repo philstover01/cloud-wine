@@ -62,7 +62,7 @@ describe("POST /api/wines (add by hand)", () => {
     const response = await add({ wine: tempranillo });
     expect(response.status).toBe(201);
     const result = await response.json();
-    expect(result).toEqual({ wineId: expect.any(Number), matched: false, added: 1, bottlesInCellar: 1 });
+    expect(result).toEqual({ wineId: expect.any(Number), matched: false, added: 1, bottleIds: [expect.any(Number)], bottlesInCellar: 1 });
     expect(getWine(getDb(), result.wineId)).toMatchObject(tempranillo);
   });
 

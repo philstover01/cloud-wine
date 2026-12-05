@@ -8,6 +8,7 @@ import { MAX_RAPID_ADD } from "@/lib/cellar/limits";
 import { downscalePhoto } from "@/lib/photos/downscale";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { PageHeading } from "@/components/PageHeading";
+import { PlaceStep } from "@/components/PlaceStep";
 
 type RapidAddProps = {
   /** Replaced in tests. Shrinks the photo in the browser before upload. */
@@ -54,6 +55,9 @@ const STEP_WORDS: Record<Step, string> = {
   unread: "Not read",
   failed: "Not saved",
 };
+
+const describeAdded = (wine: AddedWine) =>
+  [wine.producer, wine.name === wine.producer ? "" : wine.name, wine.vintage ?? "NV"].filter(Boolean).join(" ");
 
 const bottles = (count: number) => (count === 1 ? "1 bottle" : `${count} bottles`);
 
@@ -108,6 +112,7 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
   const [shots, setShots] = useState<Shot[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [added, setAdded] = useState<AddedWine[]>([]);
+  const [newBottles, setNewBottles] = useState<{ bottleId: number; wineId: number; label: string }[]>([]);
   const nextKey = useRef(0);
   const restored = useRef(false);
   // Labels are read one at a time, in the order photographed, so a real provider is not flooded.
@@ -222,6 +227,7 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
       });
       const result = (await response.json().catch(() => null)) as {
         wines?: AddedWine[];
+        bottles?: { bottleId?: number; wineId?: number }[];
         error?: string;
         fields?: Record<string, WineFieldErrors>;
       } | null;
@@ -236,6 +242,14 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
         throw new Error(result?.error ?? SAVE_FAILED);
       }
       setAdded(result.wines);
+      const names = new Map(result.wines.map((wine) => [wine.wineId, describeAdded(wine)]));
+      setNewBottles(
+        (result.bottles ?? []).flatMap((one) =>
+          typeof one.bottleId === "number" && typeof one.wineId === "number"
+            ? [{ bottleId: one.bottleId, wineId: one.wineId, label: names.get(one.wineId) ?? "" }]
+            : [],
+        ),
+      );
       setPhase("done");
       setShots([]);
       remember([]);
@@ -270,11 +284,7 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
                 href={`/wines/${wine.wineId}`}
                 className="block rounded-card border border-mist bg-white px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:bg-mist/30"
               >
-                <span className="block text-base font-medium text-ink">
-                  {[wine.producer, wine.name === wine.producer ? "" : wine.name, wine.vintage ?? "NV"]
-                    .filter(Boolean)
-                    .join(" ")}
-                </span>
+                <span className="block text-base font-medium text-ink">{describeAdded(wine)}</span>
                 <span className="block text-sm text-ink/80">
                   {wine.added > 0 ? `${bottles(wine.added)} added` : "Added earlier"}
                   {" · "}
@@ -284,6 +294,7 @@ export function RapidAdd({ prepare = downscalePhoto }: RapidAddProps) {
             </li>
           ))}
         </ul>
+        <PlaceStep bottles={newBottles} />
         <button type="button" className={PRIMARY} onClick={() => setPhase("shooting")}>
           Add more bottles
         </button>

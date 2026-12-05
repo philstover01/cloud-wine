@@ -9,6 +9,7 @@ import { Wordmark } from "@/components/Wordmark";
 export const MORE_LINKS = [
   { href: "/open", label: "What should we open?" },
   { href: "/map", label: "The map" },
+  { href: "/cabinet", label: "The cabinet" },
   { href: "/log", label: "The full log" },
   { href: "/events", label: "Events" },
 ] as const;
@@ -68,7 +69,7 @@ export function SiteNav() {
   const section = sectionOf(pathname);
 
   return (
-    <header ref={bar} className="sticky top-0 z-20 border-b border-mist bg-canvas pt-[env(safe-area-inset-top)]">
+    <header ref={bar} className="sticky top-0 z-20 border-b border-mist bg-canvas pt-[env(safe-area-inset-top)] print:hidden">
       <div className="relative mx-auto flex max-w-md items-center">
         {/* 28px Parisienne: above the 20px floor in DESIGN.md. */}
         <Wordmark className="shrink-0 pr-2 pl-4 text-[1.75rem]" />

@@ -8,7 +8,11 @@ export type { Clock } from "./clock";
 export { BOTTLE_STATUSES, CONFIDENCE_LEVELS, RESEARCH_JOB_STATUSES, RESEARCH_PAUSE_REASONS, WINE_COLOURS } from "./schema";
 export type {
   Bottle,
+  BottlePlace,
   BottleStatus,
+  Cabinet,
+  CabinetRow,
+  CabinetSection,
   CellarEvent,
   Confidence,
   Device,
@@ -34,3 +38,4 @@ export * from "./repositories/cellar";
 export * from "./repositories/log";
 export * from "./repositories/events";
 export * from "./repositories/members";
+export * from "./repositories/cabinet";

@@ -3,6 +3,7 @@ import {
   type Clock,
   type Db,
   getBottle,
+  getBottlePlace,
   getWine,
   listBottles,
   removeBottleFromEvents,
@@ -10,6 +11,7 @@ import {
   transaction,
   updateBottle,
 } from "@/lib/db";
+import { reachRank } from "@/lib/cabinet/layout";
 import { type ConsumedChanges, dayKey, middayOf } from "./consumed-details";
 
 /** A bottle that has been drunk, as the routes answer with it. */
@@ -50,12 +52,19 @@ function drunk(bottle: Bottle): DrunkBottle {
 
 /**
  * Marks one bottle of a wine as drunk, now. Bottles of a wine are alike, so
- * the one that has been in the cellar longest goes first.
+ * the one a hand reaches first in the cabinet goes (`reachRank`: one at the
+ * front, then one with no place noted, then ones further back), and among
+ * those the one that has been in the cellar longest. Its place is freed.
  */
 export function consumeBottle(db: Db, wineId: number, clock: Clock = systemClock): Consumed {
   return transaction(db, (tx): Consumed => {
     if (!getWine(tx, wineId)) return { ok: false, reason: "not-found" };
-    const [oldest] = listBottles(tx, { wineId, status: "in_cellar" });
+    const depthOf = (bottle: Bottle) => reachRank(getBottlePlace(tx, bottle.id));
+    // listBottles gives the oldest first, and the sort keeps that order among equals.
+    const [oldest] = listBottles(tx, { wineId, status: "in_cellar" })
+      .map((bottle) => ({ bottle, depth: depthOf(bottle) }))
+      .sort((a, b) => a.depth - b.depth)
+      .map(({ bottle }) => bottle);
     if (!oldest) return { ok: false, reason: "none-in-cellar" };
     const bottle = updateBottle(tx, oldest.id, { status: "consumed", consumedAt: clock().toISOString() })!;
     return { ok: true, bottle: drunk(bottle), bottlesInCellar: countInCellar(tx, wineId) };
