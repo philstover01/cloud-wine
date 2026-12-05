@@ -91,12 +91,13 @@ describe("filterLog", () => {
     expect(only({ show: "drunk" })).toEqual([1, 3, 5, 7]);
   });
 
-  it("narrows by colour, country and region", () => {
+  it("narrows by colour and by place at any rung", () => {
     expect(only({ colour: "white" })).toEqual([2, 3, 5]);
-    expect(only({ country: "france" })).toEqual([2, 3, 4, 5]);
-    expect(only({ country: "France", region: "Rhone" })).toEqual([4]);
-    // A region counts only together with its country.
-    expect(only({ country: "Portugal", region: "Loire" })).toEqual([]);
+    expect(only({ place: ["france"] })).toEqual([2, 3, 4, 5]);
+    expect(only({ place: ["France", "Rhone Valley"] })).toEqual([4]);
+    expect(only({ place: ["France", "Rhône Valley", "Northern Rhône", "Côte-Rôtie"] })).toEqual([4]);
+    // A place counts only under its own country.
+    expect(only({ place: ["Portugal", "Loire Valley"] })).toEqual([]);
   });
 
   it("searches names, places, grapes, style and notes, ignoring accents and word order", () => {
@@ -160,10 +161,12 @@ describe("logTotals", () => {
 describe("the log's page address", () => {
   it("reads the filters and the order, dropping anything odd", () => {
     expect(parseLogView({})).toEqual({ filters: NO_LOG_FILTERS, sort: "newest" });
-    expect(parseLogView({ q: "syrah", show: "drunk", colour: "red", country: " France ", region: "Rhône", sort: "rating" })).toEqual({
-      filters: { search: "syrah", show: "drunk", colour: "red", country: "France", region: "Rhône" },
+    expect(parseLogView({ q: "syrah", show: "drunk", colour: "red", place: " France › Rhône Valley ", sort: "rating" })).toEqual({
+      filters: { search: "syrah", show: "drunk", colour: "red", place: ["France", "Rhône Valley"] },
       sort: "rating",
     });
+    // An older address with a country and a region.
+    expect(parseLogView({ country: "France", region: "Rhône" }).filters.place).toEqual(["France", "Rhône Valley"]);
     expect(parseLogView({ show: "gone", colour: "blue", sort: "price", q: ["a", "b"] })).toEqual({
       filters: { ...NO_LOG_FILTERS, search: "a" },
       sort: "newest",
@@ -172,7 +175,10 @@ describe("the log's page address", () => {
 
   it("writes them back, and nothing at all for the log as it first opens", () => {
     expect(logViewQuery({ filters: NO_LOG_FILTERS, sort: "newest" })).toBe("");
-    const view = { filters: { search: "syrah", show: "drunk" as const, colour: "red" as const, country: "France", region: "Rhône" }, sort: "rating" as const };
+    const view = {
+      filters: { search: "syrah", show: "drunk" as const, colour: "red" as const, place: ["France", "Rhône Valley"] },
+      sort: "rating" as const,
+    };
     const query = logViewQuery(view);
     expect(query.startsWith("?")).toBe(true);
     expect(parseLogView(Object.fromEntries(new URLSearchParams(query)))).toEqual(view);

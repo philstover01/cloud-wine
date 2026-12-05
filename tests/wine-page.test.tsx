@@ -1,3 +1,4 @@
+import { placeLadder } from "@/lib/origins/ladder";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -41,6 +42,9 @@ function fromFixture(fixture: StubFixture, changes: Partial<WinePageData> = {}):
   return {
     id: 12,
     ...fixture.label,
+    subRegion: fixture.label.subRegion ?? null,
+    vineyard: fixture.label.vineyard ?? null,
+    ladder: placeLadder(fixture.label),
     grapes: [...fixture.label.grapes],
     fromResearch: [],
     photo: null,
@@ -321,6 +325,46 @@ describe("wine page: events", () => {
   it("leaves the card out for a wine never opened at an event", () => {
     show(fromFixture(firstOnRung(1)));
     expect(screen.queryByRole("region", { name: "Events" })).not.toBeInTheDocument();
+  });
+});
+
+describe("where it comes from", () => {
+  const fixture = (id: string) => STUB_FIXTURES.find((f) => f.id === id)!;
+
+  it("shows the place as a ladder from the country down, with a line about the most specific place", () => {
+    show(fromFixture(fixture("tidewater-pinot-2021")));
+    const card = screen.getByRole("region", { name: "Where it comes from" });
+    expect(within(card).getByTestId("place-ladder")).toHaveTextContent(
+      "United States › California › Central Coast › Santa Barbara County › Santa Ynez Valley › Sta. Rita Hills",
+    );
+    expect(within(card).getByRole("heading", { name: "About Sta. Rita Hills" })).toBeInTheDocument();
+    expect(within(card).getByTestId("place-about")).toHaveTextContent(/cool western end of the Santa Ynez Valley/);
+    expect(within(card).queryByTestId("grape-sources")).toBeNull();
+  });
+
+  it("ends the ladder with the vineyard, and names it under the heading", () => {
+    show(fromFixture(fixture("vennaro-barolo-2016")));
+    expect(screen.getByTestId("place-ladder")).toHaveTextContent("Italy › Piedmont › Langhe › Barolo › Cannubi");
+    expect(screen.getByText("Cannubi · Barolo · Piedmont · Italy")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "About Barolo" })).toBeInTheDocument();
+  });
+
+  it("lists where the grapes come from for a wine labeled with a whole state, each linked to its source", () => {
+    const blend = fixture("harbor-light-cabernet-2021");
+    const page = fromFixture(blend);
+    show({ ...page, report: { ...page.report, research: { ...page.report.research!, grapeSources: blend.research.grapeSources ?? [] } } });
+    const areas = screen.getByTestId("grape-sources");
+    expect(within(areas).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual(
+      blend.research.grapeSources!.map((entry) => [entry.area, entry.source!.url]),
+    );
+    expect(areas).toHaveTextContent("The label names a wider area because the wine blends grapes from these.");
+    // The label's own place is not narrowed.
+    expect(screen.getByTestId("place-ladder")).toHaveTextContent(/^United States › California$/);
+  });
+
+  it("is left out for a wine that names only its country", () => {
+    show(fromFixture(fixture("villa-serena-sparkling-nv")));
+    expect(screen.queryByRole("region", { name: "Where it comes from" })).toBeNull();
   });
 });
 

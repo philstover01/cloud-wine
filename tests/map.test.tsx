@@ -82,7 +82,7 @@ import MapPage from "@/app/map/page";
 import HomePage from "@/app/page";
 import { CellarMap } from "@/components/CellarMap";
 import { addBottle, closeDb, createWine, getDb, updateBottle } from "@/lib/db";
-import { SAMPLE_BOTTLES } from "./map/sample";
+import { SAMPLE_BOTTLES, bottle } from "./map/sample";
 
 const mapRegion = () => screen.getByRole("region", { name: "Map of where the wines come from" });
 const marks = () => within(mapRegion()).queryAllByRole("button");
@@ -90,6 +90,11 @@ const markTexts = () => marks().map((mark) => `${mark.getAttribute("aria-label")
 const theMap = () => fake.state.maps[fake.state.maps.length - 1];
 /** Waits for the map to be drawn and its marks to be on it. */
 const drawn = () => waitFor(() => expect(marks().length).toBeGreaterThan(0));
+const placesList = () => screen.getByRole("region", { name: "Places" });
+/** Taps down the Places list, one rung at a time. */
+const browseTo = (...rungs: string[]) => {
+  for (const rung of rungs) fireEvent.click(within(placesList()).getByRole("button", { name: new RegExp(`^${rung} ?\\d+ bottles?`) }));
+};
 const zoomTo = (zoom: number) => act(() => theMap().zoomTo(zoom));
 
 beforeEach(() => {
@@ -223,14 +228,14 @@ describe("the map", () => {
     const everything = screen.getByRole("button", { name: "Everything logged" });
     expect(cellar).toHaveAttribute("aria-pressed", "true");
     expect(everything).toHaveAttribute("aria-pressed", "false");
-    expect(screen.queryByRole("button", { name: /^Sancerre ?1 bottle$/ })).not.toBeInTheDocument();
+    expect(within(placesList()).queryByRole("button", { name: /^France/ })).not.toBeInTheDocument();
 
     fireEvent.click(everything);
     expect(everything).toHaveAttribute("aria-pressed", "true");
     expect(window.location.search).toBe("?show=all");
     expect(screen.getByRole("status")).toHaveTextContent("9 bottles from 4 places, in the cellar and opened");
     // The drunk Sancerre is on the map now, and the map moves to hold everything.
-    expect(screen.getByRole("button", { name: /^Sancerre ?1 bottle$/ })).toBeInTheDocument();
+    expect(within(placesList()).getByRole("button", { name: /^France ?1 bottle/ })).toBeInTheDocument();
     expect(markTexts()).toEqual(["3 places: 7 bottles = 7", "Barossa Valley: 2 bottles of 1 wine = 2"]);
     expect(theMap().fitBounds).toHaveBeenLastCalledWith(
       [
@@ -256,16 +261,47 @@ describe("the map", () => {
   it("lists the places under the map, and choosing one shows its wines and moves the map there", async () => {
     render(<CellarMap bottles={SAMPLE_BOTTLES} />);
     await drawn();
-    const places = screen.getByRole("region", { name: "Places" });
-    const buttons = within(places).getAllByRole("button");
-    expect(buttons.map((button) => button.textContent)).toEqual(["Barolo3 bottles", "Barbaresco2 bottles", "Barossa Valley1 bottle"]);
-    for (const button of buttons) expect(button).toHaveClass("min-h-11");
+    const texts = () => within(placesList()).getAllByRole("button").map((button) => button.textContent);
+    // The countries first, each with its bottles; the rest is a tap away, rung by rung.
+    expect(texts()).toEqual(["Australia1 bottle›", "Italy5 bottles›"]);
+    for (const button of within(placesList()).getAllByRole("button")) expect(button).toHaveClass("min-h-11");
 
-    fireEvent.click(buttons[2]);
-    expect(buttons[2]).toHaveAttribute("aria-pressed", "true");
-    expect(theMap().easeTo).toHaveBeenCalledWith({ center: [138.95, -34.53], zoom: 6 });
-    const place = screen.getByRole("region", { name: "Barossa Valley" });
-    expect(within(place).getByRole("link")).toHaveAttribute("href", "/wines/5");
+    browseTo("Italy");
+    expect(texts()).toEqual(["All places", "Piedmont5 bottles›"]);
+    // Browsing to a place moves the map to hold the marks under it.
+    expect(theMap().fitBounds).toHaveBeenLastCalledWith(
+      [
+        [7.94, 44.61],
+        [8.08, 44.73],
+      ],
+      expect.anything(),
+    );
+    browseTo("Piedmont", "Langhe");
+    expect(within(placesList()).getByRole("navigation")).toHaveTextContent("All places›Italy›Piedmont›Langhe");
+    expect(texts()).toEqual(["All places", "Italy", "Piedmont", "Barbaresco2 bottles", "Barolo3 bottles"]);
+
+    const barolo = within(placesList()).getByRole("button", { name: /^Barolo/ });
+    fireEvent.click(barolo);
+    expect(barolo).toHaveAttribute("aria-pressed", "true");
+    expect(theMap().easeTo).toHaveBeenLastCalledWith({ center: [7.94, 44.61], zoom: 6 });
+    expect(within(screen.getByRole("region", { name: "Barolo" })).getAllByRole("link")).toHaveLength(2);
+
+    fireEvent.click(within(placesList()).getByRole("button", { name: "All places" }));
+    expect(texts()).toEqual(["Australia1 bottle›", "Italy5 bottles›"]);
+  });
+
+  it("offers the bottles that name nothing narrower than a place on a row of their own", async () => {
+    const bottles = [
+      bottle({ wineId: 1, producer: "Coastline", region: "California", country: "United States", lat: 37, lng: -120 }),
+      bottle({ wineId: 2, producer: "Fog Line", appellation: "Sta. Rita Hills", country: "United States", lat: 34.65, lng: -120.25 }),
+    ];
+    render(<CellarMap bottles={bottles} />);
+    await drawn();
+    browseTo("United States", "California");
+    const texts = within(placesList()).getAllByRole("button").map((button) => button.textContent);
+    expect(texts).toEqual(["All places", "United States", "Just California1 bottle", "Central Coast1 bottle›"]);
+    fireEvent.click(within(placesList()).getByRole("button", { name: /^Just California/ }));
+    expect(within(screen.getByRole("region", { name: "California" })).getByRole("link")).toHaveTextContent("Coastline");
   });
 
   it("says which wines are not on the map, with a way to each", async () => {
@@ -281,7 +317,7 @@ describe("the map", () => {
     window.history.replaceState(null, "", "/map?show=all");
     render(<CellarMap bottles={SAMPLE_BOTTLES} initialScope="all" />);
     await drawn();
-    fireEvent.click(screen.getByRole("button", { name: /^Sancerre ?1 bottle$/ }));
+    browseTo("France", "Loire Valley", "Centre-Loire", "Sancerre");
     expect(screen.getByRole("region", { name: "Sancerre" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "In the cellar" }));
     expect(screen.queryByRole("region", { name: "Sancerre" })).not.toBeInTheDocument();
@@ -303,7 +339,7 @@ describe("the map", () => {
     fake.state.fail = true;
     render(<CellarMap bottles={SAMPLE_BOTTLES} />);
     expect(await screen.findByText(/The map could not be drawn on this device/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Barolo ?3 bottles$/ }));
+    browseTo("Italy", "Piedmont", "Langhe", "Barolo");
     expect(within(screen.getByRole("region", { name: "Barolo" })).getAllByRole("link")).toHaveLength(2);
   });
 

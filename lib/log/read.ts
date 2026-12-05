@@ -1,4 +1,4 @@
-import { type Db, listEventLinks, listLog } from "@/lib/db";
+import { type Db, listEventLinks, listLog, listWines } from "@/lib/db";
 import type { LogBottle, LogEntry, LogEvent } from "./log";
 
 /** Every bottle ever logged, in the cellar or drunk, in the order they were logged. This is what an export holds. */
@@ -34,8 +34,11 @@ function dayOf(iso: string | null): string {
 export function logBottles(db: Db): LogBottle[] {
   const eventOf = new Map<number, LogEvent>();
   for (const { event, bottle } of listEventLinks(db)) eventOf.set(bottle.id, { id: event.id, name: event.name });
+  // The sub-region and vineyard are not part of an export, but the screen browses by them.
+  const deeper = new Map(listWines(db).map((wine) => [wine.id, { subRegion: wine.subRegion, vineyard: wine.vineyard }]));
   return logEntries(db).map((entry) => ({
     ...entry,
+    ...deeper.get(entry.wineId),
     addedDay: dayOf(entry.addedAt),
     drunkDay: dayOf(entry.consumedAt),
     event: entry.inCellar ? null : (eventOf.get(entry.bottleId) ?? null),

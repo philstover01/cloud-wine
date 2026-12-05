@@ -10,7 +10,9 @@ export type WineInput = {
   vintage?: number | null;
   appellation?: string | null;
   region?: string | null;
+  subRegion?: string | null;
   country?: string | null;
+  vineyard?: string | null;
   grapes?: string[];
   colour?: WineColour | null;
   style?: string | null;

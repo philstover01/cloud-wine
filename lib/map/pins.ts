@@ -1,3 +1,4 @@
+import { pathStartsWith, placePath } from "@/lib/origins/ladder";
 import { normaliseForMatch } from "@/lib/wines/identity";
 
 /**
@@ -21,8 +22,13 @@ export type MapBottle = {
   /** The wine's point (`wines.lat`, `wines.lng`); null when its place is not known. */
   lat: number | null;
   lng: number | null;
-  /** Set when the wine's place is a whole state or country: the area it is pinned under ("California"). */
+  /**
+   * Set when the wine's place is a whole state or country: the area it is
+   * pinned under ("California"), or where its grapes come from ("Sonoma County").
+   */
   area?: string;
+  /** The wine's place from the country down (`placePath`); left out or empty when it names none. */
+  path?: string[];
   inCellar: boolean;
 };
 
@@ -51,6 +57,8 @@ export type MapPin = {
   bottles: number;
   /** A to Z by producer. */
   wines: PinWine[];
+  /** The places of the bottles here, each from the country down, once each. */
+  places: string[][];
 };
 
 export type MapPins = {
@@ -92,6 +100,27 @@ function countWines(bottles: readonly MapBottle[]): PinWine[] {
     wines.set(bottle.wineId, wine);
   }
   return [...wines.values()].sort(byWine);
+}
+
+/** The bottle's place from the country down: as read from the database, or worked out from its fields. */
+export const placeOfBottle = (bottle: MapBottle): string[] => bottle.path ?? placePath(bottle);
+
+function placesOf(bottles: readonly MapBottle[]): string[][] {
+  const places = new Map<string, string[]>();
+  for (const bottle of bottles) {
+    const path = placeOfBottle(bottle);
+    const key = path.map((rung) => normaliseForMatch(rung)).join("|");
+    if (path.length > 0 && !places.has(key)) places.set(key, path);
+  }
+  return [...places.values()];
+}
+
+/**
+ * The pins of the bottles at a place or under it, most bottles first: the
+ * marks the map holds when a person browses to that place in the list.
+ */
+export function pinsUnder(pins: readonly MapPin[], path: readonly string[]): MapPin[] {
+  return pins.filter((pin) => pin.places.some((place) => pathStartsWith(place, path)));
 }
 
 /** The name most of the bottles at a point go by; spellings that differ only in case or accents are one name. */
@@ -137,6 +166,7 @@ export function mapPins(bottles: readonly MapBottle[], scope: MapScope = DEFAULT
       lng: group[0].lng as number,
       bottles: group.length,
       wines: countWines(group),
+      places: placesOf(group),
     }))
     .sort((a, b) => b.bottles - a.bottles || byText(a.name, b.name) || byText(a.id, b.id));
   return { pins, unplaced: { wines: countWines(nowhere), bottles: nowhere.length } };

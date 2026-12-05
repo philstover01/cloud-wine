@@ -1,4 +1,4 @@
-import type { Confidence, ResearchSource, Rung, WineDetails, WineProfile } from "@/lib/ai/types";
+import type { Confidence, GrapeSource, ResearchSource, Rung, WineDetails, WineProfile } from "@/lib/ai/types";
 
 /**
  * The sample cellar for `npm run demo`.
@@ -30,6 +30,8 @@ type Sample = {
   profile?: WineProfile;
   /** Titles of the sources; the links are made up from them. */
   sources?: readonly string[];
+  /** For a wine labeled with a whole state: the areas its grapes come from, each with the title of a source. */
+  grapeSources?: readonly { area: string; source: string }[];
   /** A drink-by year the household set by hand, in years from this year. */
   ownDrinkBy?: number;
   /** Bottles already drunk, on top of the ones in the cellar. */
@@ -143,6 +145,7 @@ const SAMPLES: readonly Sample[] = [
       appellation: "Chambolle-Musigny",
       region: "Burgundy",
       country: "France",
+      vineyard: "Les Hauts Murs",
       grapes: ["Pinot Noir"],
       colour: "red",
       style: "still",
@@ -418,8 +421,8 @@ const SAMPLES: readonly Sample[] = [
     wine: {
       producer: "Greywether Cellars",
       name: "Coastal Chardonnay",
-      appellation: "Sonoma Coast",
-      region: "California",
+      appellation: "California",
+      region: null,
       country: "United States",
       grapes: ["Chardonnay"],
       colour: "white",
@@ -432,7 +435,11 @@ const SAMPLES: readonly Sample[] = [
     rung: 3,
     confidence: "medium",
     reason: "Based on cool-coast Chardonnay from this vintage.",
-    sources: ["Vintage report, Sonoma Coast"],
+    sources: ["Winery page, Coastal Chardonnay"],
+    grapeSources: [
+      { area: "Sonoma Coast", source: "Winery page, Coastal Chardonnay" },
+      { area: "Monterey", source: "Winery page, Coastal Chardonnay" },
+    ],
   },
   {
     wine: {
@@ -500,6 +507,7 @@ export type DemoWine = {
     reason: string;
     sources: ResearchSource[];
     profile: WineProfile | null;
+    grapeSources: GrapeSource[];
   };
   /** A drink-by year set by hand, when the household set one. */
   ownDrinkBy: number | null;
@@ -549,6 +557,10 @@ export function demoCellar(today: Date): DemoWine[] {
         url: `https://example.com/cloud-wine-demo/${slug(sample.wine.producer)}/${slug(title)}`,
       })),
       profile: sample.profile ? { ...sample.profile, foods: [...sample.profile.foods] } : null,
+      grapeSources: (sample.grapeSources ?? []).map(({ area, source }) => ({
+        area,
+        source: { title: source, url: `https://example.com/cloud-wine-demo/${slug(sample.wine.producer)}/${slug(source)}` },
+      })),
     },
     ownDrinkBy: sample.ownDrinkBy === undefined ? null : year + sample.ownDrinkBy,
   }));

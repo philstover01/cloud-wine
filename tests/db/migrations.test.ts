@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DATABASE_FILENAME,
+  addResearch,
   createWine,
   getDataDir,
   getDatabasePath,
@@ -77,6 +78,30 @@ describe("migrations", () => {
     );
     expect(columnNames(temp, "photos")).toEqual(expect.arrayContaining(["bottle_id", "path"]));
     expect(columnNames(temp, "event_bottles")).toEqual(["event_id", "bottle_id"]);
+  });
+
+  it("adds the deeper rungs of a wine's place and where its grapes come from (0005)", () => {
+    temp = openTempDatabase();
+    expect(columnNames(temp, "wines")).toEqual(expect.arrayContaining(["sub_region", "vineyard"]));
+    expect(columnNames(temp, "research")).toEqual(expect.arrayContaining(["grape_sources"]));
+
+    // Rows written without them read back as empty, as rows from before the migration do.
+    const wine = createWine(temp.db, { producer: "Hollow Oak", name: "Estate Red", vintage: 2021 });
+    expect(wine).toMatchObject({ subRegion: null, vineyard: null });
+    const research = addResearch(temp.db, { wineId: wine.id, rung: 4, confidence: "low", reason: "Only the label." });
+    expect(research.grapeSources).toEqual([]);
+
+    const deeper = createWine(temp.db, {
+      producer: "Hollow Oak",
+      name: "Hillside",
+      vintage: 2021,
+      appellation: "Sta. Rita Hills",
+      subRegion: "Santa Ynez Valley",
+      vineyard: "Upper Bench",
+    });
+    expect(listWines(temp.db).find((w) => w.id === deeper.id)).toMatchObject({ subRegion: "Santa Ynez Valley", vineyard: "Upper Bench" });
+    const sources = [{ area: "Sonoma County", source: { title: "Winery page", url: "https://example.com/a" } }, { area: "Lodi", source: null }];
+    expect(addResearch(temp.db, { wineId: wine.id, rung: 3, confidence: "low", reason: "A blend.", grapeSources: sources }).grapeSources).toEqual(sources);
   });
 
   it("creates a missing DATA_DIR, and reopening keeps the data", () => {

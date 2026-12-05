@@ -166,21 +166,24 @@ describe("cellar list", () => {
     expect(window.location.search).toBe("?q=syrah");
   });
 
-  it("filters by colour, by country or region, and by status", () => {
+  it("filters by colour, by place at any rung, and by status", () => {
     render(<Cellar wines={CELLAR} year={2026} />);
     const colour = screen.getByRole("combobox", { name: "Color" });
-    const place = screen.getByRole("combobox", { name: "Country or region" });
+    const place = screen.getByRole("combobox", { name: "Place" });
     const status = screen.getByRole("combobox", { name: "Status" });
 
     fireEvent.change(colour, { target: { value: "white" } });
     expect(producers()).toEqual(["Clos des Alouettes", "Cave Lumière"]);
     fireEvent.change(colour, { target: { value: "" } });
 
-    fireEvent.change(place, { target: { value: JSON.stringify(["France", ""]) } });
+    fireEvent.change(place, { target: { value: JSON.stringify(["France"]) } });
     expect(producers()).toEqual(["Clos des Alouettes", "Mas de la Garrigue", "Cave Lumière"]);
-    fireEvent.change(place, { target: { value: JSON.stringify(["France", "Loire"]) } });
+    fireEvent.change(place, { target: { value: JSON.stringify(["France", "Loire Valley"]) } });
     expect(producers()).toEqual(["Clos des Alouettes"]);
-    expect(window.location.search).toBe("?country=France&region=Loire");
+    expect(new URLSearchParams(window.location.search).get("place")).toBe("France›Loire Valley");
+    // A rung the wine never named: the table knows Sancerre sits under the Centre-Loire.
+    fireEvent.change(place, { target: { value: JSON.stringify(["France", "Loire Valley", "Centre-Loire"]) } });
+    expect(producers()).toEqual(["Clos des Alouettes"]);
     fireEvent.change(place, { target: { value: "" } });
 
     fireEvent.change(status, { target: { value: "hold" } });
@@ -193,7 +196,22 @@ describe("cellar list", () => {
     render(<Cellar wines={CELLAR} year={2026} />);
     const options = (name: string) => within(screen.getByRole("combobox", { name })).getAllByRole("option").map((o) => o.textContent?.trim());
     expect(options("Color")).toEqual(["Any color", "Red", "White"]);
-    expect(options("Country or region")).toEqual(["Anywhere", "Australia", "Barossa", "France", "Loire", "Rhône", "Italy", "Tuscany", "Portugal", "Douro"]);
+    // Every rung from the country down, with its bottles; the table supplies the rungs a wine does not name.
+    expect(options("Place")).toEqual([
+      "Anywhere",
+      "Australia (1)",
+      "South Australia (1)",
+      "Barossa (1)",
+      "France (9)",
+      "Loire Valley (2)",
+      "Centre-Loire (2)",
+      "Sancerre (2)",
+      "Rhône Valley (6)",
+      "Italy (3)",
+      "Tuscany (3)",
+      "Portugal (1)",
+      "Douro (1)",
+    ]);
     expect(options("Status")).toEqual(["Any status", "Past", "Drink up", "Peak", "Ready", "Hold", "No window yet"]);
   });
 

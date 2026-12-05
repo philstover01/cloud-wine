@@ -35,7 +35,11 @@ export type WineDetails = {
   vintage: number | null;
   appellation: string | null;
   region: string | null;
+  /** Between the region and the appellation ("Central Coast", "Montalcino"). Left out or null when not known. */
+  subRegion?: string | null;
   country: string | null;
+  /** A vineyard or cru the label names ("Vigna Piaggia"). Left out or null when it names none. */
+  vineyard?: string | null;
   grapes: string[];
   colour: WineColour | null;
   /** Free text: still, sparkling, fortified, sweet… */
@@ -73,9 +77,24 @@ export type SourceSubject = (typeof SOURCE_SUBJECTS)[number];
 export type ResearchDetails = {
   appellation: string | null;
   region: string | null;
+  /** Between the region and the appellation. Left out or null when the research could not say. */
+  subRegion?: string | null;
   country: string | null;
+  /** A vineyard or cru this wine comes from, when the research found one named for it. */
+  vineyard?: string | null;
   grapes: string[];
 };
+
+/**
+ * One area the grapes come from, for a wine labeled with a whole state or
+ * country because it blends several areas ("California", "Vin de France"):
+ * "Sonoma County", with the page that says so when there is one. Never a
+ * narrower appellation for the wine itself.
+ */
+export type GrapeSource = { area: string; source: ResearchSource | null };
+
+/** Most areas a list of where the grapes come from holds. */
+export const MAX_GRAPE_SOURCES = 5;
 
 /**
  * A short profile of the wine, written in the app's own words from what the
@@ -113,6 +132,8 @@ export type ResearchResult = {
   details?: ResearchDetails | null;
   /** About the wine itself, in the app's own words. Left out or null when the research found nothing reliable. */
   profile?: WineProfile | null;
+  /** Where the grapes come from, when the wine's place is a whole state or country. Left out or empty otherwise. */
+  grapeSources?: GrapeSource[] | null;
 };
 
 /** One bottle that is in the cellar and could be opened. */

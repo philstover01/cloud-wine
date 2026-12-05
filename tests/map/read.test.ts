@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addBottle, createWine, getWine, updateBottle } from "@/lib/db";
+import { addBottle, addResearch, createWine, getWine, updateBottle } from "@/lib/db";
 import { mapPins } from "@/lib/map/pins";
 import { mapBottles } from "@/lib/map/read";
 import { type TempDatabase, openTempDatabase } from "../db/helpers";
@@ -32,6 +32,8 @@ describe("the map's bottles, from the database", () => {
       country: "Italy",
       lat: 44.61,
       lng: 7.94,
+      // The table supplies the rungs the wine does not name.
+      path: ["Italy", "Piedmont", "Langhe", "Barolo"],
       inCellar: true,
     });
     expect(bottles[1].inCellar).toBe(false);
@@ -64,6 +66,22 @@ describe("the map's bottles, from the database", () => {
     // The wines' own points are not changed.
     expect(getWine(db, first.id)).toMatchObject({ lat: 35.6, lng: -120.7 });
     expect(getWine(db, second.id)).toMatchObject({ lat: 38.3, lng: -122.3 });
+  });
+
+  it("shows a wine that is simply \"California\" where research says its grapes come from, when the table knows the area", () => {
+    const { db } = temp;
+    const blend = createWine(db, { producer: "Harbor Light Cellars", name: "Coastline", vintage: 2021, appellation: "California", country: "USA" });
+    const plain = createWine(db, { producer: "Halden Brook", name: "Estate Red", vintage: 2021, appellation: "California", country: "USA" });
+    const unknown = createWine(db, { producer: "Lark Hollow", name: "Red", vintage: 2020, appellation: "California", country: "USA" });
+    for (const wine of [blend, plain, unknown]) addBottle(db, { wineId: wine.id });
+    const research = { rung: 3 as const, confidence: "low" as const, reason: "A blend." };
+    addResearch(db, { wineId: blend.id, ...research, grapeSources: [{ area: "Nowhere Known", source: null }, { area: "Sonoma County", source: null }] });
+    addResearch(db, { wineId: unknown.id, ...research, grapeSources: [{ area: "Nowhere Known", source: null }] });
+
+    const [first, second, third] = mapBottles(db);
+    expect(first).toMatchObject({ lat: 38.5, lng: -122.85, area: "Sonoma County", path: ["United States", "California"] });
+    expect(second).toMatchObject({ lat: 37, lng: -120, area: "California" });
+    expect(third).toMatchObject({ lat: 37, lng: -120, area: "California" });
   });
 
   it("is empty for an empty database", () => {

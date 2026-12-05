@@ -1,5 +1,6 @@
 "use client";
 
+import { PlaceSelect } from "@/components/PlaceSelect";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -52,13 +53,6 @@ const wineAddress = (wine: CellarWine) => `/wines/${wine.id}`;
 
 const vintageOf = (wine: CellarWine) => wine.vintage ?? "NV";
 
-// A country or region as a <select> value.
-const placeValue = (country: string, region: string) => (country === "" && region === "" ? "" : JSON.stringify([country, region]));
-function readPlace(value: string): Pick<CellarFilters, "country" | "region"> {
-  if (value === "") return { country: "", region: "" };
-  const [country, region] = JSON.parse(value) as [string, string];
-  return { country, region };
-}
 
 /** The newest label photo of a wine, or a quiet bottle shape when it has none. */
 export function LabelPhoto({ wine, className }: { wine: CellarWine; className: string }) {
@@ -291,30 +285,7 @@ export function Cellar({ wines, year, initialFilters = NO_FILTERS, pollMs = 4000
                 ))}
               </select>
             </label>
-            <label>
-              <span className="sr-only">Country or region</span>
-              <select
-                value={placeValue(filters.country, filters.region)}
-                onChange={(event) => change(readPlace(event.target.value))}
-                className={SELECT}
-              >
-                <option value="">Anywhere</option>
-                {places.flatMap(({ country, regions }) => [
-                  ...(country === ""
-                    ? []
-                    : [
-                        <option key={placeValue(country, "")} value={placeValue(country, "")}>
-                          {country}
-                        </option>,
-                      ]),
-                  ...regions.map((region) => (
-                    <option key={placeValue(country, region)} value={placeValue(country, region)}>
-                      {country === "" ? region : ` ${region}`}
-                    </option>
-                  )),
-                ])}
-              </select>
-            </label>
+            <PlaceSelect places={places} value={filters.place} onChange={(place) => change({ place })} className={SELECT} />
             <label>
               <span className="sr-only">Status</span>
               <select

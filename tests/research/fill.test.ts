@@ -129,16 +129,45 @@ describe("the point on the map when research fills in a place", () => {
   });
 
   it("moves the point when the fuller place is one the table has", async () => {
-    // Typed in as "California" only, so it sits on the table's point for the whole state.
-    const california = tablePoint({ appellation: null, region: "California", country: null });
-    const wine = createWine(temp.db, { ...bareLabel, region: "California", ...california });
+    // Typed in as "Santa Barbara County" only, so it sits on the table's point for the county.
+    const county = tablePoint({ appellation: null, region: "Santa Barbara County", country: null });
+    const wine = createWine(temp.db, { ...bareLabel, region: "Santa Barbara County", ...county });
 
     await researchAndStore(temp.db, wine.id, {
       provider: providerFinding({ appellation: "Sta. Rita Hills", region: "Central Coast", country: "United States", grapes: [] }),
     });
-    expect(now(wine.id)).toMatchObject({ appellation: "Sta. Rita Hills", region: "California", country: "United States" });
-    expect(point(wine.id)).toEqual(tablePoint({ appellation: "Sta. Rita Hills", region: "California", country: "United States" }));
-    expect(point(wine.id)).not.toEqual(california);
+    expect(now(wine.id)).toMatchObject({ appellation: "Sta. Rita Hills", region: "Santa Barbara County", country: "United States" });
+    expect(point(wine.id)).toEqual(tablePoint({ appellation: "Sta. Rita Hills", country: "United States" }));
+    expect(point(wine.id)).not.toEqual(county);
+  });
+
+  it.each([
+    { region: "California", appellation: null },
+    { region: null, appellation: "California" },
+    { region: null, appellation: "Vin de France" },
+  ])("never gives a wine labeled with a whole state or country a narrower place: %o", async (place) => {
+    const wine = createWine(temp.db, { ...bareLabel, ...place, country: null });
+    await researchAndStore(temp.db, wine.id, {
+      provider: providerFinding({
+        appellation: "Sta. Rita Hills",
+        region: "Central Coast",
+        subRegion: "Santa Ynez Valley",
+        vineyard: "Some Vineyard",
+        country: "United States",
+        grapes: ["Pinot Noir"],
+      }),
+    });
+    expect(now(wine.id)).toMatchObject({ ...place, subRegion: null, vineyard: null, country: "United States", grapes: ["Pinot Noir"] });
+    expect(now(wine.id).fromResearch).toEqual(["country", "grapes"]);
+  });
+
+  it("fills the sub-region and the vineyard when the label left them out", async () => {
+    const wine = createWine(temp.db, { ...bareLabel, appellation: "Barolo", country: "Italy" });
+    await researchAndStore(temp.db, wine.id, {
+      provider: providerFinding({ ...barolo, subRegion: "Langhe", vineyard: "Cannubi" }),
+    });
+    expect(now(wine.id)).toMatchObject({ appellation: "Barolo", subRegion: "Langhe", vineyard: "Cannubi" });
+    expect(now(wine.id).fromResearch).toEqual(["vineyard", "subRegion", "region", "grapes"]);
   });
 
   it("takes the research's point when the table does not have the place and the wine has no point", async () => {
@@ -257,7 +286,14 @@ describe("what the model is asked for and what is taken from it", () => {
   it("asks for the details in the schema and the instructions", () => {
     const schema = RESEARCH_SCHEMA as { properties: Record<string, { properties?: object }>; required: string[] };
     expect(schema.required).toContain("details");
-    expect(Object.keys(schema.properties.details.properties!)).toEqual(["appellation", "region", "country", "grapes"]);
+    expect(Object.keys(schema.properties.details.properties!)).toEqual([
+      "appellation",
+      "region",
+      "subRegion",
+      "country",
+      "vineyard",
+      "grapes",
+    ]);
     expect(researchInstructions(2026)).toContain("- details:");
   });
 

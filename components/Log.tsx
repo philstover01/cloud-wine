@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { WINE_COLOURS, type WineColour } from "@/lib/ai/types";
+import { PlaceSelect } from "@/components/PlaceSelect";
 import { cellarPlaces, countOf } from "@/lib/cellar/list";
 import {
   DEFAULT_LOG_SORT,
@@ -61,13 +62,6 @@ function placeOf(line: LogLine): string {
   return parts.join(" · ");
 }
 
-// A country or region as a <select> value.
-const placeValue = (country: string, region: string) => (country === "" && region === "" ? "" : JSON.stringify([country, region]));
-function readPlace(value: string): Pick<LogFilters, "country" | "region"> {
-  if (value === "") return { country: "", region: "" };
-  const [country, region] = JSON.parse(value) as [string, string];
-  return { country, region };
-}
 
 function LogRow({ line }: { line: LogLine }) {
   const place = placeOf(line);
@@ -127,7 +121,7 @@ export function Log({ bottles, initialView = NO_VIEW }: LogProps) {
   const { filters, sort } = view;
   const change = (changes: Partial<LogFilters>) => setView((previous) => ({ ...previous, filters: { ...previous.filters, ...changes } }));
 
-  const places = useMemo(() => cellarPlaces(bottles), [bottles]);
+  const places = useMemo(() => cellarPlaces(bottles.map((bottle) => ({ ...bottle, bottles: 1 }))), [bottles]);
   const colours = useMemo(() => WINE_COLOURS.filter((colour) => bottles.some((bottle) => bottle.colour === colour)), [bottles]);
   const matching = useMemo(() => filterLog(bottles, filters), [bottles, filters]);
   const lines = useMemo(() => logLines(sortLog(matching, sort)), [matching, sort]);
@@ -195,26 +189,7 @@ export function Log({ bottles, initialView = NO_VIEW }: LogProps) {
                 ))}
               </select>
             </label>
-            <label>
-              <span className="sr-only">Country or region</span>
-              <select value={placeValue(filters.country, filters.region)} onChange={(event) => change(readPlace(event.target.value))} className={SELECT}>
-                <option value="">Anywhere</option>
-                {places.flatMap(({ country, regions }) => [
-                  ...(country === ""
-                    ? []
-                    : [
-                        <option key={placeValue(country, "")} value={placeValue(country, "")}>
-                          {country}
-                        </option>,
-                      ]),
-                  ...regions.map((region) => (
-                    <option key={placeValue(country, region)} value={placeValue(country, region)}>
-                      {country === "" ? region : ` ${region}`}
-                    </option>
-                  )),
-                ])}
-              </select>
-            </label>
+            <PlaceSelect places={places} value={filters.place} onChange={(place) => change({ place })} className={SELECT} />
             <label>
               <span className="sr-only">Order</span>
               <select value={sort} onChange={(event) => setView((previous) => ({ ...previous, sort: event.target.value as LogSort }))} className={SELECT}>

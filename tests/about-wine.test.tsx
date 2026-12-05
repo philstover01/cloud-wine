@@ -1,3 +1,4 @@
+import { placeLadder } from "@/lib/origins/ladder";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -42,6 +43,9 @@ function wineFrom(fixture: StubFixture, changes: Partial<ResearchEntry> = {}): W
   return {
     id: 12,
     ...fixture.label,
+    subRegion: fixture.label.subRegion ?? null,
+    vineyard: fixture.label.vineyard ?? null,
+    ladder: placeLadder(fixture.label),
     grapes: [...fixture.label.grapes],
     fromResearch: [],
     photo: null,
