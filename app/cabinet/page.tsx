@@ -47,6 +47,9 @@ export default async function CabinetPage({ searchParams }: CabinetPageProps) {
           </p>
           <CabinetView picture={picture} found={found} />
           <nav aria-label="Cabinet" className="flex flex-wrap gap-x-6">
+            <Link href="/cabinet/walk" className={QUIET_LINK}>
+              Walk the rack
+            </Link>
             <Link href="/cabinet/setup" className={QUIET_LINK}>
               Change the layout
             </Link>
