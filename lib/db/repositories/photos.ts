@@ -29,3 +29,8 @@ export function getPhotoByPath(db: Db, path: string): Photo | undefined {
 export function updatePhoto(db: Db, id: number, changes: Pick<PhotoInput, "path">): Photo | undefined {
   return db.update(photos).set(changes).where(eq(photos.id, id)).returning().get();
 }
+
+/** Every record of a stored file: one per bottle that shares the photo (several bottles from one photo). */
+export function listPhotosByPath(db: Db, path: string): Photo[] {
+  return db.select().from(photos).where(eq(photos.path, path)).orderBy(asc(photos.id)).all();
+}

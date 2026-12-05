@@ -86,7 +86,7 @@ describe("confirm screen", () => {
 
     expect(await screen.findByRole("heading", { name: "Added to the cellar" })).toBeInTheDocument();
     expect(screen.getByText("Castello Vennaro Rocche Alte 2018")).toBeInTheDocument();
-    expect(screen.getByText("A new wine for the list.")).toBeInTheDocument();
+    expect(screen.getByText("1 bottle added. A new wine for the list.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Change this wine" })).toHaveAttribute("href", "/wines/1/edit");
     expect(screen.getByRole("link", { name: "Add another bottle" })).toHaveAttribute("href", "/add");
 
@@ -95,6 +95,7 @@ describe("confirm screen", () => {
       body: {
         photoId: PHOTO,
         wine: { ...barolo, vintage: 2018, grapes: ["Nebbiolo", "Barbera"], colour: null },
+        quantity: 1,
       },
     });
   });
@@ -108,7 +109,7 @@ describe("confirm screen", () => {
     await screen.findByLabelText("Producer");
     submit();
 
-    expect(await screen.findByText("You already had this wine. That makes 2 bottles in the cellar.")).toBeInTheDocument();
+    expect(await screen.findByText("1 bottle added, now 2 in the cellar.")).toBeInTheDocument();
   });
 
   it("non-vintage switches the year off and saves the wine without one", async () => {

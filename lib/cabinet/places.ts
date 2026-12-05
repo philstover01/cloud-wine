@@ -23,13 +23,16 @@ import { type BottleSpot, addressIn, cabinetLayout, placesByBottle, placesByWine
 import {
   type CabinetPicture,
   type PlacedBottle,
+  type Position,
   type RowShape,
   type Slot,
   inFrontOf,
   placeAddress,
+  type RunStop,
   placeIsFree,
   reachOrder,
   rowCapacity,
+  runOfPlaces,
 } from "./layout";
 
 /**
@@ -101,6 +104,45 @@ export function assignPlace(db: Db, bottleId: number, rowId: number, slot: Slot,
     }
     setBottlePlace(tx, bottleId, { rowId, ...slot }, clock);
     return { ok: true, address: placeAddress({ cabinet: where.cabinet, section: where.section, row }, slot) };
+  });
+}
+
+export type PlacedRun =
+  | { ok: true; placed: { bottleId: number; position: Position; address: string }[]; stopped: RunStop | null; rowNumber: number }
+  | { ok: false; reason: "not-found" | "not-in-cellar" | "no-such-place" | "taken" | "full" };
+
+/**
+ * Several bottles added together go in consecutive places from the one
+ * chosen (`runOfPlaces`), in the order given. Bottles past a taken place or
+ * the end of the row are left with no place (any place they had is let go),
+ * and the answer says why, so the
+ * person can place them by hand. Refused outright when the first place is
+ * not free.
+ */
+export function placeRun(db: Db, bottleIds: readonly number[], rowId: number, slot: Slot, clock: Clock = systemClock): PlacedRun {
+  return transaction(db, (tx): PlacedRun => {
+    for (const bottleId of bottleIds) {
+      const bottle = getBottle(tx, bottleId);
+      if (!bottle) return { ok: false, reason: "not-found" };
+      if (bottle.status !== "in_cellar") return { ok: false, reason: "not-in-cellar" };
+    }
+    const where = rowIndex(cabinetLayout(tx)).get(rowId);
+    if (!where) return { ok: false, reason: "no-such-place" };
+    const { row } = where;
+    const start = row.bin !== null ? { across: null, depth: null } : slot;
+    if (row.bin === null && !(start.across !== null && start.depth !== null && start.across >= 1 && start.depth >= 1 && start.across <= row.across && start.depth <= row.depth)) {
+      return { ok: false, reason: "no-such-place" };
+    }
+    const run = runOfPlaces(row, start, bottleIds.length, listBottlePlaces(tx), bottleIds);
+    if (run.places.length === 0) return { ok: false, reason: row.bin !== null ? "full" : "taken" };
+    // Let go of any places these bottles had first, so moving them along a row never puts two in one slot.
+    clearBottlePlaces(tx, [...bottleIds]);
+    const placed = run.places.map((position, index) => {
+      const bottleId = bottleIds[index];
+      setBottlePlace(tx, bottleId, position, clock);
+      return { bottleId, position, address: placeAddress({ cabinet: where.cabinet, section: where.section, row }, position) };
+    });
+    return { ok: true, placed, stopped: run.stopped, rowNumber: row.number };
   });
 }
 

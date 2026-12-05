@@ -5,6 +5,8 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 
 import type { WineDetails } from "@/lib/ai/types";
 import { EMPTY_FORM, type FormValues, WineMainFields, WineMoreFields, toForm, toPayload } from "@/components/WineFields";
 import { PageHeading } from "@/components/PageHeading";
+import { QuantityField } from "@/components/QuantityField";
+import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 import { type CabinetPicture, type LayoutSection, type Occupant, sectionPlaces, placeIsFree } from "@/lib/cabinet/layout";
 import {
   MAX_WALK_SAVE,
@@ -17,11 +19,13 @@ import {
   markSaved,
   newWalk,
   parseWalk,
+  rowOf,
   stopWords,
   unsavedBottles,
   walkBack,
   walkProgress,
   walkRecord,
+  walkRecordCount,
   walkStop,
 } from "@/lib/cabinet/walk";
 import { downscalePhoto } from "@/lib/photos/downscale";
@@ -125,6 +129,8 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
   const [atEnd, setAtEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [savedCount, setSavedCount] = useState(0);
+  // How many bottles of the wine sit from this place on: a count moves the walk on that many places.
+  const [here, setHere] = useState("1");
   const [chosenSection, setChosenSection] = useState<number>(sections[0]?.id ?? 0);
   const [chosenRow, setChosenRow] = useState<number>(() => (sections[0] ? firstOpenRow(sections[0], picture.placed) : 1));
   const nextKey = useRef(0);
@@ -237,10 +243,25 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
 
   function record(kind: WalkKind, file?: File) {
     if (!walk || !section) return;
-    const key = `place-${nextKey.current++}`;
-    const next = walkRecord(section, walk, occupants, kind, key);
+    const key = `place-${nextKey.current}`;
+    const count = parseQuantity(here, ADD_RANGE);
+    let next: Walk;
+    let shortBy: string | null = null;
+    if (kind !== "empty" && count.ok && count.quantity > 1) {
+      const rowNumber = rowOf(section, walkStop(section, walk, occupants) ?? { rowId: -1, across: null, depth: null })?.number;
+      const many = walkRecordCount(section, walk, occupants, kind, count.quantity, () => `place-${nextKey.current++}`);
+      next = many.walk;
+      if (many.rowEnded && rowNumber !== undefined) {
+        const left = count.quantity - many.recorded;
+        shortBy = `${many.recorded} in row ${rowNumber}, which is full from there. Walk on for the other ${left === 1 ? "one" : left}.`;
+      }
+    } else {
+      nextKey.current += 1;
+      next = walkRecord(section, walk, occupants, kind, key);
+    }
+    setHere("1");
     if (next === walk) return;
-    setNotice(null);
+    setNotice(shortBy);
     setWalk(next);
     if (kind !== "photo" || !file) return;
     setShots((all) => ({
@@ -531,7 +552,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
   const failed = recent.map((entry) => shots[entry.key]).find((shot) => shot?.step === "failed");
 
   return (
-    <section className="flex flex-col gap-4 pb-72">
+    <section className="flex flex-col gap-4 pb-[22rem]">
       <PageHeading>Walk the rack</PageHeading>
       <div className="flex flex-col gap-1">
         <div
@@ -616,6 +637,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
                   if (file) record("photo", file);
                 }}
               />
+              <QuantityField inline label="How many bottles?" value={here} onChange={setHere} range={ADD_RANGE} />
               <label
                 htmlFor={inputId}
                 className={`${PRIMARY} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky`}
