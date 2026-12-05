@@ -401,3 +401,6 @@
 
 ## 2026-12-05 — no ready work
 - PRs #40 to #45 are open and clean against `main`, so there was nothing to repair. Every ticket in QUEUE.md is `done` or `in-review`; none is `ready`. Stopped.
+
+## 2026-12-05 — no ready work
+- No worker PRs are open (#40 to #45 are merged), so there was nothing to repair. Every ticket in QUEUE.md is `done`; none is `ready`. Stopped.
