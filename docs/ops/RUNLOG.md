@@ -376,3 +376,6 @@
 - Verified: lint, typecheck, test (106 files, 1628 tests) and build all pass. Playwright at 375×812 against the demo: no sideways scroll on `/value`, the home screen or the wine page. Not verified: a live model returning prices.
 - Decisions (details in the PR): research keeps a price only with a real source page; paid is not asked in rapid add, Walk the rack or import yet; the export gives a wine's current estimate on every one of its bottles.
 - Nothing added to INBOX. Next eligible: none `ready`; workers wait on reviews of #40 to #44.
+
+## 2026-12-04 — no ready work
+- PRs #40 to #44 are open and clean against `main`, so there was nothing to repair. Every ticket in QUEUE.md is `done` or `in-review`; none is `ready`. Stopped.
