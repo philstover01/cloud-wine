@@ -294,7 +294,7 @@ Pick rules are in AGENT_OPS.md. Statuses: ready · in-progress · in-review · d
 - acceptance: the walk order, "Same wine as the last one", "Empty", "Back one" and resume tested; saving puts each bottle in its position and never puts two bottles in one slot; usable one-handed at 375px.
 
 ### CW-80 — What the cellar is worth
-- status: in-progress
+- status: in-review (PR #44)
 - depends_on: —
 - goal: (1) Optional "what you paid" per bottle, entered when adding or later. (2) Research also returns an estimated current retail price range per bottle in US dollars for the wine and vintage, with the sources it came from and the date; shown on the wine page as an estimate with its own confidence, never as an appraisal. (3) A "Cellar value" line on the cellar home and a value screen under More: estimated total, total paid where known, the most valuable bottles, and value by status (so "worth the most and past its best" stands out). (4) Estimates refresh when research is run again, and a wine with no reliable price shows "No price found", never a guess. (5) Include paid and estimated value in the CSV and JSON export.
 - acceptance: totals tested with missing prices; mapping tests for the price range and sources; wording test that the page says "estimate".
