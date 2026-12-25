@@ -4,7 +4,9 @@ import {
   AiConfigurationError,
   AiError,
   AiNotPermittedError,
+  AiPhotoError,
   AiRateLimitError,
+  AiTimeoutError,
   AiResponseError,
   AiSignInRequiredError,
   AiUnavailableError,
@@ -347,13 +349,14 @@ describe("structured errors", () => {
       let attempts = 0;
       const recovering = await setup(() => {
         attempts += 1;
-        return attempts < 3 ? failure(code, 503)() : sse(completed(label));
+        return attempts < 3 ? failure(code, 503)() : sse(completed(JSON.stringify({ picks: [] })));
       });
-      expect(await recovering.ai.readLabel(jpeg)).toEqual(wine);
+      const cellar = [{ bottleId: 1, wine, status: null }];
+      expect(await recovering.ai.recommend(cellar, { description: "Supper" })).toEqual({ picks: [] });
       expect(recovering.waits).toEqual([1000, 4000]);
 
       const down = await setup(failure(code, 503));
-      await expect(down.ai.readLabel(jpeg)).rejects.toBeInstanceOf(AiUnavailableError);
+      await expect(down.ai.researchWine(wine)).rejects.toBeInstanceOf(AiUnavailableError);
       expect(down.mock.calls(RESPONSES)).toHaveLength(3);
       expect((await readCredentials(down.account!.id, { dataDir: down.dataDir }))?.refreshToken).toBe("refresh-secret-1");
     },
@@ -442,11 +445,30 @@ describe("structured errors", () => {
     expect((refused as Error).message).not.toContain("diagnostic");
 
     const unavailable = await setup(detail(503));
-    await expect(unavailable.ai.readLabel(jpeg)).rejects.toBeInstanceOf(AiUnavailableError);
+    await expect(unavailable.ai.researchWine(wine)).rejects.toBeInstanceOf(AiUnavailableError);
     expect(unavailable.mock.calls(RESPONSES)).toHaveLength(3);
 
     const unauthorised = await setup(detail(401), { routes: { [TOKEN]: () => json({ error: "invalid_grant" }, 400) } });
     await expect(unauthorised.ai.readLabel(jpeg)).rejects.toBeInstanceOf(AiSignInRequiredError);
+  });
+
+  it("a label read is asked for once: the phone does the one retry itself", async () => {
+    const down = await setup(failure("subscription_sharing_usage_unavailable", 503));
+    const error = await down.ai.readLabel(jpeg).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AiUnavailableError);
+    expect(error).toMatchObject({ code: "subscription_sharing_usage_unavailable", requestId: "req_test_123" });
+    expect(down.mock.calls(RESPONSES)).toHaveLength(1);
+    expect(down.waits).toEqual([]);
+
+    const slow = await setup(() => {
+      throw new DOMException("timed out", "TimeoutError");
+    });
+    await expect(slow.ai.readLabel(jpeg)).rejects.toBeInstanceOf(AiTimeoutError);
+  });
+
+  it("a photo it cannot open is told apart from other refusals", async () => {
+    const { ai } = await setup(failure("invalid_image_format", 400));
+    await expect(ai.readLabel(jpeg)).rejects.toBeInstanceOf(AiPhotoError);
   });
 
   it("a plain 429 is an ordinary slow-down with the wait the server gave", async () => {

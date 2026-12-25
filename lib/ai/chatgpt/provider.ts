@@ -9,8 +9,10 @@ import {
   AiConfigurationError,
   AiError,
   AiSignInRequiredError,
+  AiTimeoutError,
   AiUnavailableError,
   AiUnsupportedError,
+  LABEL_TIMEOUT_MS,
   type AiProvider,
 } from "../types";
 import { parseLabelRead, parseRecommendation, parseResearch, type ResponsesOutput } from "../openai/mapping";
@@ -88,7 +90,7 @@ export function createChatGptProvider(options: ChatGptProviderOptions = {}): AiP
     return slug;
   }
 
-  async function post(accessToken: string, body: PlanUsageRequest): Promise<ResponsesOutput> {
+  async function post(accessToken: string, body: PlanUsageRequest, timeoutMs: number): Promise<ResponsesOutput> {
     assertPlanUsageRequest(body);
     let response: Response;
     try {
@@ -100,11 +102,12 @@ export function createChatGptProvider(options: ChatGptProviderOptions = {}): AiP
           accept: "text/event-stream",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+        signal: AbortSignal.timeout(options.timeoutMs ?? timeoutMs),
       });
     } catch (cause) {
       const timedOut = cause instanceof Error && cause.name === "TimeoutError";
-      throw new AiError(timedOut ? "ChatGPT took too long to answer." : "Could not reach ChatGPT. Check the network connection.");
+      if (timedOut) throw new AiTimeoutError("ChatGPT took too long to answer.");
+      throw new AiError("Could not reach ChatGPT. Check the network connection.", { code: "unreachable" });
     }
     try {
       if (!response.ok) throw await errorFromResponse(response);
@@ -118,8 +121,14 @@ export function createChatGptProvider(options: ChatGptProviderOptions = {}): AiP
     }
   }
 
-  /** Send one operation, handling the recoveries the reference allows. `build` gets the account's model. */
-  async function run(build: (model: string) => PlanUsageRequest): Promise<ResponsesOutput> {
+  /**
+   * Send one operation, handling the recoveries the reference allows. `build`
+   * gets the account's model. A label read is `quick`: it has less time, and
+   * is not waited on and tried again here, because the phone does that once
+   * itself (`lib/labels/read.ts`).
+   */
+  async function run(build: (model: string) => PlanUsageRequest, quick = false): Promise<ResponsesOutput> {
+    const waitsAllowed = quick ? 0 : retryDelays.length;
     const id = await account();
     let accessToken = await getAccessToken(id, session);
     let refreshed = false;
@@ -129,7 +138,7 @@ export function createChatGptProvider(options: ChatGptProviderOptions = {}): AiP
     for (;;) {
       try {
         const body = build(await model(id, accessToken));
-        return await post(accessToken, dropTextFormat ? withoutTextFormat(body) : body);
+        return await post(accessToken, dropTextFormat ? withoutTextFormat(body) : body, quick ? LABEL_TIMEOUT_MS : DEFAULT_TIMEOUT_MS);
       } catch (error) {
         if (error instanceof PlanUnauthorizedError) {
           if (error.requestId) (options.log ?? console.warn)(`[cloud-wine] ChatGPT refused a request's sign-in (request ${error.requestId}).`);
@@ -141,6 +150,7 @@ export function createChatGptProvider(options: ChatGptProviderOptions = {}): AiP
           }
           throw new AiError(
             "ChatGPT did not accept the sign-in for this request, even after refreshing it. Try again later; if it keeps happening, sign out and sign in again on the host.",
+            { code: error.code, requestId: error.requestId },
           );
         }
         // The JSON-schema format is the one part we can do without: the prompt asks for JSON anyway.
@@ -149,7 +159,7 @@ export function createChatGptProvider(options: ChatGptProviderOptions = {}): AiP
           dropTextFormat = true;
           continue;
         }
-        if (error instanceof AiUnavailableError && waits < retryDelays.length) {
+        if (error instanceof AiUnavailableError && waits < waitsAllowed) {
           await sleep(retryDelays[waits]);
           waits += 1;
           continue;
@@ -163,7 +173,7 @@ export function createChatGptProvider(options: ChatGptProviderOptions = {}): AiP
     name: "chatgpt",
 
     async readLabel(image) {
-      const output = await run((slug) => buildReadLabelRequest(slug, image));
+      const output = await run((slug) => buildReadLabelRequest(slug, image), true);
       return parseLabelRead(output.text, currentYear());
     },
 

@@ -193,26 +193,36 @@ export interface AiProvider {
   recommend(cellar: CellarBottle[], occasion: Occasion): Promise<Recommendation>;
 }
 
+/** Extra detail a provider can attach to an error: its own code and a request id for support. */
+export type AiErrorDetail = { code?: string | null; requestId?: string | null };
+
 /** Base class for anything that goes wrong behind the seam. */
 export class AiError extends Error {
-  constructor(message: string) {
+  /** The provider's own error code, when it gave one. */
+  readonly code: string | null;
+  /** The provider's request id, when it gave one. Safe to log. */
+  readonly requestId: string | null;
+
+  constructor(message: string, detail: AiErrorDetail = {}) {
     super(message);
     this.name = "AiError";
+    this.code = detail.code ?? null;
+    this.requestId = detail.requestId ?? null;
   }
 }
 
 /** The provider is not set up correctly (unknown `AI_PROVIDER`, missing key…). */
 export class AiConfigurationError extends AiError {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, detail: AiErrorDetail = {}) {
+    super(message, detail);
     this.name = "AiConfigurationError";
   }
 }
 
 /** The provider answered, but not with something the app can use. */
 export class AiResponseError extends AiError {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, detail: AiErrorDetail = {}) {
+    super(message, detail);
     this.name = "AiResponseError";
   }
 }
@@ -222,31 +232,42 @@ export class AiRateLimitError extends AiError {
   /** How long the provider asked us to wait, when it said. */
   readonly retryAfterSeconds: number | null;
 
-  constructor(message: string, retryAfterSeconds: number | null = null) {
-    super(message);
+  constructor(message: string, retryAfterSeconds: number | null = null, detail: AiErrorDetail = {}) {
+    super(message, detail);
     this.name = "AiRateLimitError";
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
-/** Extra detail a provider can attach to an error: its own code and a request id for support. */
-export type AiErrorDetail = { code?: string | null; requestId?: string | null };
-
-class AiDetailedError extends AiError {
-  /** The provider's own error code, when it gave one. */
-  readonly code: string | null;
-  /** The provider's request id, when it gave one. Safe to log. */
-  readonly requestId: string | null;
-
+/** The provider did not answer in time. */
+export class AiTimeoutError extends AiError {
   constructor(message: string, detail: AiErrorDetail = {}) {
-    super(message);
-    this.code = detail.code ?? null;
-    this.requestId = detail.requestId ?? null;
+    super(message, { ...detail, code: detail.code ?? "timeout" });
+    this.name = "AiTimeoutError";
   }
 }
 
-/** Nobody is signed in for this request, or the sign-in has lapsed. Sign in again on the host. */
-export class AiSignInRequiredError extends AiDetailedError {
+/** The provider could not open the photo it was sent. Another photo may do. */
+export class AiPhotoError extends AiError {
+  constructor(message: string, detail: AiErrorDetail = {}) {
+    super(message, detail);
+    this.name = "AiPhotoError";
+  }
+}
+
+/** True for the codes the Responses API gives for a picture it cannot open. */
+export const isPhotoErrorCode = (code: string | null | undefined): boolean =>
+  /^(invalid_image|image_parse|invalid_base64_image|unsupported_image|empty_image)/.test(code ?? "");
+
+/**
+ * How long one label read may take. Shorter than research: somebody is
+ * standing at the cabinet, and a phone's browser gives up on a request that
+ * has been silent for about a minute.
+ */
+export const LABEL_TIMEOUT_MS = 45_000;
+
+/** The person has to sign in (again) with ChatGPT on the host before AI can be used. */
+export class AiSignInRequiredError extends AiError {
   constructor(message: string, detail: AiErrorDetail = {}) {
     super(message, detail);
     this.name = "AiSignInRequiredError";
@@ -257,7 +278,7 @@ export class AiSignInRequiredError extends AiDetailedError {
  * The plan's usage limit is spent. Pause and show why; this is not a retry.
  * There is no reset time to show: the provider does not give one.
  */
-export class AiUsageLimitError extends AiDetailedError {
+export class AiUsageLimitError extends AiError {
   constructor(message: string, detail: AiErrorDetail = {}) {
     super(message, detail);
     this.name = "AiUsageLimitError";
@@ -265,7 +286,7 @@ export class AiUsageLimitError extends AiDetailedError {
 }
 
 /** The provider is temporarily unavailable. Credentials are kept; try again later. */
-export class AiUnavailableError extends AiDetailedError {
+export class AiUnavailableError extends AiError {
   constructor(message: string, detail: AiErrorDetail = {}) {
     super(message, detail);
     this.name = "AiUnavailableError";
@@ -273,7 +294,7 @@ export class AiUnavailableError extends AiDetailedError {
 }
 
 /** The account or the grant does not allow this. Retrying or signing in again will not help. */
-export class AiNotPermittedError extends AiDetailedError {
+export class AiNotPermittedError extends AiError {
   constructor(message: string, detail: AiErrorDetail = {}) {
     super(message, detail);
     this.name = "AiNotPermittedError";
@@ -281,7 +302,7 @@ export class AiNotPermittedError extends AiDetailedError {
 }
 
 /** The provider refused part of the request (an image, web search…). `param` names the part. */
-export class AiUnsupportedError extends AiDetailedError {
+export class AiUnsupportedError extends AiError {
   readonly param: string | null;
 
   constructor(message: string, param: string | null = null, detail: AiErrorDetail = {}) {

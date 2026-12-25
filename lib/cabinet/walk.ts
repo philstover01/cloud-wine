@@ -167,6 +167,17 @@ export function walkBack(walk: Walk): Walk {
   return { ...walk, entries: walk.entries.slice(0, -1) };
 }
 
+/**
+ * Drops a photo from the walk, with every bottle that was "Same wine" as it:
+ * without the photo there is nothing to say what they are. Their places are
+ * free again. A photo that is already saved stays.
+ */
+export function walkRemove(walk: Walk, key: string): Walk {
+  const gone = walk.entries.some((entry) => entry.key === key && entry.kind === "photo" && !entry.saved);
+  if (!gone) return walk;
+  return { ...walk, entries: walk.entries.filter((entry) => entry.key !== key && entry.source !== key) };
+}
+
 export const canGoBack = (walk: Walk): boolean => {
   const last = walk.entries.at(-1);
   return Boolean(last && !last.saved);

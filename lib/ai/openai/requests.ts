@@ -6,7 +6,7 @@
  * bodies serve any provider that speaks the Responses API.
  */
 import {
-  AiError,
+  AiPhotoError,
   CONFIDENCE_LEVELS,
   DRINK_STATUSES,
   MAX_GRAPE_SOURCES,
@@ -204,10 +204,10 @@ function request(
 }
 
 export function buildReadLabelRequest(model: string, image: LabelImage): ResponsesRequest {
-  if (image.data.length === 0) throw new AiError("The label photo is empty.");
+  if (image.data.length === 0) throw new AiPhotoError("The label photo is empty.", { code: "empty_image" });
   const mediaType = image.mediaType.trim().toLowerCase();
   if (!(SUPPORTED_IMAGE_TYPES as readonly string[]).includes(mediaType)) {
-    throw new AiError(
+    throw new AiPhotoError(
       `Label photos must be JPEG, PNG, WebP or GIF; this one is "${image.mediaType}".`,
     );
   }
