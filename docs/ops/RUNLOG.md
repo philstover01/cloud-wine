@@ -503,3 +503,8 @@
 - Retake, Read again and Remove on the confirm screen, in "Add several bottles" and in "Walk the rack"; a `reason` from `POST /api/labels/read` with plain words for each; one automatic retry, made by the phone; a log line with the provider's code and request ID and never its message; removed and replaced photos deleted. 71 new tests, 1733 in total.
 - Verified locally: `npm ci`, lint, typecheck, test, build all pass; the three screens checked in demo mode at 393 by 852 with forced failures. Not verified: a real provider's failures.
 - Decisions (details in the PR): 45 seconds per label read instead of 180; four reasons beyond the ticket's five; removing a photo in the walk also removes the bottles marked "Same wine" from it.
+
+## 2026-12-25 — CW-84 Walk the rack: see where you are, and skip what is empty → done (PR #47, attended run)
+- Branch `cw-84-walk-skips`, from CW-83. "Skip this place", "Skip to the other side", "Skip to the next row" and "Go to a row…", none of which records anything; the row as dots and the rack's rows as a column, both tappable; a two-line heading whose changed words flash once; a walk can start at any free place. 13 new tests, 1746 in total.
+- Verified locally: `npm ci`, lint, typecheck, test, build all pass; walked a rack of 19 rows of 2 by 3 and 2 rows of 1 by 3 in demo mode at 393 by 852, and measured the layout at 375 by 812 (fits with 77px to spare).
+- Decisions (details in the PR): leaving a row with unsaved bottles offers its check first; skipped places are shown by the dots, not listed; a "1 photo needs a look" link keeps a failed read in reach.
