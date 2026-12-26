@@ -3,8 +3,20 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AiConfigurationError, AiRateLimitError, type AiProvider } from "@/lib/ai";
+import {
+  AiConfigurationError,
+  AiNotPermittedError,
+  AiPhotoError,
+  AiRateLimitError,
+  AiResponseError,
+  AiSignInRequiredError,
+  AiTimeoutError,
+  AiUnavailableError,
+  AiUsageLimitError,
+  type AiProvider,
+} from "@/lib/ai";
 import { createStubProvider } from "@/lib/ai/stub";
+import { readFailLogLine } from "@/lib/labels/failure";
 import { whenResearchIdle } from "@/lib/research/queue";
 import { closeDb, getDb, listBottles, listPhotos, listWines } from "@/lib/db";
 import { jpegBytes } from "../photos/fixtures";
@@ -138,14 +150,23 @@ describe("POST /api/labels/read", () => {
   });
 
   it("says when the photo is gone", async () => {
-    expect((await readLabel(json("/api/labels/read", { photoId: MISSING_PHOTO }))).status).toBe(404);
+    const response = await readLabel(json("/api/labels/read", { photoId: MISSING_PHOTO }));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({ reason: "photo" });
   });
 
   it.each([
-    [new AiConfigurationError("OPENAI_API_KEY is not set."), 503, /not set up/],
-    [new AiRateLimitError("Slow down.", 30), 429, /busy/],
-    [new Error("socket hang up"), 502, /could not read/],
-  ])("turns a provider failure into a plain line and an invitation to type", async (failure, status, line) => {
+    ["sign_in", new AiSignInRequiredError("Not signed in."), 403, /sign in with ChatGPT/],
+    ["usage_limit", new AiUsageLimitError("The plan is spent."), 429, /usage limit.*Try again later\./],
+    ["timeout", new AiTimeoutError("Slow answer."), 504, /took too long/],
+    ["photo", new AiPhotoError("Bad image."), 422, /could not be opened/],
+    ["label", new AiResponseError("Not JSON."), 422, /could not be made out/],
+    ["busy", new AiRateLimitError("Slow down.", 30), 429, /busy/],
+    ["unavailable", new AiUnavailableError("Bad gateway."), 502, /not answering/],
+    ["unavailable", new Error("socket hang up"), 502, /not answering/],
+    ["not_set_up", new AiConfigurationError("OPENAI_API_KEY is not set."), 503, /not set up/],
+    ["not_allowed", new AiNotPermittedError("Not eligible."), 403, /cannot be used/],
+  ])("answers a failed read with the reason %s and plain words", async (reason, failure, status, line) => {
     ai.provider = {
       ...createStubProvider(),
       readLabel: async () => {
@@ -154,11 +175,47 @@ describe("POST /api/labels/read", () => {
     };
     const response = await readLabel(json("/api/labels/read", { photoId: await upload() }));
     expect(response.status).toBe(status);
-    const { error } = await response.json();
-    expect(error).toMatch(line);
-    expect(error).toMatch(/Type the details in instead\./);
-    // The provider's own message stays in the server log.
-    expect(error).not.toContain(failure.message);
+    const answer = await response.json();
+    expect(answer.reason).toBe(reason);
+    expect(answer.error).toMatch(line);
+    // Never a guess at when, and never the provider's own message.
+    expect(answer.error).not.toMatch(/\d+ (second|minute|hour)/);
+    expect(answer.error).not.toContain(failure.message);
+  });
+
+  it("a read with neither a producer nor a name is a label that could not be made out", async () => {
+    const stub = createStubProvider();
+    ai.provider = { ...stub, readLabel: async (image) => ({ ...(await stub.readLabel(image)), producer: " ", name: "" }) };
+    const response = await readLabel(json("/api/labels/read", { photoId: await upload() }));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ reason: "label" });
+  });
+
+  it("logs the reason, the provider's code and the request id, and never a token", async () => {
+    const token = "eyJhbGciOi.secret-access-token.sig";
+    ai.provider = {
+      ...createStubProvider(),
+      readLabel: async () => {
+        throw new AiUsageLimitError(`Refused for Bearer ${token}`, {
+          code: "subscription_sharing_usage_limit_exceeded",
+          requestId: "req_abc123",
+        });
+      },
+    };
+    await readLabel(json("/api/labels/read", { photoId: await upload() }));
+    const logged = vi.mocked(console.error).mock.calls.map((call) => call.map(String).join(" "));
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toContain("reason usage_limit");
+    expect(logged[0]).toContain("code subscription_sharing_usage_limit_exceeded");
+    expect(logged[0]).toContain("request req_abc123");
+    expect(logged[0]).not.toContain("secret");
+    expect(logged[0]).not.toContain("Bearer");
+  });
+
+  it("does not log a code or a request id that is not one plain word, or looks like a key", () => {
+    const line = readFailLogLine("unavailable", new AiUnavailableError("x", { code: "eyJhbGciOi.a.b", requestId: "Bearer abc" }));
+    expect(line).toContain("code none, request none");
+    expect(readFailLogLine("timeout", new AiTimeoutError("x"))).toContain("reason timeout, code timeout");
   });
 });
 

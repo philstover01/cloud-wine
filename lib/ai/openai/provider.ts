@@ -11,8 +11,13 @@
 import {
   AiConfigurationError,
   AiError,
+  AiPhotoError,
   AiRateLimitError,
   AiResponseError,
+  AiTimeoutError,
+  AiUnavailableError,
+  LABEL_TIMEOUT_MS,
+  isPhotoErrorCode,
   type AiProvider,
 } from "../types";
 import { parseLabelRead, parseRecommendation, parseResearch, readResponsesOutput, type ResponsesOutput } from "./mapping";
@@ -45,36 +50,40 @@ export type ResponsesProviderOptions = {
   timeoutMs?: number;
 };
 
+const timedOut = (cause: unknown) => cause instanceof Error && cause.name === "TimeoutError";
+
 function retryAfterSeconds(response: Response): number | null {
   const seconds = Number(response.headers.get("retry-after"));
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
-/** The API's own error message, when the body carries one. */
-async function apiMessage(response: Response): Promise<string> {
+/** The API's own error message and code, when the body carries them. */
+async function apiError(response: Response): Promise<{ message: string; code: string | null }> {
+  let message = "";
+  let code: string | null = null;
   try {
     const body: unknown = await response.json();
     if (typeof body === "object" && body !== null && "error" in body) {
       const error = (body as { error: unknown }).error;
-      if (typeof error === "object" && error !== null && "message" in error) {
-        const message = (error as { message: unknown }).message;
-        if (typeof message === "string") return message.replace(/\s+/g, " ").trim().slice(0, 300);
+      if (typeof error === "object" && error !== null) {
+        const said = error as { message?: unknown; code?: unknown };
+        if (typeof said.message === "string") message = said.message.replace(/\s+/g, " ").trim().slice(0, 300);
+        if (typeof said.code === "string") code = said.code.trim().slice(0, 80) || null;
       }
     }
   } catch {
     // Not JSON; the status code will have to do.
   }
-  return "";
+  return { message, code };
 }
 
 export function createResponsesProvider(options: ResponsesProviderOptions): AiProvider {
   const { name, model } = options;
   const url = `${options.baseUrl.replace(/\/+$/, "")}/responses`;
   const now = options.now ?? (() => new Date());
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const currentYear = () => now().getFullYear();
 
-  async function send(body: ResponsesRequest): Promise<ResponsesOutput> {
+  async function send(body: ResponsesRequest, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<ResponsesOutput> {
     const auth = await options.authorise();
     const doFetch = options.fetch ?? globalThis.fetch;
 
@@ -84,31 +93,33 @@ export function createResponsesProvider(options: ResponsesProviderOptions): AiPr
         method: "POST",
         headers: { ...auth, "content-type": "application/json" },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(options.timeoutMs ?? timeoutMs),
       });
     } catch (cause) {
-      const timedOut = cause instanceof Error && cause.name === "TimeoutError";
-      throw new AiError(
-        timedOut ? "OpenAI took too long to answer." : "Could not reach OpenAI. Check the network connection.",
-      );
+      if (timedOut(cause)) throw new AiTimeoutError("OpenAI took too long to answer.");
+      throw new AiError("Could not reach OpenAI. Check the network connection.", { code: "unreachable" });
     }
 
     if (!response.ok) {
-      const message = await apiMessage(response);
-      const detail = message ? `: ${message}` : ".";
+      const { message, code } = await apiError(response);
+      const said = message ? `: ${message}` : ".";
+      const detail = { code: code ?? `http_${response.status}`, requestId: response.headers.get("x-request-id")?.slice(0, 80) || null };
       if (response.status === 401 || response.status === 403) {
-        throw new AiConfigurationError(`OpenAI did not accept the credentials (HTTP ${response.status})${detail}`);
+        throw new AiConfigurationError(`OpenAI did not accept the credentials (HTTP ${response.status})${said}`, detail);
       }
       if (response.status === 429) {
-        throw new AiRateLimitError(`OpenAI asked us to slow down${detail}`, retryAfterSeconds(response));
+        throw new AiRateLimitError(`OpenAI asked us to slow down${said}`, retryAfterSeconds(response), detail);
       }
-      throw new AiError(`OpenAI returned an error (HTTP ${response.status})${detail}`);
+      if (isPhotoErrorCode(code)) throw new AiPhotoError("OpenAI could not open the photo.", detail);
+      const words = `OpenAI returned an error (HTTP ${response.status})${said}`;
+      throw response.status >= 500 ? new AiUnavailableError(words, detail) : new AiError(words, detail);
     }
 
     let reply: unknown;
     try {
       reply = await response.json();
-    } catch {
+    } catch (cause) {
+      if (timedOut(cause)) throw new AiTimeoutError("OpenAI took too long to answer.");
       throw new AiResponseError("OpenAI sent a reply that is not JSON.");
     }
     return readResponsesOutput(reply);
@@ -118,7 +129,7 @@ export function createResponsesProvider(options: ResponsesProviderOptions): AiPr
     name,
 
     async readLabel(image) {
-      const output = await send(buildReadLabelRequest(model, image));
+      const output = await send(buildReadLabelRequest(model, image), LABEL_TIMEOUT_MS);
       return parseLabelRead(output.text, currentYear());
     },
 

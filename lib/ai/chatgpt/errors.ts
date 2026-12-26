@@ -5,10 +5,12 @@
 import {
   AiError,
   AiNotPermittedError,
+  AiPhotoError,
   AiRateLimitError,
   AiUnavailableError,
   AiUnsupportedError,
   AiUsageLimitError,
+  isPhotoErrorCode,
   type AiErrorDetail,
 } from "../types";
 
@@ -17,14 +19,9 @@ import {
  * tries one refresh, and only a terminal refresh error asks for sign-in again.
  */
 export class PlanUnauthorizedError extends AiError {
-  readonly code: string | null;
-  readonly requestId: string | null;
-
   constructor(detail: AiErrorDetail = {}) {
-    super("ChatGPT did not accept the sign-in for this request.");
+    super("ChatGPT did not accept the sign-in for this request.", detail);
     this.name = "PlanUnauthorizedError";
-    this.code = detail.code ?? null;
-    this.requestId = detail.requestId ?? null;
   }
 }
 
@@ -68,7 +65,7 @@ function fromCode(error: StructuredError, detail: AiErrorDetail): AiError | null
         detail,
       );
     case "subscription_sharing_route_not_supported":
-      return new AiError(`Plan usage does not support this API route${requestIdNote(detail.requestId)}. This is a fault in Cloud Wine.`);
+      return new AiError(`Plan usage does not support this API route${requestIdNote(detail.requestId)}. This is a fault in Cloud Wine.`, detail);
     case "subscription_sharing_invalid_user":
       return new PlanUnauthorizedError(detail);
     case "chatpass_v2_scope_not_authorized":
@@ -78,7 +75,7 @@ function fromCode(error: StructuredError, detail: AiErrorDetail): AiError | null
         detail,
       );
     default:
-      return null;
+      return isPhotoErrorCode(error.code) ? new AiPhotoError("ChatGPT could not open the photo.", detail) : null;
   }
 }
 
@@ -97,7 +94,7 @@ export async function errorFromResponse(response: Response): Promise<AiError> {
     // No JSON body: the status will have to do.
   }
   const error = structuredError(body);
-  const detail = { code: error?.code ?? null, requestId };
+  const detail = { code: error?.code ?? `http_${response.status}`, requestId };
   const known = error ? fromCode(error, detail) : null;
   if (known) return known;
 
@@ -107,16 +104,17 @@ export async function errorFromResponse(response: Response): Promise<AiError> {
   if (status === 401) return new PlanUnauthorizedError(detail);
   if (status === 403) return new AiNotPermittedError(`ChatGPT refused this request (HTTP 403)${note}.`, detail);
   if (status === 429) {
-    return new AiRateLimitError(`ChatGPT asked us to slow down${note}.`, retryAfterSeconds(response.headers));
+    return new AiRateLimitError(`ChatGPT asked us to slow down${note}.`, retryAfterSeconds(response.headers), detail);
   }
   if (status >= 500) return new AiUnavailableError(`ChatGPT is unavailable just now (HTTP ${status})${note}.`, detail);
-  return new AiError(`ChatGPT returned an error (HTTP ${status})${error?.message ? `: ${error.message}` : ""}${note}.`);
+  return new AiError(`ChatGPT returned an error (HTTP ${status})${error?.message ? `: ${error.message}` : ""}${note}.`, detail);
 }
 
 /** The error for a `response.failed` event, which can carry the same codes mid-stream. */
 export function errorFromFailedEvent(response: unknown): AiError {
   const error = structuredError(response);
   const requestId = isObject(response) ? short(response.id, 80) || null : null;
-  const known = error ? fromCode(error, { code: error.code, requestId }) : null;
-  return known ?? new AiError(`ChatGPT could not answer${error?.message ? `: ${error.message}` : "."}`);
+  const detail = { code: error?.code ?? null, requestId };
+  const known = error ? fromCode(error, detail) : null;
+  return known ?? new AiError(`ChatGPT could not answer${error?.message ? `: ${error.message}` : "."}`, detail);
 }

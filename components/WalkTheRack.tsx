@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
-import type { WineDetails } from "@/lib/ai/types";
+import { PhotoActions } from "@/components/PhotoActions";
 import { EMPTY_FORM, type FormValues, WineMainFields, WineMoreFields, toForm, toPayload } from "@/components/WineFields";
 import { PageHeading } from "@/components/PageHeading";
 import { QuantityField } from "@/components/QuantityField";
@@ -26,8 +26,11 @@ import {
   walkProgress,
   walkRecord,
   walkRecordCount,
+  walkRemove,
   walkStop,
 } from "@/lib/cabinet/walk";
+import { readLabel } from "@/lib/labels/read";
+import { type ReadFailure, TYPE_IT_IN, readFailedWords } from "@/lib/labels/reasons";
 import { downscalePhoto } from "@/lib/photos/downscale";
 import { discardPhoto, uploadPhoto } from "@/lib/photos/upload";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
@@ -36,6 +39,8 @@ type WalkTheRackProps = {
   picture: CabinetPicture;
   /** Replaced in tests. Shrinks the photo in the browser before upload. */
   prepare?: (file: Blob) => Promise<Blob>;
+  /** The wait before the one automatic retry of a failed read. For tests. */
+  retryMs?: number;
 };
 
 /** Where one photographed bottle has got to. */
@@ -48,17 +53,20 @@ type Shot = {
   /** Set once the person types in this bottle's form, so a late label read does not overwrite it. */
   edited: boolean;
   errors: WineFieldErrors;
+  /** Why the photo did not save. */
   notice: string | null;
+  /** Why the label was not read. */
+  failure: ReadFailure | null;
   showMore: boolean;
 };
 
 type Phase = "choose" | "resume" | "walking" | "checking" | "saving";
 
 /** What is kept on this phone so a walk can be paused and picked up later at the same place. */
-type Kept = { walk: Walk; shots: Record<string, Pick<Shot, "photoId" | "step" | "values" | "edited">>; atEnd: boolean };
+type Kept = { walk: Walk; shots: Record<string, Pick<Shot, "photoId" | "step" | "values" | "edited" | "failure">>; atEnd: boolean };
 
 export const WALK_STORAGE_KEY = "cloud-wine:walk";
-const READ_FAILED = "We could not read this label. Type the details in.";
+const UPLOAD_FAILED = "That photo did not save. Take it again.";
 const SAVE_FAILED = "That did not save. Try again.";
 
 const PRIMARY =
@@ -77,6 +85,7 @@ const shotName = (shot: Shot | undefined): string => {
     .filter(Boolean)
     .join(" ");
   if (words) return words;
+  if (shot.step === "failed") return "Photo not saved";
   return shot.step === "saving" || shot.step === "reading" ? "Reading the label…" : "Label not read";
 };
 
@@ -119,7 +128,7 @@ function firstOpenRow(section: LayoutSection, occupants: readonly Occupant[]): n
  * and the bottles are checked once at the end of each row, or of the rack.
  * The walk is kept on this phone, so it can be paused and picked up later.
  */
-export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackProps) {
+export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: WalkTheRackProps) {
   const inputId = useId();
   const sections = allSections(picture);
   const [occupants, setOccupants] = useState<Occupant[]>(picture.placed);
@@ -138,6 +147,10 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
   // Labels are read one at a time, in the order photographed, so a real provider is not flooded.
   const reads = useRef<Promise<void>>(Promise.resolve());
 
+  // The photo each place has now (null while its first is saving), to tell a late answer about a
+  // photo that was dropped or replaced from one that is still wanted.
+  const current = useRef(new Map<string, string | null>());
+
   const section = walk ? sections.find((one) => one.id === walk.sectionId) : undefined;
   const stop = section && walk ? walkStop(section, walk, occupants) : null;
 
@@ -148,28 +161,19 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
   const queueRead = useCallback(
     (key: string, photoId: string) => {
       reads.current = reads.current.then(async () => {
-        let details: WineDetails | null = null;
-        let problem = READ_FAILED;
-        try {
-          const response = await fetch("/api/labels/read", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ photoId }),
-          });
-          const result = (await response.json().catch(() => null)) as { details?: WineDetails; error?: string } | null;
-          if (response.ok && result?.details) details = result.details;
-          else if (result?.error) problem = result.error;
-        } catch {
-          // Offline or the server is away: the details can still be typed in.
-        }
+        const wanted = () => current.current.get(key) === photoId;
+        // Removed or taken again while it waited its turn.
+        if (!wanted()) return;
+        const read = await readLabel(photoId, { retryMs });
+        if (!wanted()) return;
         change(key, (shot) =>
-          details
-            ? { ...shot, step: "read", notice: null, values: shot.edited ? shot.values : toForm(details) }
-            : { ...shot, step: "unread", notice: problem },
+          read.ok
+            ? { ...shot, step: "read", failure: null, values: shot.edited ? shot.values : toForm(read.details) }
+            : { ...shot, step: "unread", failure: read.failure },
         );
       });
     },
-    [change],
+    [change, retryMs],
   );
 
   // Offer to pick a paused walk back up, when its rack is still there.
@@ -186,17 +190,20 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
       if (!one || typeof one !== "object") continue;
       back[key] = {
         photoId: typeof one.photoId === "string" ? one.photoId : null,
-        step: one.step === "read" || one.step === "unread" ? one.step : one.photoId ? "reading" : "failed",
+        // A label that did not read, kept with no reason, is simply read again.
+        step: !one.photoId ? "failed" : one.step === "read" || (one.step === "unread" && one.failure) ? one.step : "reading",
+        failure: one.photoId && one.step === "unread" && one.failure ? one.failure : null,
         values: { ...EMPTY_FORM, ...one.values },
         edited: Boolean(one.edited),
         errors: {},
-        notice: one.photoId ? null : "That photo did not save. Go back one and take it again.",
+        notice: one.photoId ? null : UPLOAD_FAILED,
         showMore: false,
       };
     }
     // New places get keys after every key the kept walk used.
     nextKey.current =
       1 + Math.max(-1, ...[...kept.walk.entries.map((entry) => entry.key), ...Object.keys(back)].map((key) => Number(key.split("-")[1]) || 0));
+    for (const [key, shot] of Object.entries(back)) current.current.set(key, shot.photoId);
     // Storage is only readable in the browser, so the kept walk comes in just after the first render.
     queueMicrotask(() => {
       setWalk(kept.walk);
@@ -224,7 +231,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
     if (source) wanted.add(source);
     const keptShots: Kept["shots"] = {};
     for (const [key, shot] of Object.entries(shots)) {
-      if (wanted.has(key)) keptShots[key] = { photoId: shot.photoId, step: shot.step, values: shot.values, edited: shot.edited };
+      if (wanted.has(key)) keptShots[key] = { photoId: shot.photoId, step: shot.step, values: shot.values, edited: shot.edited, failure: shot.failure };
     }
     keep({ walk, shots: keptShots, atEnd });
   }, [walk, shots, atEnd, phase, picture, occupants]);
@@ -264,42 +271,106 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
     setNotice(shortBy);
     setWalk(next);
     if (kind !== "photo" || !file) return;
+    current.current.set(key, null);
     setShots((all) => ({
       ...all,
-      [key]: { photoId: null, step: "saving", values: EMPTY_FORM, edited: false, errors: {}, notice: null, showMore: false },
+      [key]: { photoId: null, step: "saving", values: EMPTY_FORM, edited: false, errors: {}, notice: null, failure: null, showMore: false },
     }));
-    void uploadPhoto(file, prepare).then(
-      (photoId) => {
-        change(key, (shot) => ({ ...shot, photoId, step: "reading" }));
-        queueRead(key, photoId);
-      },
-      (cause: unknown) =>
-        change(key, (shot) => ({
-          ...shot,
-          step: "failed",
-          notice: cause instanceof Error && cause.message ? cause.message : "That photo did not save.",
-        })),
-    );
+    void store(key, file);
   }
+
+  /** Saves the photo of one place, instead of the one it had if there was one, then reads its label. */
+  async function store(key: string, file: File) {
+    const before = current.current.get(key) ?? null;
+    let photoId: string;
+    try {
+      photoId = await uploadPhoto(file, prepare);
+    } catch (cause) {
+      const words = cause instanceof Error && cause.message ? cause.message : UPLOAD_FAILED;
+      // The photo it had, and what was read from it, are still here.
+      change(key, (shot) => ({
+        ...shot,
+        step: before === null ? "failed" : shot.values.producer || shot.values.name ? "read" : "unread",
+        notice: words,
+      }));
+      return;
+    }
+    // Dropped while the photo was on its way: nobody wants it now.
+    if (!current.current.has(key)) {
+      void discardPhoto(photoId);
+      return;
+    }
+    current.current.set(key, photoId);
+    // The new photo is safe, so the one it replaces can go.
+    if (before) void discardPhoto(before);
+    change(key, (shot) => ({ ...shot, photoId, step: "reading", notice: null, failure: null }));
+    queueRead(key, photoId);
+  }
+
+  /** Forgets one place's photo, and deletes it. */
+  function dropShot(key: string) {
+    const photoId = current.current.get(key);
+    current.current.delete(key);
+    if (photoId) void discardPhoto(photoId);
+    setShots((all) => {
+      const rest = { ...all };
+      delete rest[key];
+      return rest;
+    });
+  }
+
+  function retake(key: string, file: File) {
+    change(key, (shot) => ({ ...shot, step: "saving", edited: false, notice: null }));
+    void store(key, file);
+  }
+
+  function readAgain(key: string) {
+    const photoId = current.current.get(key);
+    if (!photoId) return;
+    change(key, (shot) => ({ ...shot, step: "reading", edited: false, notice: null, failure: null }));
+    queueRead(key, photoId);
+  }
+
+  function removePhoto(key: string) {
+    if (!walk) return;
+    const next = walkRemove(walk, key);
+    if (next === walk) return;
+    const repeats = walk.entries.length - next.entries.length - 1;
+    dropShot(key);
+    setWalk(next);
+    setNotice(
+      repeats > 0 ? `Removed, with the ${repeats === 1 ? "bottle" : `${repeats} bottles`} marked as the same wine.` : "Removed.",
+    );
+    // Nothing left to check: back to the walk.
+    if (phase === "checking" && unsavedBottles(next).length === 0) setPhase("walking");
+  }
+
+  /** Why this photo is not a read label, in words, or null when nothing is wrong. */
+  const problem = (shot: Shot | undefined) =>
+    shot ? (shot.notice ?? (shot.failure ? readFailedWords(shot.failure) : null)) : null;
+
+  const actions = (key: string, shot: Shot, where: string) => (
+    <PhotoActions
+      of={where}
+      saving={shot.step === "saving"}
+      cannotRead={!shot.photoId || shot.step === "reading"}
+      onRetake={(file) => retake(key, file)}
+      onReadAgain={() => readAgain(key)}
+      onRemove={() => removePhoto(key)}
+    />
+  );
 
   function backOne() {
     if (!walk || !canGoBack(walk)) return;
     const last = walk.entries.at(-1)!;
     setWalk(walkBack(walk));
     setNotice(null);
-    const shot = shots[last.key];
-    if (last.kind === "photo" && shot) {
-      if (shot.photoId) void discardPhoto(shot.photoId);
-      setShots((all) => {
-        const rest = { ...all };
-        delete rest[last.key];
-        return rest;
-      });
-    }
+    if (last.kind === "photo") dropShot(last.key);
   }
 
   function start() {
     keep(null);
+    current.current.clear();
     setShots({});
     setAtEnd(false);
     setSavedCount(0);
@@ -312,10 +383,10 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
     // The photos of the walk being dropped are not wanted any more.
     if (walk) {
       for (const entry of walk.entries) {
-        const photoId = !entry.saved && entry.kind === "photo" ? shots[entry.key]?.photoId : null;
-        if (photoId) void discardPhoto(photoId);
+        if (!entry.saved && entry.kind === "photo") dropShot(entry.key);
       }
     }
+    current.current.clear();
     keep(null);
     setWalk(null);
     setShots({});
@@ -349,7 +420,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
       return;
     }
     if (pending.some((entry) => entry.kind === "photo" && !shots[entry.key]?.photoId)) {
-      setNotice("A photo did not save. Go back to that place and take it again.");
+      setNotice("A photo did not save. Retake it, or remove it.");
       return;
     }
     setNotice(null);
@@ -464,6 +535,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
     const saving = phase === "saving";
     const rowIds = new Set(pending.map((entry) => entry.position.rowId));
     const oneRow = rowIds.size === 1 ? section.rows.find((row) => rowIds.has(row.id)) : undefined;
+    const uploading = pending.some((entry) => shots[entry.key]?.step === "saving");
     const stillReading = pending.filter((entry) => shotFor(entry)?.step === "reading" || shotFor(entry)?.step === "saving").length;
     return (
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
@@ -506,8 +578,10 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
                 <div className="flex min-w-0 flex-col items-start text-left">
                   <p className="text-base font-semibold text-ink">{where}</p>
                   <p role={shot.step === "reading" ? "status" : undefined} className="text-sm text-ink/80">
-                    {shot.step === "reading" || shot.step === "saving" ? "Reading the label…" : shot.notice}
+                    {shot.step === "reading" || shot.step === "saving" ? "Reading the label…" : problem(shot)}
+                    {shot.failure && shot.step === "unread" ? ` ${TYPE_IT_IN}` : null}
                   </p>
+                  {actions(entry.key, shot, where)}
                 </div>
               </div>
               <WineMainFields values={shot.values} errors={shot.errors} set={set} />
@@ -535,7 +609,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
               ? "Saving the bottles…"
               : notice ?? (stillReading > 0 ? `Still reading ${stillReading === 1 ? "1 label" : `${stillReading} labels`}…` : null)}
           </p>
-          <button type="submit" disabled={saving || pending.length === 0 || pending.length > MAX_WALK_SAVE} className={PRIMARY}>
+          <button type="submit" disabled={saving || uploading || pending.length === 0 || pending.length > MAX_WALK_SAVE} className={PRIMARY}>
             Save {bottles(pending.length)} in place
           </button>
         </div>
@@ -547,9 +621,11 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
   const progress = walkProgress(section, stop);
   const rowDone = finishedRow(section, walk, stop);
   const offerCheck = pending.length > 0 && (stop === null || (rowDone !== null && !atEnd));
-  const recent = walk.entries.filter((entry) => !entry.saved).slice(-3).reverse();
+  const unsavedPlaces = walk.entries.filter((entry) => !entry.saved);
+  const latest = unsavedPlaces.slice(-3).reverse();
+  // A photo that did not read stays in sight, however far the walk has gone on since.
+  const recent = [...latest, ...unsavedPlaces.filter((entry) => !latest.includes(entry) && problem(shots[entry.key]) !== null)];
   const canRepeat = lastWine(walk) !== null;
-  const failed = recent.map((entry) => shots[entry.key]).find((shot) => shot?.step === "failed");
 
   return (
     <section className="flex flex-col gap-4 pb-[22rem]">
@@ -600,6 +676,12 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
               <span className="text-ink">
                 {entry.kind === "empty" ? "Empty" : entry.kind === "same" ? `Same wine: ${shotName(shotFor(entry))}` : shotName(shots[entry.key])}
               </span>
+              {problem(shots[entry.key]) !== null && (
+                <>
+                  <span className="text-ink">{problem(shots[entry.key])}</span>
+                  {actions(entry.key, shots[entry.key], stopWords(section, entry.position))}
+                </>
+              )}
             </li>
           ))}
         </ul>
@@ -609,7 +691,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto }: WalkTheRackPr
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-mist bg-canvas px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-md flex-col items-stretch gap-2">
           <p role="status" className="text-center text-sm text-ink/80 empty:hidden">
-            {notice ?? failed?.notice ?? null}
+            {notice}
           </p>
           {offerCheck ? (
             <>

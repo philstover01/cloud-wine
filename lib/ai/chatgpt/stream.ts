@@ -2,7 +2,7 @@
  * Reading a streamed Responses API reply (server-sent events).
  * Success means a `response.completed` event; a stream that ends without one failed.
  */
-import { AiError, AiResponseError } from "../types";
+import { AiError, AiResponseError, AiTimeoutError } from "../types";
 import { readResponsesOutput, type ResponsesOutput } from "../openai/mapping";
 import { errorFromFailedEvent, structuredError } from "./errors";
 
@@ -87,7 +87,8 @@ export async function readResponseStream(response: Response): Promise<ResponsesO
   } catch (error) {
     if (error instanceof AiError) throw error;
     const timedOut = error instanceof Error && error.name === "TimeoutError";
-    throw new AiError(timedOut ? "ChatGPT took too long to answer." : "The connection to ChatGPT was lost before the answer finished.");
+    if (timedOut) throw new AiTimeoutError("ChatGPT took too long to answer.");
+    throw new AiError("The connection to ChatGPT was lost before the answer finished.", { code: "connection_lost" });
   }
   throw new AiResponseError("ChatGPT's answer stopped before it was finished.");
 }

@@ -8,7 +8,7 @@
  * none of the rejected fields is ever sent. The prompts and JSON schemas are
  * the shared ones, so both providers ask for the same thing.
  */
-import { AiError, DRINK_STATUSES, type CellarBottle, type LabelImage, type Occasion, type WineDetails } from "../types";
+import { AiError, AiPhotoError, DRINK_STATUSES, type CellarBottle, type LabelImage, type Occasion, type WineDetails } from "../types";
 import {
   LABEL_SCHEMA,
   READ_LABEL_INSTRUCTIONS,
@@ -104,10 +104,10 @@ export function withoutTextFormat(body: PlanUsageRequest): PlanUsageRequest {
 }
 
 export function buildReadLabelRequest(model: string, image: LabelImage): PlanUsageRequest {
-  if (image.data.length === 0) throw new AiError("The label photo is empty.");
+  if (image.data.length === 0) throw new AiPhotoError("The label photo is empty.", { code: "empty_image" });
   const mediaType = image.mediaType.trim().toLowerCase();
   if (!(SUPPORTED_IMAGE_TYPES as readonly string[]).includes(mediaType)) {
-    throw new AiError(`Label photos must be JPEG, PNG, WebP or GIF; this one is "${image.mediaType}".`);
+    throw new AiPhotoError(`Label photos must be JPEG, PNG, WebP or GIF; this one is "${image.mediaType}".`);
   }
   const base64 = Buffer.from(image.data).toString("base64");
   return request(

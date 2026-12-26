@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useState } from "react";
-import type { WineDetails } from "@/lib/ai/types";
 import { AddedResearch } from "@/components/ResearchNote";
+import { PhotoActions } from "@/components/PhotoActions";
 import { PlaceStep } from "@/components/PlaceStep";
 import { PaidField } from "@/components/PaidField";
 import { QuantityField } from "@/components/QuantityField";
@@ -16,6 +16,8 @@ import {
   toForm,
   toPayload,
 } from "@/components/WineFields";
+import { readLabel } from "@/lib/labels/read";
+import { type ReadFailure, TYPE_IT_IN, readFailedWords } from "@/lib/labels/reasons";
 import { downscalePhoto } from "@/lib/photos/downscale";
 import { discardPhoto, uploadPhoto } from "@/lib/photos/upload";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
@@ -31,17 +33,19 @@ type ConfirmBottleProps = {
   prepare?: (file: Blob) => Promise<Blob>;
   /** How often the saved screen asks whether the research has arrived. For tests. */
   researchPollMs?: number;
+  /** The wait before the one automatic retry of a failed read. For tests. */
+  retryMs?: number;
 };
 
 type Phase = "reading" | "editing" | "saving" | "saved";
-/** What is under way besides reading and saving: a retake, or a cancel. */
-type Busy = "retaking" | "cancelling" | null;
+/** What is under way besides reading and saving: a retake, or a cancel (or Remove, which is the same thing said beside the photo). */
+type Busy = "retaking" | "cancelling" | "removing" | null;
 type Saved = { wineId: number | null; bottleIds: number[]; added: number; matched: boolean; bottlesInCellar: number };
 
-const READ_FAILED = "We could not read this label. Type the details in instead.";
 const SAVE_FAILED = "That did not save. Try again.";
 const RETAKE_FAILED = "That photo did not save. Try again.";
 const CANCEL_FAILED = "That did not cancel. Try again.";
+const REMOVE_FAILED = "That photo was not removed. Try again.";
 
 // The app's quiet button: shorter than the main one, outlined, and still well over 44px to tap.
 const SECOND_CHOICE =
@@ -54,7 +58,7 @@ const SECOND_CHOICE =
  * that is not wanted. The page gives each photo its own copy of this screen
  * (`key`), so a retake starts from a fresh read.
  */
-export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollMs }: ConfirmBottleProps) {
+export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollMs, retryMs }: ConfirmBottleProps) {
   const router = useRouter();
   const retakeId = useId();
   const [busy, setBusy] = useState<Busy>(null);
@@ -62,7 +66,9 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [notice, setNotice] = useState<string | null>(null);
   // Why the label could not be read. Stays at the top of the form while the details are typed in.
-  const [readProblem, setReadProblem] = useState<string | null>(null);
+  const [readProblem, setReadProblem] = useState<ReadFailure | null>(null);
+  // Goes up by one for each "Read again" of the same photo.
+  const [attempt, setAttempt] = useState(0);
   const [errors, setErrors] = useState<WineFieldErrors>({});
   const [paid, setPaid] = useState("");
   const [paidError, setPaidError] = useState<string | undefined>();
@@ -73,29 +79,22 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
 
   useEffect(() => {
     const controller = new AbortController();
-    (async () => {
-      try {
-        const response = await fetch("/api/labels/read", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ photoId }),
-          signal: controller.signal,
-        });
-        const result = (await response.json().catch(() => null)) as {
-          details?: WineDetails;
-          error?: string;
-        } | null;
-        if (controller.signal.aborted) return;
-        if (response.ok && result?.details) setValues(toForm(result.details));
-        else setReadProblem(result?.error ?? READ_FAILED);
-      } catch {
-        if (controller.signal.aborted) return;
-        setReadProblem(READ_FAILED);
-      }
+    void readLabel(photoId, { signal: controller.signal, retryMs }).then((read) => {
+      if (controller.signal.aborted) return;
+      // A label that did not read leaves whatever was typed as it is.
+      if (read.ok) setValues(toForm(read.details));
+      setReadProblem(read.ok ? null : read.failure);
       setPhase("editing");
-    })();
+    });
     return () => controller.abort();
-  }, [photoId]);
+  }, [photoId, attempt, retryMs]);
+
+  function readAgain() {
+    setNotice(null);
+    setErrors({});
+    setPhase("reading");
+    setAttempt((count) => count + 1);
+  }
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((previous) => ({ ...previous, [key]: value }));
@@ -171,14 +170,14 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
     router.replace(`/add?photo=${next}`);
   }
 
-  async function cancel() {
-    setBusy("cancelling");
+  async function cancel(as: "cancelling" | "removing" = "cancelling") {
+    setBusy(as);
     setNotice(null);
     if (await discardPhoto(photoId)) {
       router.replace("/");
       return;
     }
-    setNotice(CANCEL_FAILED);
+    setNotice(as === "removing" ? REMOVE_FAILED : CANCEL_FAILED);
     setBusy(null);
   }
 
@@ -188,11 +187,13 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
       ? "Saving the new photo…"
       : busy === "cancelling"
         ? "Canceling…"
-        : phase === "saving"
-          ? quantity.trim() === "1"
-            ? "Adding the bottle…"
-            : "Adding the bottles…"
-          : null;
+        : busy === "removing"
+          ? "Removing the photo…"
+          : phase === "saving"
+            ? quantity.trim() === "1"
+              ? "Adding the bottle…"
+              : "Adding the bottles…"
+            : null;
 
   // Side by side under the main button: within reach of a thumb, never mistaken for it.
   const otherWays = (
@@ -230,12 +231,13 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
     </div>
   );
 
+  const image = (
+    // Served by our own signed-in-only route, so next/image is not used.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`/api/photos/${photoId}`} alt="Label photo" className="h-full w-full object-cover" />
+  );
   const photo = (
-    <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-card border border-mist bg-white">
-      {/* Served by our own signed-in-only route, so next/image is not used. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/api/photos/${photoId}`} alt="Label photo" className="h-full w-full object-cover" />
-    </div>
+    <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-card border border-mist bg-white">{image}</div>
   );
 
   if (phase === "saved" && saved) {
@@ -300,12 +302,25 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
       <PageHeading>Check the label</PageHeading>
       {readProblem ? (
-        // First thing on the screen, above the empty fields: why they are empty.
-        <p role="alert" className="rounded-card border border-mist bg-white p-4 text-base text-ink">
-          {readProblem}
-        </p>
-      ) : null}
-      {photo}
+        // First thing on the screen, above the empty fields: why they are empty, and what to do about it.
+        <div className="flex items-start gap-3 rounded-card border border-mist bg-white p-3">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div role="alert" className="flex flex-col gap-1">
+              <p className="text-base text-ink">{readFailedWords(readProblem)}</p>
+              <p className="text-sm text-ink/80">{TYPE_IT_IN}</p>
+            </div>
+            <PhotoActions
+              disabled={waiting}
+              onRetake={(file) => void retake(file)}
+              onReadAgain={readAgain}
+              onRemove={() => void cancel("removing")}
+            />
+          </div>
+          <div className="order-first h-24 w-18 shrink-0 overflow-hidden rounded-card border border-mist">{image}</div>
+        </div>
+      ) : (
+        photo
+      )}
       {readProblem ? null : (
         <p className="text-sm text-ink/80">
           Change anything that does not match the bottle, then add it.
@@ -343,7 +358,8 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
         >
           Add to the cellar
         </button>
-        {otherWays}
+        {/* With a label that did not read, the same two are beside the photo at the top. */}
+        {readProblem ? null : otherWays}
       </div>
     </form>
   );

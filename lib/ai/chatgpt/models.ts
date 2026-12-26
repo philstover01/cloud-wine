@@ -2,7 +2,7 @@
  * The models this account may use, from GET /v1/models. No model name is
  * hard-coded anywhere: the list decides.
  */
-import { AiConfigurationError, AiError, AiNotPermittedError } from "../types";
+import { AiConfigurationError, AiError, AiNotPermittedError, AiTimeoutError } from "../types";
 import { API_BASE_URL } from "./constants";
 import { errorFromResponse } from "./errors";
 import type { FetchLike } from "./oauth";
@@ -20,8 +20,9 @@ export async function listModels(doFetch: FetchLike, accessToken: string): Promi
       headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
       signal: AbortSignal.timeout(30_000),
     });
-  } catch {
-    throw new AiError("Could not reach ChatGPT. Check the network connection.");
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === "TimeoutError") throw new AiTimeoutError("ChatGPT took too long to answer.");
+    throw new AiError("Could not reach ChatGPT. Check the network connection.", { code: "unreachable" });
   }
   if (!response.ok) throw await errorFromResponse(response);
   let body: unknown;

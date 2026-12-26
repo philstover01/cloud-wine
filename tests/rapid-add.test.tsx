@@ -38,12 +38,14 @@ function stubServer(options: { reads?: (Reply | Deferred)[]; save?: Reply; uploa
         const n = ++uploads;
         reply = options.uploads?.[n - 1] ?? { ok: true, body: { id: photo(n) } };
       } else {
-        calls.push({ url, body: JSON.parse(String(init?.body)) });
+        calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });
         if (url === "/api/labels/read") {
           const next = options.reads?.[reads++] ?? { ok: true, body: { details: barolo } };
           reply = "promise" in next ? await next.promise : next;
         } else if (url === "/api/bottles/batch") {
           reply = options.save;
+        } else if (url.startsWith("/api/photos/") && init?.method === "DELETE") {
+          reply = { ok: true, body: { removed: true } };
         }
       }
       if (!reply) throw new Error(`Unexpected request to ${url}`);
@@ -61,7 +63,10 @@ const shoot = () =>
   fireEvent.change(camera(), {
     target: { files: [new File([new Uint8Array([0xff, 0xd8, 0xff])], "IMG.jpg", { type: "image/jpeg" })] },
   });
-const statuses = () => within(screen.getByRole("list", { name: "Bottles photographed" })).getAllByRole("listitem");
+const statuses = () =>
+  within(screen.getByRole("list", { name: "Bottles photographed" }))
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector<HTMLElement>("[data-step]")!);
 const card = (n: number, of: number) => within(screen.getByRole("group", { name: `Bottle ${n} of ${of}` }));
 const sent = (calls: { url: string; body: unknown }[], url: string) => calls.filter((call) => call.url === url);
 
@@ -183,7 +188,7 @@ describe("rapid add", () => {
   });
 
   it("a label that could not be read can be typed in", async () => {
-    stubServer({ reads: [{ ok: false, body: { error: "Label reading is busy right now. Type the details in instead." } }] });
+    stubServer({ reads: [{ ok: false, body: { error: "", reason: "busy" } }] });
     render(<RapidAdd prepare={prepare} />);
     shoot();
     await waitFor(() => expect(statuses()[0]).toHaveTextContent("Not read"));
@@ -292,7 +297,7 @@ describe("rapid add", () => {
     shoot();
     await waitFor(() => expect(statuses()[1]).toHaveTextContent(/Read$/));
     expect(screen.getByRole("button", { name: "Check 1 bottle" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove bottle 1" }));
     expect(statuses()).toHaveLength(1);
   });
 

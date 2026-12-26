@@ -153,11 +153,12 @@ describe("confirm screen", () => {
 
   it("offers an empty form to type into when the label cannot be read", async () => {
     stubApi({
-      read: { ok: false, status: 502, body: { error: "We could not read this label. Type the details in instead." } },
+      read: { ok: false, status: 422, body: { error: "", reason: "label" } },
     });
     render(<ConfirmBottle photoId={PHOTO} />);
 
-    expect(await screen.findByText("We could not read this label. Type the details in instead.")).toBeInTheDocument();
+    expect(await screen.findByText(/This label could not be made out/)).toBeInTheDocument();
+    expect(screen.getByText("You can also type the details in.")).toBeInTheDocument();
     expect(field("Producer")).toHaveValue("");
     expect(field("Vintage")).toHaveValue("");
     expect(screen.getByAltText("Label photo")).toBeInTheDocument();
@@ -165,8 +166,8 @@ describe("confirm screen", () => {
 
   it("says why at the top of the screen, above the empty fields, and not down by the button", async () => {
     const words =
-      "Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine. Type the details in instead.";
-    stubApi({ read: { ok: false, status: 403, body: { error: words, reason: "sign_in" } } });
+      "Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine.";
+    stubApi({ read: { ok: false, status: 403, body: { error: "", reason: "sign_in" } } });
     render(<ConfirmBottle photoId={PHOTO} />);
 
     const alert = await screen.findByRole("alert");
@@ -183,12 +184,12 @@ describe("confirm screen", () => {
   });
 
   it("keeps the reason on the screen while a typed detail is put right", async () => {
-    stubApi({ read: { ok: false, status: 502, body: { error: "We could not read this label. Type the details in instead." } } });
+    stubApi({ read: { ok: false, status: 422, body: { error: "", reason: "label" } } });
     render(<ConfirmBottle photoId={PHOTO} />);
     await screen.findByRole("alert");
     submit();
     expect(screen.getByRole("status")).toHaveTextContent("Some details need another look.");
-    expect(screen.getByRole("alert")).toHaveTextContent("We could not read this label.");
+    expect(screen.getByRole("alert")).toHaveTextContent("This label could not be made out.");
   });
 
   it("does the same when the request itself fails", async () => {
@@ -199,7 +200,7 @@ describe("confirm screen", () => {
       }),
     );
     render(<ConfirmBottle photoId={PHOTO} />);
-    expect(await screen.findByText("We could not read this label. Type the details in instead.")).toBeInTheDocument();
+    expect(await screen.findByText(/Cloud Wine did not answer/)).toBeInTheDocument();
   });
 
   it("keeps what was typed and says so when the save fails", async () => {

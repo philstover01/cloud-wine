@@ -5,8 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   AiConfigurationError,
   AiError,
+  AiPhotoError,
   AiRateLimitError,
   AiResponseError,
+  AiTimeoutError,
+  AiUnavailableError,
   availableAiProviders,
   getAiProvider,
   type CellarBottle,
@@ -472,6 +475,22 @@ describe("when OpenAI does not give a usable answer", () => {
 
     const slow = setup(() => Promise.reject(new DOMException("timed out", "TimeoutError")));
     await expect(slow.ai.researchWine(wine)).rejects.toThrow(/took too long/);
+    await expect(slow.ai.researchWine(wine)).rejects.toBeInstanceOf(AiTimeoutError);
+  });
+
+  it("keeps the API's code and request id, and tells a 5xx and a bad photo apart", async () => {
+    const photo = setup(() =>
+      json({ error: { message: "Bad image.", code: "invalid_image_format" } }, { status: 400, headers: { "x-request-id": "req_1" } }),
+    );
+    const image = { data: new Uint8Array([1]), mediaType: "image/jpeg" as const };
+    const bad = await photo.ai.readLabel(image).catch((e: unknown) => e);
+    expect(bad).toBeInstanceOf(AiPhotoError);
+    expect(bad).toMatchObject({ code: "invalid_image_format", requestId: "req_1" });
+
+    const down = setup(() => new Response("bad gateway", { status: 502 }));
+    const error = await down.ai.readLabel(image).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AiUnavailableError);
+    expect(error).toMatchObject({ code: "http_502", requestId: null });
   });
 
   it.each([

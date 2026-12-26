@@ -1,5 +1,6 @@
 import {
   AiError,
+  AiPhotoError,
   type AiProvider,
   type CellarBottle,
   type DrinkStatus,
@@ -63,7 +64,7 @@ function hashBytes(bytes: Uint8Array): number {
 
 function fixtureForImage(image: LabelImage): StubFixture {
   if (image.data.length === 0) {
-    throw new AiError("The label photo is empty.");
+    throw new AiPhotoError("The label photo is empty.", { code: "empty_image" });
   }
   if (image.data.length <= IMAGE_MARKER.length + 80) {
     const text = new TextDecoder().decode(image.data);

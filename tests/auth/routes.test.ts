@@ -265,7 +265,7 @@ describe("POST /api/labels/read with Sign in with ChatGPT", () => {
     expect(fromSam.status).toBe(403);
     expect(await fromSam.json()).toEqual({
       error:
-        "Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine. Type the details in instead.",
+        "Label reading is off for you until you sign in with ChatGPT on the computer that runs Cloud Wine.",
       reason: "sign_in",
     });
     expect(mock.fn).not.toHaveBeenCalled();
@@ -275,7 +275,7 @@ describe("POST /api/labels/read with Sign in with ChatGPT", () => {
     const afterSignOut = await read(theoCookie);
     expect(afterSignOut.status).toBe(403);
     expect((await afterSignOut.json()).error).toBe(
-      "Label reading is off for you until you sign in with ChatGPT again on the computer that runs Cloud Wine. Type the details in instead.",
+      "Label reading is off for you until you sign in with ChatGPT again on the computer that runs Cloud Wine.",
     );
     expect(mock.fn).not.toHaveBeenCalled();
   });
