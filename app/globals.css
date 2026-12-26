@@ -20,6 +20,17 @@
   --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 0.875rem;
+
+  /* The words that changed when the walk moves on. Used only with motion-safe. */
+  --animate-changed: changed 1.2s ease-out 1;
+  @keyframes changed {
+    from {
+      background-color: color-mix(in srgb, var(--color-sky) 45%, transparent);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
 }
 
 @layer base {

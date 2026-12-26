@@ -219,7 +219,7 @@ describe("Add several bottles: while still shooting", () => {
 });
 
 describe("Walk the rack: a photo that did not read", () => {
-  const place = () => screen.getByText(/^Left rack · row/, { selector: "p" });
+  const place = () => screen.getByRole("heading", { level: 2 });
   const shoot = () => pick(screen.getByLabelText("Take the photo"));
 
   it("a retake keeps the place, and the walk stays where it is", async () => {
@@ -227,10 +227,14 @@ describe("Walk the rack: a photo that did not read", () => {
     render(<WalkTheRack picture={picture} prepare={prepare} retryMs={0} />);
     fireEvent.click(screen.getByRole("button", { name: "Start walking" }));
     shoot();
-    pick(await screen.findByLabelText("Retake Left rack · row 1 · front"));
+    const retake = await screen.findByLabelText("Retake Left rack · row 1 · front");
     const walked = screen.getByRole("list", { name: "Just walked" });
+    // The picture and the buttons fill a small phone, so a link goes to the photo.
+    expect(screen.getByRole("link", { name: "1 photo needs a look" })).toHaveAttribute("href", `#${walked.id}`);
+    pick(retake);
     await waitFor(() => expect(walked).toHaveTextContent("Left rack · row 1 · frontDomaine des Trois Merles"));
-    expect(place()).toHaveTextContent("Left rack · row 1 · second back");
+    expect(screen.queryByRole("link", { name: "1 photo needs a look" })).toBeNull();
+    expect(place()).toHaveTextContent("Left rack · row 1 Second back");
     expect(calls).toContain(`delete ${photo(1)}`);
   });
 
@@ -241,7 +245,7 @@ describe("Walk the rack: a photo that did not read", () => {
     shoot();
     fireEvent.click(screen.getByRole("button", { name: "Same wine as the last one" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Remove Left rack/ }));
-    expect(place()).toHaveTextContent("Left rack · row 1 · front");
+    expect(place()).toHaveTextContent("Left rack · row 1 Front");
     expect(screen.getByText("Removed, with the bottle marked as the same wine.")).toBeInTheDocument();
   });
 

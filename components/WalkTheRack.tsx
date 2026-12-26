@@ -1,13 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import { PhotoActions } from "@/components/PhotoActions";
+import { RowColumn, RowPicture } from "@/components/RackPicture";
 import { EMPTY_FORM, type FormValues, WineMainFields, WineMoreFields, toForm, toPayload } from "@/components/WineFields";
 import { PageHeading } from "@/components/PageHeading";
 import { QuantityField } from "@/components/QuantityField";
 import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
-import { type CabinetPicture, type LayoutSection, type Occupant, sectionPlaces, placeIsFree } from "@/lib/cabinet/layout";
+import {
+  type CabinetPicture,
+  type LayoutRow,
+  type LayoutSection,
+  type Occupant,
+  type Position,
+  placeIsFree,
+  rowCapacity,
+  sectionPlaces,
+} from "@/lib/cabinet/layout";
 import {
   MAX_WALK_SAVE,
   type Walk,
@@ -15,14 +25,23 @@ import {
   type WalkKind,
   canGoBack,
   finishedRow,
+  freePlaceIn,
+  heldIn,
   lastWine,
   markSaved,
+  movedWords,
   newWalk,
+  nextRow,
+  otherSide,
   parseWalk,
+  placeLook,
   rowOf,
+  stopLines,
   stopWords,
   unsavedBottles,
   walkBack,
+  walkEnd,
+  walkMove,
   walkProgress,
   walkRecord,
   walkRecordCount,
@@ -73,6 +92,8 @@ const PRIMARY =
   "flex min-h-14 w-full items-center justify-center gap-2 rounded-card bg-burgundy px-6 text-base font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90 disabled:opacity-60";
 const SECONDARY =
   "flex min-h-14 w-full items-center justify-center rounded-card border border-mist bg-white px-3 text-base font-medium text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90 disabled:opacity-60";
+const SKIP =
+  "flex min-h-12 w-full items-center justify-center rounded-card border border-mist bg-white px-2 text-sm font-medium text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90";
 const QUIET =
   "flex min-h-11 items-center px-3 text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky disabled:opacity-60";
 
@@ -123,8 +144,10 @@ function firstOpenRow(section: LayoutSection, occupants: readonly Occupant[]): n
 /**
  * Walk the rack: guided loading. Pick a rack and a starting row; the screen
  * names each place in turn in large type, the person photographs the bottle
- * there (or says it is the same wine as the last one, or that the place is
- * empty) and the walk moves on by itself. Labels are read in the background,
+ * there (or says it is the same wine as the last one) and the walk moves on by
+ * itself. Empty places are passed by one at a time, a side or a row at a time,
+ * or by tapping a place in the picture of the row or a row of the rack; a
+ * place nobody recorded is empty, and skipping saves nothing. Labels are read in the background,
  * and the bottles are checked once at the end of each row, or of the rack.
  * The walk is kept on this phone, so it can be paused and picked up later.
  */
@@ -137,11 +160,15 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
   const [shots, setShots] = useState<Record<string, Shot>>({});
   const [atEnd, setAtEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // The last move, said in one line, with the words of the heading that changed.
+  const [moved, setMoved] = useState<{ words: string; row: boolean; place: boolean[] } | null>(null);
   const [savedCount, setSavedCount] = useState(0);
   // How many bottles of the wine sit from this place on: a count moves the walk on that many places.
   const [here, setHere] = useState("1");
   const [chosenSection, setChosenSection] = useState<number>(sections[0]?.id ?? 0);
   const [chosenRow, setChosenRow] = useState<number>(() => (sections[0] ? firstOpenRow(sections[0], picture.placed) : 1));
+  // The place picked to start at; null for the first free one of the row.
+  const [chosenPlace, setChosenPlace] = useState<Position | null>(null);
   const nextKey = useRef(0);
   const restored = useRef(false);
   // Labels are read one at a time, in the order photographed, so a real provider is not flooded.
@@ -248,13 +275,43 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
     );
   }
 
+  /** Takes the walk on to its next state, and makes the move plain. */
+  function go(next: Walk) {
+    if (!section || !walk) return;
+    const to = walkStop(section, next, occupants);
+    const words = movedWords(section, stop, to);
+    if (words && to) {
+      const before = stop ? stopLines(section, stop) : { row: "", place: [] };
+      const after = stopLines(section, to);
+      setMoved({ words, row: before.row !== after.row, place: after.place.map((word, index) => word !== before.place[index]) });
+    } else setMoved(null);
+    setWalk(next);
+  }
+
+  /** Goes somewhere without recording anything. */
+  function skipTo(to: Position | "end") {
+    if (!walk || !section) return;
+    const key = `place-${nextKey.current++}`;
+    const next = to === "end" ? walkEnd(section, walk, occupants, key) : walkMove(section, walk, occupants, to, key);
+    if (next === walk) return;
+    setHere("1");
+    setNotice(null);
+    go(next);
+  }
+
+  function skipToRow(row: LayoutRow) {
+    if (!walk || (stop && stop.rowId === row.id)) return;
+    const free = freePlaceIn(row, walk, occupants);
+    if (free) skipTo(free);
+  }
+
   function record(kind: WalkKind, file?: File) {
     if (!walk || !section) return;
     const key = `place-${nextKey.current}`;
     const count = parseQuantity(here, ADD_RANGE);
     let next: Walk;
     let shortBy: string | null = null;
-    if (kind !== "empty" && count.ok && count.quantity > 1) {
+    if (kind !== "skip" && count.ok && count.quantity > 1) {
       const rowNumber = rowOf(section, walkStop(section, walk, occupants) ?? { rowId: -1, across: null, depth: null })?.number;
       const many = walkRecordCount(section, walk, occupants, kind, count.quantity, () => `place-${nextKey.current++}`);
       next = many.walk;
@@ -269,7 +326,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
     setHere("1");
     if (next === walk) return;
     setNotice(shortBy);
-    setWalk(next);
+    go(next);
     if (kind !== "photo" || !file) return;
     current.current.set(key, null);
     setShots((all) => ({
@@ -338,6 +395,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
     const repeats = walk.entries.length - next.entries.length - 1;
     dropShot(key);
     setWalk(next);
+    setMoved(null);
     setNotice(
       repeats > 0 ? `Removed, with the ${repeats === 1 ? "bottle" : `${repeats} bottles`} marked as the same wine.` : "Removed.",
     );
@@ -363,7 +421,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
   function backOne() {
     if (!walk || !canGoBack(walk)) return;
     const last = walk.entries.at(-1)!;
-    setWalk(walkBack(walk));
+    go(walkBack(walk));
     setNotice(null);
     if (last.kind === "photo") dropShot(last.key);
   }
@@ -375,7 +433,9 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
     setAtEnd(false);
     setSavedCount(0);
     setNotice(null);
-    setWalk(newWalk(chosenSection, chosenRow));
+    setMoved(null);
+    const from = sections.find((one) => one.id === chosenSection)?.rows.find((row) => row.number === chosenRow);
+    setWalk(newWalk(chosenSection, chosenRow, chosenPlace ?? (from ? freePlaceIn(from, null, occupants) : null)));
     setPhase("walking");
   }
 
@@ -449,6 +509,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
       setOccupants((all) => [...all.filter((one) => !placed.some((p) => p.bottleId === one.bottleId)), ...placed]);
       setSavedCount((count) => count + placed.length);
       setWalk(markSaved(walk));
+      setMoved(null);
       setPhase("walking");
     } catch (cause) {
       setNotice(cause instanceof Error && cause.message ? cause.message : SAVE_FAILED);
@@ -458,12 +519,14 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
 
   if (phase === "choose" || !walk || !section) {
     const picked = sections.find((one) => one.id === chosenSection) ?? sections[0];
+    const pickedRow = picked.rows.find((row) => row.number === chosenRow);
+    const from = chosenPlace ?? (pickedRow ? freePlaceIn(pickedRow, null, occupants) : null);
     return (
       <section className="flex flex-col gap-5 pb-10">
         <PageHeading>Walk the rack</PageHeading>
         <p className="text-base text-ink/80">
-          Go along a rack place by place. The app names each place; photograph the bottle there, or say it is empty, and it
-          moves on by itself.
+          Go along a rack place by place. The app names each place; photograph the bottle there and it moves on by
+          itself. Skip what is empty.
         </p>
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold text-ink">Which rack</legend>
@@ -481,6 +544,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
                 onChange={() => {
                   setChosenSection(one.id);
                   setChosenRow(firstOpenRow(one, occupants));
+                  setChosenPlace(null);
                 }}
               />
               <span className="text-base text-ink">{one.name}</span>
@@ -492,7 +556,10 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
           <span className="text-sm font-semibold text-ink">Start at row</span>
           <select
             value={chosenRow}
-            onChange={(event) => setChosenRow(Number(event.target.value))}
+            onChange={(event) => {
+              setChosenRow(Number(event.target.value));
+              setChosenPlace(null);
+            }}
             className="min-h-12 rounded-card border border-mist bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
           >
             {picked.rows.map((row) => (
@@ -502,6 +569,28 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
             ))}
           </select>
         </label>
+        {pickedRow && pickedRow.bin === null && rowCapacity(pickedRow) > 1 && (
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-semibold text-ink">
+              Start at place
+              <span className="font-normal text-ink/80">
+                {from ? `: ${stopLines(picked, from).place.join(" · ")}` : ": this row is full, so the next one down"}
+              </span>
+            </p>
+            <RowPicture
+              row={pickedRow}
+              held={heldIn(pickedRow, null, occupants)}
+              look={(place) =>
+                !placeIsFree(pickedRow, place, occupants)
+                  ? "filled"
+                  : from && from.across === place.across && from.depth === place.depth
+                    ? "current"
+                    : "open"
+              }
+              onPick={setChosenPlace}
+            />
+          </div>
+        )}
         <button type="button" className={PRIMARY} onClick={start}>
           Start walking
         </button>
@@ -621,16 +710,23 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
   const progress = walkProgress(section, stop);
   const rowDone = finishedRow(section, walk, stop);
   const offerCheck = pending.length > 0 && (stop === null || (rowDone !== null && !atEnd));
-  const unsavedPlaces = walk.entries.filter((entry) => !entry.saved);
-  const latest = unsavedPlaces.slice(-3).reverse();
+  const latest = pending.slice(-3).reverse();
   // A photo that did not read stays in sight, however far the walk has gone on since.
-  const recent = [...latest, ...unsavedPlaces.filter((entry) => !latest.includes(entry) && problem(shots[entry.key]) !== null)];
+  const recent = [...latest, ...pending.filter((entry) => !latest.includes(entry) && problem(shots[entry.key]) !== null)];
   const canRepeat = lastWine(walk) !== null;
+  const troubled = pending.filter((entry) => problem(shots[entry.key]) !== null).length;
+  const stopRow = stop ? rowOf(section, stop) : undefined;
+  const lines = stop ? stopLines(section, stop) : null;
+  const across = otherSide(section, walk, occupants);
+  const below = nextRow(section, walk, occupants);
+  const hasRoom = section.rows.some((row) => freePlaceIn(row, walk, occupants) !== null);
+  // Words that just changed flash once. Keyed by the words, so only a change starts it.
+  const changed = (yes: boolean | undefined) => (yes ? "rounded motion-safe:animate-changed" : "");
 
   return (
-    <section className="flex flex-col gap-4 pb-[22rem]">
-      <PageHeading>Walk the rack</PageHeading>
+    <section className="-mt-2 flex flex-col gap-3 pb-[24rem]">
       <div className="flex flex-col gap-1">
+        <PageHeading>Walk the rack</PageHeading>
         <div
           role="progressbar"
           aria-label="Where you are in the rack"
@@ -643,7 +739,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
           <div className="h-full bg-burgundy" style={{ width: `${Math.round((progress.row / progress.of) * 100)}%` }} />
         </div>
         <p className="text-sm text-ink/80 tabular-nums">
-          {section.name} · {progress.words}
+          {progress.words}
           {savedCount > 0 && ` · ${bottles(savedCount)} saved`}
         </p>
       </div>
@@ -655,26 +751,59 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
           </p>
           <p className="text-sm text-ink/80">{bottles(pending.length)} to check before they are saved in their places.</p>
         </div>
-      ) : stop ? (
-        <p className="text-3xl leading-tight font-semibold text-ink" aria-live="polite">
-          {stopWords(section, stop)}
-        </p>
+      ) : stop && stopRow && lines ? (
+        <div className="flex flex-col gap-1">
+          <h2 className="text-3xl leading-tight font-semibold break-words text-ink">
+            <span className="block">
+              <span key={lines.row} className={changed(moved?.row)}>
+                {lines.row}
+              </span>
+            </span>{" "}
+            <span className="block">
+              {lines.place.map((word, index) => (
+                <Fragment key={index}>
+                  {index > 0 && " · "}
+                  <span key={word} className={changed(moved?.place[index])}>
+                    {word}
+                  </span>
+                </Fragment>
+              ))}
+            </span>
+          </h2>
+          <p role="status" className="min-h-5 text-sm text-ink/80">
+            {moved?.words}
+          </p>
+          <div className="flex h-44 items-start gap-3">
+            <RowPicture
+              row={stopRow}
+              held={heldIn(stopRow, walk, occupants)}
+              look={(place) => placeLook(section, walk, occupants, place)}
+              onPick={skipTo}
+            />
+            <RowColumn
+              rows={section.rows}
+              currentRowId={stopRow.id}
+              heldIn={(row) => heldIn(row, walk, occupants)}
+              onPick={skipToRow}
+            />
+          </div>
+        </div>
       ) : (
         <div className="flex flex-col gap-3" aria-live="polite">
           <p className="text-xl font-semibold text-ink">That is the end of the rack.</p>
           <p className="text-base text-ink/80">
-            {savedCount > 0 ? `${bottles(savedCount)} saved in ${section.name}.` : `Every place in ${section.name} is filled.`}
+            {savedCount > 0 ? `${bottles(savedCount)} saved in ${section.name}.` : hasRoom ? "No bottles recorded." : `Every place in ${section.name} is filled.`}
           </p>
         </div>
       )}
 
       {recent.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm" aria-label="Just walked">
+        <ul id="just-walked" className="flex flex-col gap-1 text-sm" aria-label="Just walked">
           {recent.map((entry) => (
             <li key={entry.key} className="flex flex-col border-b border-mist py-1">
               <span className="text-ink/80">{stopWords(section, entry.position)}</span>
               <span className="text-ink">
-                {entry.kind === "empty" ? "Empty" : entry.kind === "same" ? `Same wine: ${shotName(shotFor(entry))}` : shotName(shots[entry.key])}
+                {entry.kind === "same" ? `Same wine: ${shotName(shotFor(entry))}` : shotName(shots[entry.key])}
               </span>
               {problem(shots[entry.key]) !== null && (
                 <>
@@ -693,6 +822,11 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
           <p role="status" className="text-center text-sm text-ink/80 empty:hidden">
             {notice}
           </p>
+          {troubled > 0 && (
+            <a href="#just-walked" className={`${QUIET} justify-center`}>
+              {troubled === 1 ? "1 photo needs a look" : `${troubled} photos need a look`}
+            </a>
+          )}
           {offerCheck ? (
             <>
               <button type="button" className={PRIMARY} onClick={() => setPhase("checking")}>
@@ -730,9 +864,17 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
                 <button type="button" className={SECONDARY} disabled={!canRepeat} onClick={() => record("same")}>
                   Same wine as the last one
                 </button>
-                <button type="button" className={SECONDARY} onClick={() => record("empty")}>
-                  Empty
+                <button type="button" className={SECONDARY} onClick={() => record("skip")}>
+                  Skip this place
                 </button>
+                <button type="button" className={SKIP} onClick={() => skipTo(below ?? "end")}>
+                  {below ? "Skip to the next row" : "Skip to the end"}
+                </button>
+                {across && (
+                  <button type="button" className={SKIP} onClick={() => skipTo(across)}>
+                    Skip to the other side
+                  </button>
+                )}
               </div>
             </>
           ) : (
@@ -744,6 +886,29 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
             <button type="button" className={QUIET} disabled={!canGoBack(walk)} onClick={backOne}>
               Back one
             </button>
+            {hasRoom && (
+              <select
+                aria-label="Go to a row"
+                value=""
+                className="min-h-11 w-28 appearance-none bg-transparent text-center text-sm text-sky underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+                onChange={(event) => {
+                  const row = section.rows.find((one) => String(one.id) === event.target.value);
+                  if (row) skipToRow(row);
+                }}
+              >
+                <option value="" disabled>
+                  Go to a row…
+                </option>
+                {section.rows.map((row) => {
+                  const held = heldIn(row, walk, occupants);
+                  return (
+                    <option key={row.id} value={row.id} disabled={held >= rowCapacity(row)}>
+                      Row {row.number} · {held >= rowCapacity(row) ? "full" : `${held} of ${rowCapacity(row)}`}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
             {stop || pending.length > 0 ? (
               <Link href="/cabinet" className={QUIET}>
                 Pause, finish later
