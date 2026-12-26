@@ -2,7 +2,7 @@
  * The Sign in with ChatGPT provider: the three operations of the seam, run
  * on the signed-in person's ChatGPT plan through the public Responses API.
  *
- * No SDK and no retries hidden in one: requests are sent with `fetch`.
+ * No SDK and no retries hidden in one: requests are sent with `aiFetch`.
  * Tokens are never logged; the only thing this file logs is a request id.
  */
 import {
@@ -15,6 +15,7 @@ import {
   LABEL_TIMEOUT_MS,
   type AiProvider,
 } from "../types";
+import { aiFetch } from "../http";
 import { parseLabelRead, parseRecommendation, parseResearch, type ResponsesOutput } from "../openai/mapping";
 import { maxPicksFor } from "../openai/requests";
 import { API_BASE_URL } from "./constants";
@@ -63,7 +64,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 export function createChatGptProvider(options: ChatGptProviderOptions = {}): AiProvider {
   const env = options.env ?? process.env;
-  const doFetch: FetchLike = (...args) => (options.fetch ?? globalThis.fetch)(...args);
+  const doFetch: FetchLike = (...args) => (options.fetch ?? aiFetch)(...args);
   const now = options.now ?? (() => new Date());
   const sleep = options.sleep ?? wait;
   const retryDelays = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;

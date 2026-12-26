@@ -7,11 +7,14 @@ import {
   getHostAiProvider,
   type AiMember,
 } from "@/lib/ai";
+import { aiFetch } from "@/lib/ai/http";
 import { getAccountFromHeaders } from "@/lib/auth";
 import { createPairingCode, pairWithCode, syncMembersFromSignIns } from "@/lib/auth/members";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 import { MODELS, RESPONSES, completed, json, mockFetch, saveAccount, sse, tempDataDir } from "../ai-chatgpt/helpers";
 import { type TempDatabase, openTempDatabase } from "../db/helpers";
+
+vi.mock("@/lib/ai/http", async (original) => ({ ...(await original<typeof import("@/lib/ai/http")>()), aiFetch: vi.fn() }));
 
 // Each AI request uses the tokens of the member whose device made it, and never anyone else's.
 
@@ -41,10 +44,9 @@ beforeEach(() => {
     [MODELS]: () => json({ models: [{ slug: "model-alpha", display_name: "Alpha", visibility: "list" }] }),
     [RESPONSES]: () => sse(completed(label)),
   });
-  vi.stubGlobal("fetch", mock.fetch);
+  vi.mocked(aiFetch).mockImplementation(mock.fetch);
 });
 afterEach(() => {
-  vi.unstubAllGlobals();
   temp.cleanup();
 });
 

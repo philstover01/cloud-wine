@@ -5,6 +5,7 @@
  */
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { aiFetch } from "../http";
 import { DEFAULT_REDIRECT_PORT, REDIRECT_HOST, REDIRECT_PATH, redirectUri } from "./constants";
 import {
   accountId,
@@ -58,7 +59,7 @@ export type PendingSignIn = {
  * on `redirect` before the browser is opened.
  */
 export async function beginSignIn(redirect: string, options: SignInOptions = {}): Promise<PendingSignIn> {
-  const doFetch = options.fetch ?? globalThis.fetch;
+  const doFetch = options.fetch ?? aiFetch;
   const now = options.now ?? (() => new Date());
 
   // The host ID is persisted before the first authorize request, and never changes.

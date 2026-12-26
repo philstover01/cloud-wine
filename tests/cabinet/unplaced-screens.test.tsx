@@ -11,6 +11,7 @@ import CabinetPage from "@/app/cabinet/page";
 import HomePage from "@/app/page";
 import { CabinetView } from "@/components/CabinetView";
 import { ConfirmBottle } from "@/components/ConfirmBottle";
+import { ManualAdd } from "@/components/ManualAdd";
 import { RapidAdd } from "@/components/RapidAdd";
 import { UnplacedBottles } from "@/components/UnplacedBottles";
 import { WalkTheRack } from "@/components/WalkTheRack";
@@ -59,7 +60,7 @@ function server(wines: UnplacedWine[], { late = false } = {}) {
       if (url === "/api/cabinet") return ok({ cabinets: [], placed: [] });
       if (url.startsWith("/api/wines/")) return ok({});
       calls.push({ url, method, body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
-      if (url === "/api/bottles") return ok({ wineId: 1, bottleIds: [7], added: 0, found: 1, matched: true, bottlesInCellar: 1 });
+      if (url === "/api/bottles" || url === "/api/wines") return ok({ wineId: 1, bottleIds: [7], added: 0, found: 1, matched: true, bottlesInCellar: 1 });
       if (url === "/api/bottles/batch") return ok({ wines: [], bottles: [] });
       if (url === "/api/cabinet/walk") return ok({ bottles: [{ bottleId: 7, wineId: 1 }] });
       if (url.endsWith("/place")) return ok({ place: { address: "Left rack, row 2, right side, front" } });
@@ -120,6 +121,41 @@ describe("is it one already in the cellar?", () => {
     expect(calls).toHaveLength(0);
     press("Use the bottle already here");
     await waitFor(() => expect(calls[0]?.body).toMatchObject({ existing: true }));
+  });
+
+  it("adding by hand asks once the wine typed in is one of them", async () => {
+    const calls = server(unplaced(7, 8));
+    render(<ManualAdd />);
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    type("Producer", barolo.producer.toUpperCase());
+    type("Wine", barolo.name);
+    await act(async () => {});
+    expect(screen.queryByLabelText(/already in your cellar/)).toBeNull();
+    type("Vintage", String(barolo.vintage));
+    expect(screen.getByLabelText("One of the 2 already in your cellar")).toBeChecked();
+    fireEvent.click(screen.getByLabelText("No, a new bottle"));
+    expect(screen.getByRole("button", { name: "Add to the cellar" })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("One of the 2 already in your cellar"));
+    press("Use the bottle already here");
+    expect(await screen.findByRole("heading", { name: "Already in your cellar" })).toBeInTheDocument();
+    expect(calls).toMatchObject([{ url: "/api/wines", body: { quantity: 1, existing: true } }]);
+  });
+
+  it("adding by hand asks before saving when the list was late", async () => {
+    const calls = server(unplaced(7), { late: true });
+    render(<ManualAdd />);
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    type("Producer", barolo.producer);
+    type("Wine", barolo.name);
+    type("Vintage", String(barolo.vintage));
+    await act(async () => {});
+    press("Add to the cellar");
+    expect(await screen.findByText(/may already be in the cellar/)).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+    fireEvent.click(screen.getByLabelText("No, a new bottle"));
+    press("Add to the cellar");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).not.toHaveProperty("existing");
   });
 
   it("in Add several bottles, each photo takes from what the ones before it left", async () => {

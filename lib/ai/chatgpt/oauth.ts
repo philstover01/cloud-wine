@@ -7,6 +7,7 @@
  * token, a code or a verifier.
  */
 import { createHash, randomBytes } from "node:crypto";
+import type { AiFetch } from "../http";
 import {
   AGENT_NAME_HINT,
   AUTHORIZE_URL,
@@ -18,7 +19,8 @@ import {
   TOKEN_URL,
 } from "./constants";
 
-export type FetchLike = typeof fetch;
+/** How requests are sent: `aiFetch`, or a stand-in in tests. */
+export type FetchLike = AiFetch;
 
 const REQUEST_TIMEOUT_MS = 30_000;
 

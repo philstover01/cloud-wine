@@ -1,4 +1,5 @@
 // @vitest-environment node
+import https from "node:https";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import { stubLabelImage } from "@/lib/ai/stub";
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe("getAiProvider", () => {
@@ -40,6 +42,7 @@ describe("the stub provider", () => {
   it("never touches the network", async () => {
     const fetchSpy = vi.fn(() => Promise.reject(new Error("network call in a stub test")));
     vi.stubGlobal("fetch", fetchSpy);
+    const httpsSpy = vi.spyOn(https, "request");
 
     const ai = getAiProvider({});
     const wine = await ai.readLabel(stubLabelImage("tidewater-pinot-2021"));
@@ -47,6 +50,7 @@ describe("the stub provider", () => {
     await ai.recommend([{ bottleId: 1, wine, status: "peak" }], { description: "Dinner" });
 
     expect(fetchSpy).not.toHaveBeenCalled();
+    expect(httpsSpy).not.toHaveBeenCalled();
   });
 
   it("imports nothing but its own files and the seam types", () => {

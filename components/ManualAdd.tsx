@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
+import { AlreadyInCellar, identityOf, useUnplaced } from "@/components/AlreadyInCellar";
 import { PaidField } from "@/components/PaidField";
 import { QuantityField } from "@/components/QuantityField";
 import { AddedResearch } from "@/components/ResearchNote";
@@ -13,6 +14,7 @@ import {
   WineMoreFields,
   toPayload,
 } from "@/components/WineFields";
+import { type ExistingChoice, allotUnplaced, saveWords } from "@/lib/cabinet/unplaced";
 import { describeWine } from "@/lib/wines/describe";
 import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
 import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
@@ -20,9 +22,10 @@ import { PageHeading } from "@/components/PageHeading";
 import { parsePaid } from "@/lib/value/money";
 import { addedWords } from "@/lib/cellar/added";
 
-type Saved = { wineId: number; wine: string; matched: boolean; added: number; bottleIds: number[]; bottlesInCellar: number };
+type Saved = { wineId: number; wine: string; matched: boolean; added: number; found: number; bottleIds: number[]; bottlesInCellar: number };
 
 const SAVE_FAILED = "That did not save. Try again.";
+const LOOK_FIRST = "This wine may already be in the cellar. Choose which bottle it is, then save.";
 const LOOK_AGAIN = "Some details need another look.";
 
 const PRIMARY =
@@ -43,6 +46,13 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
 
+  // Bottles of this wine already in the cellar with no place: these may be some of them.
+  const unplaced = useUnplaced();
+  const [choice, setChoice] = useState<ExistingChoice>("existing");
+  const typedCount = parseQuantity(quantity, ADD_RANGE);
+  const total = typedCount.ok ? typedCount.quantity : 1;
+  const [here] = allotUnplaced(unplaced.wines, [{ wine: identityOf(values), count: total, choice }]);
+
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((previous) => ({ ...previous, [key]: value }));
 
@@ -60,11 +70,25 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
     }
     setNotice(null);
     setSaving(true);
+    if (!unplaced.known) {
+      // The list had not arrived, so the choice was never on the screen. Show it before saving, not after.
+      const late = await unplaced.load();
+      if (late && allotUnplaced(late, [{ wine: parsed.wine, count: count.quantity, choice }])[0].offer > 0) {
+        setNotice(LOOK_FIRST);
+        setSaving(false);
+        return;
+      }
+    }
     try {
       const response = await fetch("/api/wines", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wine: parsed.wine, quantity: count.quantity, ...(cost.cents === null ? {} : { paid: cost.cents / 100 }) }),
+        body: JSON.stringify({
+          wine: parsed.wine,
+          quantity: count.quantity,
+          ...(here.use > 0 ? { existing: true } : {}),
+          ...(cost.cents === null ? {} : { paid: cost.cents / 100 }),
+        }),
       });
       const result = (await response.json().catch(() => null)) as
         | (Partial<Saved> & { error?: string; fields?: WineFieldErrors; quantity?: string; paid?: string })
@@ -80,6 +104,7 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
         wine: describeWine(parsed.wine),
         matched: Boolean(result.matched),
         added: result.added ?? count.quantity,
+        found: typeof result.found === "number" ? result.found : 0,
         bottleIds: Array.isArray(result.bottleIds) ? result.bottleIds.filter((id): id is number => typeof id === "number") : [],
         bottlesInCellar: result.bottlesInCellar,
       });
@@ -98,13 +123,15 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
     setPaid("");
     setPaidError(undefined);
     setNotice(null);
+    setChoice("existing");
     setSaved(null);
+    void unplaced.load();
   }
 
   if (saved) {
     return (
       <section className="flex flex-col gap-5 pb-10" aria-live="polite">
-        <PageHeading>Added to the cellar</PageHeading>
+        <PageHeading>{saved.added === 0 && saved.found > 0 ? "Already in your cellar" : "Added to the cellar"}</PageHeading>
         <p className="text-base text-ink">{saved.wine}</p>
         <p className="text-base text-ink/80">{addedWords(saved)}</p>
         <AddedResearch wineId={saved.wineId} pollMs={researchPollMs} />
@@ -133,6 +160,7 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
       </p>
 
       <WineMainFields values={values} errors={errors} set={set} />
+      <AlreadyInCellar offer={here.offer} count={total} choice={choice} onChange={setChoice} />
       <QuantityField
         label="How many bottles?"
         value={quantity}
@@ -163,7 +191,7 @@ export function ManualAdd({ researchPollMs }: { /** How often the saved screen a
           {saving ? "Adding to the cellar…" : notice}
         </p>
         <button type="submit" disabled={saving} className={PRIMARY}>
-          Add to the cellar
+          {here.use > 0 ? saveWords(total, here.use) : "Add to the cellar"}
         </button>
       </div>
     </form>

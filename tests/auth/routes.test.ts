@@ -10,12 +10,15 @@ import { POST as readLabel } from "@/app/api/labels/read/route";
 import { POST as pairRoute } from "@/app/api/pair/route";
 import { GET as getPhoto } from "@/app/api/photos/[year]/[name]/route";
 import { POST as postPhoto } from "@/app/api/photos/route";
+import { aiFetch } from "@/lib/ai/http";
 import { addLocalMember, createPairingCode, listHousehold, pairWithCode, syncMembersFromSignIns } from "@/lib/auth/members";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 import { closeDb, getDb } from "@/lib/db";
 import { config, proxy } from "@/proxy";
 import { MODELS, RESPONSES, completed, json, mockFetch, saveAccount, sse } from "../ai-chatgpt/helpers";
 import { jpegBytes } from "../photos/fixtures";
+
+vi.mock("@/lib/ai/http", async (original) => ({ ...(await original<typeof import("@/lib/ai/http")>()), aiFetch: vi.fn() }));
 
 // The real routes, the real proxy and a real database in a throwaway DATA_DIR.
 let dataDir: string;
@@ -231,7 +234,7 @@ describe("POST /api/labels/read with Sign in with ChatGPT", () => {
       [MODELS]: () => json({ models: [{ slug: "model-alpha", display_name: "Alpha", visibility: "list" }] }),
       [RESPONSES]: () => sse(completed(label)),
     });
-    vi.stubGlobal("fetch", mock.fetch);
+    vi.mocked(aiFetch).mockImplementation(mock.fetch);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const expiresAt = "2099-01-01T00:00:00.000Z";

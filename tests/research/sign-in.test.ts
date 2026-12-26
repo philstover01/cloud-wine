@@ -7,9 +7,12 @@ import { GET as readProgress } from "@/app/api/research/route";
 import { GET as readResearch } from "@/app/api/wines/[id]/research/route";
 import { addLocalMember, createPairingCode, pairWithCode } from "@/lib/auth/members";
 import { SESSION_COOKIE } from "@/lib/auth/session";
+import { aiFetch } from "@/lib/ai/http";
 import { closeDb, createMember, createWine, getDb } from "@/lib/db";
 import { queueResearch, stopResearchQueue, whenResearchIdle } from "@/lib/research/queue";
 import { researchReport } from "@/lib/research/report";
+
+vi.mock("@/lib/ai/http", async (original) => ({ ...(await original<typeof import("@/lib/ai/http")>()), aiFetch: vi.fn() }));
 
 // With Sign in with ChatGPT, research asked for by a member who has not signed
 // in cannot run. Their phone is told that it is their sign-in that is missing.
@@ -27,14 +30,13 @@ beforeEach(() => {
   process.env.AI_PROVIDER = "chatgpt";
   process.env.RESEARCH_PACE_SECONDS = "0";
   // Nothing here may reach the network.
-  vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("No network in tests"))));
+  vi.mocked(aiFetch).mockRejectedValue(new Error("No network in tests"));
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(async () => {
   await whenResearchIdle();
   stopResearchQueue();
   closeDb();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   restore("DATA_DIR", previous.dataDir);
   restore("AI_PROVIDER", previous.provider);
@@ -71,7 +73,7 @@ describe("research for a member who has not signed in with ChatGPT", () => {
       signIn: true,
     });
     expect(await (await readProgress(from(rosaCookie, "/api/research"))).json()).not.toHaveProperty("signIn");
-    expect(fetch).not.toHaveBeenCalled();
+    expect(aiFetch).not.toHaveBeenCalled();
   });
 
   it("says nothing of the kind with a provider that needs no sign-in, or with nobody asking", () => {
