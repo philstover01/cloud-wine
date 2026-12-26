@@ -6,7 +6,7 @@
  * to authorise by its caller. `createOpenAiProvider` authorises with the API
  * key in `OPENAI_API_KEY`.
  *
- * No SDK: the API is called with `fetch`.
+ * No SDK: the API is called with `aiFetch`.
  */
 import {
   AiConfigurationError,
@@ -20,6 +20,7 @@ import {
   isPhotoErrorCode,
   type AiProvider,
 } from "../types";
+import { AiConnectionError, aiFetch, type AiFetch } from "../http";
 import { parseLabelRead, parseRecommendation, parseResearch, readResponsesOutput, type ResponsesOutput } from "./mapping";
 import {
   DEFAULT_OPENAI_MODEL,
@@ -44,12 +45,13 @@ export type ResponsesProviderOptions = {
    * token can be refreshed; throw `AiConfigurationError` when not set up.
    */
   authorise: () => Promise<Record<string, string>> | Record<string, string>;
-  fetch?: typeof fetch;
+  fetch?: AiFetch;
   /** The clock, for "the current year". */
   now?: () => Date;
   timeoutMs?: number;
 };
 
+const unreachable = () => new AiError("Could not reach OpenAI. Check the network connection.", { code: "unreachable" });
 const timedOut = (cause: unknown) => cause instanceof Error && cause.name === "TimeoutError";
 
 function retryAfterSeconds(response: Response): number | null {
@@ -85,7 +87,7 @@ export function createResponsesProvider(options: ResponsesProviderOptions): AiPr
 
   async function send(body: ResponsesRequest, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<ResponsesOutput> {
     const auth = await options.authorise();
-    const doFetch = options.fetch ?? globalThis.fetch;
+    const doFetch = options.fetch ?? aiFetch;
 
     let response: Response;
     try {
@@ -97,7 +99,7 @@ export function createResponsesProvider(options: ResponsesProviderOptions): AiPr
       });
     } catch (cause) {
       if (timedOut(cause)) throw new AiTimeoutError("OpenAI took too long to answer.");
-      throw new AiError("Could not reach OpenAI. Check the network connection.", { code: "unreachable" });
+      throw unreachable();
     }
 
     if (!response.ok) {
@@ -120,6 +122,7 @@ export function createResponsesProvider(options: ResponsesProviderOptions): AiPr
       reply = await response.json();
     } catch (cause) {
       if (timedOut(cause)) throw new AiTimeoutError("OpenAI took too long to answer.");
+      if (cause instanceof AiConnectionError) throw unreachable();
       throw new AiResponseError("OpenAI sent a reply that is not JSON.");
     }
     return readResponsesOutput(reply);
@@ -150,7 +153,7 @@ export function createResponsesProvider(options: ResponsesProviderOptions): AiPr
 export type OpenAiProviderOptions = {
   /** Where OPENAI_API_KEY, OPENAI_MODEL and OPENAI_BASE_URL are read from. Defaults to `process.env`. */
   env?: Record<string, string | undefined>;
-  fetch?: typeof fetch;
+  fetch?: AiFetch;
   now?: () => Date;
   timeoutMs?: number;
 };

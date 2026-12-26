@@ -7,6 +7,7 @@
  * request that waited behind a refresh uses the token that refresh saved
  * instead of spending the old one a second time.
  */
+import { aiFetch } from "../http";
 import { AiConfigurationError, AiNotPermittedError, AiSignInRequiredError, AiUnavailableError } from "../types";
 import {
   hasPlanUsage,
@@ -102,7 +103,7 @@ export async function getAccessToken(id: string, options: AccessTokenOptions = {
 
     let tokens;
     try {
-      tokens = await refreshTokens(options.fetch ?? globalThis.fetch, record.clientId, record.refreshToken);
+      tokens = await refreshTokens(options.fetch ?? aiFetch, record.clientId, record.refreshToken);
     } catch (error) {
       if (error instanceof OAuthError && error.terminal) {
         // The refresh token is spent or revoked. Clear it; keep who the account is.
@@ -161,7 +162,7 @@ export async function signOut(id: string, options: SessionOptions & RevokeOption
     if (!record) return null;
     let revoked = true;
     if (record.refreshToken) {
-      revoked = await revokeRefreshToken(options.fetch ?? globalThis.fetch, record.clientId, record.refreshToken, {
+      revoked = await revokeRefreshToken(options.fetch ?? aiFetch, record.clientId, record.refreshToken, {
         attempts: options.attempts,
         sleep: options.sleep,
       });

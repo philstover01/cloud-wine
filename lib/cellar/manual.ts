@@ -24,7 +24,9 @@ export type AddedByHand = {
   matched: boolean;
   /** How many bottles this added. */
   added: number;
-  /** The new bottles, so each can be given a place. */
+  /** How many were already in the cellar with no place, so were not added (`useUnplaced`). */
+  found: number;
+  /** The bottles this stands for, the ones already here first, so each can be given a place. */
   bottleIds: number[];
   /** Bottles of this wine in the cellar, counting the new ones. */
   bottlesInCellar: number;
@@ -37,17 +39,25 @@ export type AddedByHand = {
  */
 export function addBottlesByHand(
   db: Db,
-  input: { wine: WineDetails; quantity: number; /** What each bottle cost, in US cents; null or left out when not noted. */ paidCents?: number | null },
+  input: {
+    wine: WineDetails;
+    quantity: number;
+    /** What each bottle cost, in US cents; null or left out when not noted. */
+    paidCents?: number | null;
+    /** The person said these are bottles already in the cellar with no place: those first, and only the rest are added. */
+    useUnplaced?: boolean;
+  },
   clock: Clock = systemClock,
 ): AddedByHand {
   if (!Number.isInteger(input.quantity) || input.quantity < 1) {
     throw new RangeError("Add at least one bottle.");
   }
-  const saved = saveConfirmedBottle(db, { wine: input.wine, paidCents: input.paidCents ?? null, quantity: input.quantity }, clock);
+  const saved = saveConfirmedBottle(db, { wine: input.wine, paidCents: input.paidCents ?? null, quantity: input.quantity, useUnplaced: input.useUnplaced }, clock);
   return {
     wine: saved.wine,
     matched: saved.matched,
-    added: saved.bottles.length,
+    added: saved.bottles.length - saved.found,
+    found: saved.found,
     bottleIds: saved.bottles.map((one) => one.id),
     bottlesInCellar: saved.bottlesInCellar,
   };

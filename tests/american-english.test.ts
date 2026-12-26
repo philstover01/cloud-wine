@@ -23,6 +23,8 @@ import { ROOT, filesUnder, read, shownTexts, sourceFiles } from "./shown-texts";
  *
  * A word that is right as it stands (a place or a producer) goes in ALLOWED.
  */
+/** These read every file in the repository, which takes a while when the machine is busy. */
+const WHOLE_REPO_MS = 60_000;
 const DOC_FILES = ["README.md", "CONTRIBUTING.md", "DESIGN.md"];
 const DOC_DIR = "docs";
 const DOC_SKIP = path.join("docs", "ops");
@@ -96,14 +98,14 @@ describe("American English", () => {
     const files = sourceFiles();
     expect(files.length).toBeGreaterThan(50);
     expect(files.flatMap((file) => sourceFaults(file, read(file)))).toEqual([]);
-  });
+  }, WHOLE_REPO_MS);
 
   it("has none in the documents", () => {
     const files = [...DOC_FILES.filter((file) => fs.existsSync(path.join(ROOT, file))), ...filesUnder(DOC_DIR, /\.md$/, [DOC_SKIP])];
     expect(files).toEqual(expect.arrayContaining(["README.md", "DESIGN.md", path.join("docs", "SELF_HOST.md"), path.join("docs", "IMPORT.md")]));
     expect(files.some((file) => file.startsWith(DOC_SKIP))).toBe(false);
     expect(files.flatMap((file) => docFaults(file, read(file)))).toEqual([]);
-  });
+  }, WHOLE_REPO_MS);
 });
 
 describe("the check itself", () => {

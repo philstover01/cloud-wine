@@ -44,6 +44,8 @@ async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<Record<
     buffer += decoder.decode();
     yield* drain(true);
   } finally {
+    // The answer is in, or never will be: let the connection go rather than hold it open unread.
+    await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
 }

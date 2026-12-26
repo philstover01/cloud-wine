@@ -18,6 +18,7 @@
 // PORT (default 3000) is the port the app is asked on afterwards. The backup
 // reads DATA_DIR and BACKUP_DIR as `npm run backup` does. See docs/SELF_HOST.md.
 import { spawn } from "node:child_process";
+import http from "node:http";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -203,12 +204,13 @@ export function runCommand(command, args, { capture = false, env } = {}) {
 
 /** Whether anything answers on this machine's port. A redirect to the pairing page counts. */
 export async function appAnswers(port) {
-  try {
-    await fetch(`http://127.0.0.1:${port}/`, { redirect: "manual", signal: AbortSignal.timeout(3000) });
-    return true;
-  } catch {
-    return false;
-  }
+  return new Promise((resolve) => {
+    const request = http.get({ host: "127.0.0.1", port, path: "/", agent: false, signal: AbortSignal.timeout(3000) }, (reply) => {
+      reply.destroy();
+      resolve(true);
+    });
+    request.on("error", () => resolve(false));
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

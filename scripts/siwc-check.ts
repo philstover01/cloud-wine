@@ -5,13 +5,21 @@
  *   npm run siwc:check -- text
  *   npm run siwc:check -- label /path/to/label.jpg
  *   npm run siwc:check -- research "Producer" "Wine name" 2019
+ *   npm run siwc:check -- net
+ *
+ * `net` needs no sign-in: it asks OpenAI for the model list with no
+ * credentials, once through the app's own `aiFetch` and once through Node's
+ * global `fetch`, and prints how each fared (CW-87). A 401 is a good answer.
  *
  * Reads .env.local like the app does. Never prints a token.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { loadEnvConfig } from "@next/env";
+import { API_BASE_URL } from "@/lib/ai/chatgpt/constants";
+import { aiFetch } from "@/lib/ai/http";
 import { getHostAiProvider, type WineDetails } from "@/lib/ai";
+import { netCheck } from "./net-check";
 
 const MEDIA_TYPES: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
 
@@ -31,6 +39,15 @@ function wineFrom(producer = "Sample producer", name = "Sample red", vintage?: s
 }
 
 async function main([check, ...args]: string[]): Promise<number> {
+  if (check === "net") {
+    const answered = await netCheck(`${API_BASE_URL}/models`, [
+      { name: "aiFetch", send: aiFetch },
+      // The one place the global fetch is called on purpose: to compare it.
+      { name: "global fetch", send: globalThis.fetch },
+    ]);
+    return answered[0] ? 0 : 1;
+  }
+
   loadEnvConfig(process.cwd(), false, { info: () => undefined, error: console.error });
   const ai = getHostAiProvider();
   const started = Date.now();
@@ -48,7 +65,7 @@ async function main([check, ...args]: string[]): Promise<number> {
   } else if (check === "research" && args[0] && args[1]) {
     result = await ai.researchWine(wineFrom(args[0], args[1], args[2]));
   } else {
-    console.error('Usage: npm run siwc:check -- text | label <photo> | research "<producer>" "<name>" [vintage]');
+    console.error('Usage: npm run siwc:check -- text | label <photo> | research "<producer>" "<name>" [vintage] | net');
     return 1;
   }
 

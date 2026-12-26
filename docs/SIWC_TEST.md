@@ -54,6 +54,12 @@ npm run siwc:check -- text
 
 Expected: `Provider: chatgpt.` and one pick for bottle 1 with a short reason.
 
+If it says it could not reach ChatGPT, check the way out first. This needs no sign-in, and prints a status and the milliseconds for the app's own requests (`aiFetch`) and for Node's built-in `fetch`. The `aiFetch` line should say HTTP 401; the other is only there to compare.
+
+```sh
+npm run siwc:check -- net
+```
+
 | Item | Result |
 |---|---|
 | The request completed (the stream ended with `response.completed`) | |

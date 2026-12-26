@@ -3,6 +3,7 @@
  * hard-coded anywhere: the list decides.
  */
 import { AiConfigurationError, AiError, AiNotPermittedError, AiTimeoutError } from "../types";
+import { AiConnectionError } from "../http";
 import { API_BASE_URL } from "./constants";
 import { errorFromResponse } from "./errors";
 import type { FetchLike } from "./oauth";
@@ -11,6 +12,12 @@ export type PlanModel = { slug: string; displayName: string };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isTimeout = (cause: unknown) => cause instanceof Error && cause.name === "TimeoutError";
+const notAnswered = (cause: unknown) =>
+  isTimeout(cause)
+    ? new AiTimeoutError("ChatGPT took too long to answer.")
+    : new AiError("Could not reach ChatGPT. Check the network connection.", { code: "unreachable" });
 
 /** Models whose visibility is "list", in the server's order. */
 export async function listModels(doFetch: FetchLike, accessToken: string): Promise<PlanModel[]> {
@@ -21,14 +28,15 @@ export async function listModels(doFetch: FetchLike, accessToken: string): Promi
       signal: AbortSignal.timeout(30_000),
     });
   } catch (cause) {
-    if (cause instanceof Error && cause.name === "TimeoutError") throw new AiTimeoutError("ChatGPT took too long to answer.");
-    throw new AiError("Could not reach ChatGPT. Check the network connection.", { code: "unreachable" });
+    throw notAnswered(cause);
   }
   if (!response.ok) throw await errorFromResponse(response);
   let body: unknown;
   try {
     body = await response.json();
-  } catch {
+  } catch (cause) {
+    // A reply that broke off is not an account with no models.
+    if (cause instanceof AiConnectionError || isTimeout(cause)) throw notAnswered(cause);
     body = null;
   }
   const listed = isObject(body) && Array.isArray(body.models) ? body.models : [];

@@ -23,6 +23,8 @@ import { POST as saveBatch } from "@/app/api/bottles/batch/route";
 import { POST as saveBottle } from "@/app/api/bottles/route";
 import { GET as readUnplaced } from "@/app/api/cabinet/unplaced/route";
 import { POST as saveWalk } from "@/app/api/cabinet/walk/route";
+import { POST as addMore } from "@/app/api/wines/[id]/bottles/route";
+import { POST as addByHand } from "@/app/api/wines/route";
 import { GET as exportLog } from "@/app/api/log/export/route";
 import { POST as uploadPhoto } from "@/app/api/photos/route";
 
@@ -142,6 +144,26 @@ describe("one photo for several bottles", () => {
       { found: 0, added: 1, bottlesInCellar: 1 },
     ]);
     expect(listWines(db)).toHaveLength(2);
+  });
+});
+
+describe("adding by hand", () => {
+  it("uses the bottles that are already here first, when told they are those, and adds the rest", async () => {
+    const { db } = rack();
+    const { bottle, wine } = saveConfirmedBottle(db, { wine: SERRA, quantity: 1 });
+    const response = await addByHand(post("/api/wines", { wine: SERRA_AS_READ, quantity: 3, existing: true }));
+    const result = await response.json();
+    expect(result).toMatchObject({ wineId: wine.id, matched: true, found: 1, added: 2, bottlesInCellar: 3 });
+    expect(result.bottleIds[0]).toBe(bottle.id);
+    // Without being told, it adds.
+    expect(await (await addByHand(post("/api/wines", { wine: SERRA }))).json()).toMatchObject({ found: 0, added: 1, bottlesInCellar: 4 });
+  });
+
+  it("\"Add more of this wine\" always adds new bottles", async () => {
+    const { db } = rack();
+    const { wine } = saveConfirmedBottle(db, { wine: SERRA, quantity: 1 });
+    const response = await addMore(post(`/api/wines/${wine.id}/bottles`, { quantity: 2, existing: true }), { params: Promise.resolve({ id: String(wine.id) }) });
+    expect(await response.json()).toMatchObject({ added: 2, bottlesInCellar: 3 });
   });
 });
 
