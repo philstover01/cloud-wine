@@ -514,3 +514,9 @@
 - Verified locally: `npm ci`, lint, typecheck, test, build all pass; in demo mode at 393 by 852, placed both ways, saved a count of 3 with 1 not placed (2 added), and walked a bottle of the same wine (38 bottles before and after).
 - Decisions (details in the PR): all of this applies only once a cabinet has a rack; two photos never claim the same bottle; "Add by hand" and "Add more of this wine" still always add.
 - Seen: `tests/american-english.test.ts` can pass its 5-second limit when the build runs beside the tests on a busy machine; it passes alone and in CI.
+
+## 2026-12-25 — CW-87 Provider calls that do not depend on global fetch → done (PR #49, attended run)
+- Branch `cw-87-ai-fetch`, from main. `lib/ai/http.ts` (`aiFetch`, on `node:https`) carries every outbound call in `lib/ai`, sign-in and token refresh included; `tests/ai-http/guard.test.ts` keeps the global `fetch` out of `lib/ai` and `scripts`; `npm run siwc:check -- net` compares the two. "Add by hand" asks "Which bottle is this?"; the American English test has 60 seconds. 24 new tests, 1792 in total.
+- Verified locally: `npm ci`, lint, typecheck, test, build all pass; `siwc:check -- net` answers HTTP 401 through both on a development Mac (Node 24); add by hand checked in demo mode at 393 by 852.
+- Open: not yet run on the production Mac (Node 26), where the fault is. After `npm run update` there, `npm run siwc:check -- net` should say HTTP 401 for `aiFetch`.
+- Decisions (details in the PR): a request that connects but is not answered in its own time is still "took too long"; no shared connection pool; `npm run update` asks whether the app is back over `node:http`.
