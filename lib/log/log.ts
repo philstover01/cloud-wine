@@ -40,6 +40,8 @@ export type LogEntry = {
   paidCents?: number;
   /** The wine's estimated retail price range per bottle in whole US dollars, from its newest research. Left out when there is none. */
   estimate?: { low: number; high: number };
+  /** Where a bottle in the cellar sits: "Left rack, row 3, left side, front". Left out when it has no place. */
+  place?: string;
 };
 
 /** The event a bottle was opened at. */

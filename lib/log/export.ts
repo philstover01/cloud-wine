@@ -36,9 +36,10 @@ export const EXPORT_COLUMNS = [
   "paid",
   "estimate_low",
   "estimate_high",
+  "place",
 ] as const;
 /** Columns added later: a file without them (made by an older Cloud Wine) is still read. */
-const LATER_COLUMNS: readonly ExportColumn[] = ["paid", "estimate_low", "estimate_high"];
+const LATER_COLUMNS: readonly ExportColumn[] = ["paid", "estimate_low", "estimate_high", "place"];
 export type ExportColumn = (typeof EXPORT_COLUMNS)[number];
 
 export const EXPORT_FORMAT = "cloud-wine-log";
@@ -69,6 +70,8 @@ export type ExportRecord = {
   /** The wine's estimated retail price per bottle in whole US dollars, from its newest research; null when there is none. An estimate, not an appraisal. */
   estimate_low: number | null;
   estimate_high: number | null;
+  /** Where the bottle sits in the cabinet, in words; null when it has no place, or was opened. */
+  place: string | null;
 };
 
 export type JsonExport = {
@@ -101,6 +104,7 @@ const toRecord = (entry: LogEntry): ExportRecord => ({
   paid: entry.paidCents === undefined ? null : entry.paidCents / 100,
   estimate_low: entry.estimate?.low ?? null,
   estimate_high: entry.estimate?.high ?? null,
+  place: entry.place ?? null,
 });
 
 const fromRecord = (record: ExportRecord): LogEntry => ({
@@ -124,6 +128,7 @@ const fromRecord = (record: ExportRecord): LogEntry => ({
   ...(record.estimate_low === null || record.estimate_low === undefined || record.estimate_high === null || record.estimate_high === undefined
     ? {}
     : { estimate: { low: record.estimate_low, high: record.estimate_high } }),
+  ...(record.place ? { place: record.place } : {}),
 });
 
 // ---------------------------------------------------------------- JSON
@@ -173,6 +178,7 @@ function recordFault(record: unknown): string | null {
   for (const column of ["estimate_low", "estimate_high"] as const) {
     if (r[column] !== undefined && r[column] !== null && !(isWholeNumber(r[column]) && (r[column] as number) >= 0)) return `has ${column} that is not a price`;
   }
+  if (r.place !== undefined && !isTextOrNull(r.place)) return "has place that is not text";
   if ((r.estimate_low ?? null) === null !== ((r.estimate_high ?? null) === null)) return "has only one end of the estimate";
   return null;
 }
@@ -300,7 +306,7 @@ const amountOrNull = (field: string): number | null | undefined => {
 
 /**
  * Reads a CSV export back into log entries. The columns may come in any
- * order; all must be there except the ones added later (paid and the estimate).
+ * order; all must be there except the ones added later (paid, the estimate and the place).
  */
 export function parseCsvExport(text: string): ParsedExport {
   const rows = parseCsvRows(text);
@@ -337,6 +343,7 @@ export function parseCsvExport(text: string): ParsedExport {
       paid: refuseUnread(amountOrNull(field("paid"))),
       estimate_low: refuseUnread(numberOrNull(field("estimate_low"))),
       estimate_high: refuseUnread(numberOrNull(field("estimate_high"))),
+      place: textOrNull(field("place")),
     };
   });
   // Line 1 is the heading.

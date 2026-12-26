@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
+import { AlreadyInCellar, identityOf, useUnplaced } from "@/components/AlreadyInCellar";
 import { PhotoActions } from "@/components/PhotoActions";
 import { RowColumn, RowPicture } from "@/components/RackPicture";
 import { EMPTY_FORM, type FormValues, WineMainFields, WineMoreFields, toForm, toPayload } from "@/components/WineFields";
@@ -48,6 +49,7 @@ import {
   walkRemove,
   walkStop,
 } from "@/lib/cabinet/walk";
+import { type ExistingChoice, allotUnplaced } from "@/lib/cabinet/unplaced";
 import { readLabel } from "@/lib/labels/read";
 import { type ReadFailure, TYPE_IT_IN, readFailedWords } from "@/lib/labels/reasons";
 import { downscalePhoto } from "@/lib/photos/downscale";
@@ -77,16 +79,19 @@ type Shot = {
   /** Why the label was not read. */
   failure: ReadFailure | null;
   showMore: boolean;
+  /** Whether this bottle, and the ones marked as the same wine, are ones already in the cellar with no place. */
+  choice: ExistingChoice;
 };
 
 type Phase = "choose" | "resume" | "walking" | "checking" | "saving";
 
 /** What is kept on this phone so a walk can be paused and picked up later at the same place. */
-type Kept = { walk: Walk; shots: Record<string, Pick<Shot, "photoId" | "step" | "values" | "edited" | "failure">>; atEnd: boolean };
+type Kept = { walk: Walk; shots: Record<string, Pick<Shot, "photoId" | "step" | "values" | "edited" | "failure"> & { choice?: ExistingChoice }>; atEnd: boolean };
 
 export const WALK_STORAGE_KEY = "cloud-wine:walk";
 const UPLOAD_FAILED = "That photo did not save. Take it again.";
 const SAVE_FAILED = "That did not save. Try again.";
+const LOOK_FIRST = "Some of these may already be in the cellar. Check which bottles they are, then save.";
 
 const PRIMARY =
   "flex min-h-14 w-full items-center justify-center gap-2 rounded-card bg-burgundy px-6 text-base font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90 disabled:opacity-60";
@@ -169,6 +174,8 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
   const [chosenRow, setChosenRow] = useState<number>(() => (sections[0] ? firstOpenRow(sections[0], picture.placed) : 1));
   // The place picked to start at; null for the first free one of the row.
   const [chosenPlace, setChosenPlace] = useState<Position | null>(null);
+  // Bottles already in the cellar with no place: the ones in the rack may be them.
+  const unplaced = useUnplaced();
   const nextKey = useRef(0);
   const restored = useRef(false);
   // Labels are read one at a time, in the order photographed, so a real provider is not flooded.
@@ -225,6 +232,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
         errors: {},
         notice: one.photoId ? null : UPLOAD_FAILED,
         showMore: false,
+        choice: one.choice === "new" ? "new" : "existing",
       };
     }
     // New places get keys after every key the kept walk used.
@@ -258,7 +266,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
     if (source) wanted.add(source);
     const keptShots: Kept["shots"] = {};
     for (const [key, shot] of Object.entries(shots)) {
-      if (wanted.has(key)) keptShots[key] = { photoId: shot.photoId, step: shot.step, values: shot.values, edited: shot.edited, failure: shot.failure };
+      if (wanted.has(key)) keptShots[key] = { photoId: shot.photoId, step: shot.step, values: shot.values, edited: shot.edited, failure: shot.failure, choice: shot.choice };
     }
     keep({ walk, shots: keptShots, atEnd });
   }, [walk, shots, atEnd, phase, picture, occupants]);
@@ -331,7 +339,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
     current.current.set(key, null);
     setShots((all) => ({
       ...all,
-      [key]: { photoId: null, step: "saving", values: EMPTY_FORM, edited: false, errors: {}, notice: null, failure: null, showMore: false },
+      [key]: { photoId: null, step: "saving", values: EMPTY_FORM, edited: false, errors: {}, notice: null, failure: null, showMore: false, choice: "existing" },
     }));
     void store(key, file);
   }
@@ -457,16 +465,54 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
   /** The wine a bottle stands for: its own photo, or for "Same wine", the photo it repeats. */
   const shotFor = (entry: WalkEntry) => shots[entry.kind === "same" ? (entry.source ?? "") : entry.key];
 
+  /** The photo a bottle's wine comes from. The bottles of one photo are one group, and share one choice. */
+  const groupOf = (entry: WalkEntry) => (entry.kind === "same" ? (entry.source ?? entry.key) : entry.key);
+  const groups = [...new Set(pending.map(groupOf))];
+  const countIn = (group: string) => pending.filter((entry) => groupOf(entry) === group).length;
+  // Which of them are bottles already here: in order, so two photos never claim the same one.
+  const shares = (wines = unplaced.wines) =>
+    new Map(
+      allotUnplaced(
+        wines,
+        groups.map((group) => ({
+          wine: shots[group] ? identityOf(shots[group].values) : null,
+          count: countIn(group),
+          choice: shots[group]?.choice ?? "existing",
+        })),
+      ).map((one, index) => [groups[index], one]),
+    );
+  const allotted = phase === "checking" || phase === "saving" ? shares() : new Map<string, never>();
+  /** The question for a group, on the first bottle of it. */
+  const whichBottle = (entry: WalkEntry) => {
+    const group = groupOf(entry);
+    const shot = shots[group];
+    if (!shot || shot.step === "reading" || shot.step === "saving") return null;
+    if (pending.find((one) => groupOf(one) === group) !== entry) return null;
+    return (
+      <AlreadyInCellar
+        offer={allotted.get(group)?.offer ?? 0}
+        count={countIn(group)}
+        choice={shot.choice}
+        onChange={(choice) => change(group, (one) => ({ ...one, choice }))}
+      />
+    );
+  };
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!walk || !section) return;
     const problems = new Map<string, WineFieldErrors>();
+    const using = new Map([...allotted].map(([group, one]) => [group, one.use]));
     const payload = pending.map((entry) => {
       const shot = shotFor(entry);
       const parsed = parseWineDetails(toPayload(shot?.values ?? EMPTY_FORM));
       const ownKey = entry.kind === "same" ? (entry.source ?? entry.key) : entry.key;
       if (!parsed.ok) problems.set(ownKey, parsed.errors);
+      // The first bottles of a group are the ones already here; the rest are new.
+      const left = using.get(groupOf(entry)) ?? 0;
+      if (left > 0) using.set(groupOf(entry), left - 1);
       return {
+        ...(left > 0 ? { existing: true } : {}),
         photoId: entry.kind === "photo" ? (shot?.photoId ?? null) : null,
         wine: parsed.ok ? parsed.wine : null,
         rowId: entry.position.rowId,
@@ -485,6 +531,15 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
     }
     setNotice(null);
     setPhase("saving");
+    if (!unplaced.known) {
+      // The list had not arrived, so the choices were never on the screen. Show them before saving, not after.
+      const late = await unplaced.load();
+      if (late && [...shares(late).values()].some((one) => one.offer > 0)) {
+        setNotice(LOOK_FIRST);
+        setPhase("checking");
+        return;
+      }
+    }
     try {
       const response = await fetch("/api/cabinet/walk", {
         method: "POST",
@@ -511,6 +566,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
       setWalk(markSaved(walk));
       setMoved(null);
       setPhase("walking");
+      void unplaced.load();
     } catch (cause) {
       setNotice(cause instanceof Error && cause.message ? cause.message : SAVE_FAILED);
       setPhase("checking");
@@ -637,6 +693,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
               <div key={entry.key} className="rounded-card border border-mist bg-white px-4 py-3">
                 <p className="text-sm font-semibold text-ink">{where}</p>
                 <p className="text-sm text-ink/80">Same wine as the last one: {shotName(shotFor(entry))}</p>
+                {whichBottle(entry)}
               </div>
             );
           }
@@ -673,6 +730,7 @@ export function WalkTheRack({ picture, prepare = downscalePhoto, retryMs }: Walk
                   {actions(entry.key, shot, where)}
                 </div>
               </div>
+              {whichBottle(entry)}
               <WineMainFields values={shot.values} errors={shot.errors} set={set} />
               <button
                 type="button"

@@ -12,6 +12,8 @@ import {
   getCabinet,
   getCabinetSection,
   listBottlePlaces,
+  listBottles,
+  listWines,
   renameCabinet,
   setBottlePlace,
   systemClock,
@@ -34,6 +36,7 @@ import {
   rowCapacity,
   runOfPlaces,
 } from "./layout";
+import type { Unplaced, UnplacedWine } from "./unplaced";
 
 /**
  * Where bottles sit: reading the cabinet, putting bottles in places, moving
@@ -186,6 +189,27 @@ export function findWine(db: Db, wineId: number, today: Date = new Date()): Foun
     })),
     unplaced: wine.bottles - mine.length,
   };
+}
+
+const ADDED_DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric" });
+
+/** The bottles in the cellar that have no place yet, by wine in the order of their names. */
+export function unplacedBottles(db: Db): Unplaced {
+  const hasRacks = cabinetLayout(db).some((cabinet) => cabinet.sections.length > 0);
+  if (!hasRacks) return { hasRacks, wines: [] };
+  const placed = new Set(listBottlePlaces(db).map((place) => place.bottleId));
+  const names = new Map(listWines(db).map((wine) => [wine.id, wine]));
+  const wines = new Map<number, UnplacedWine>();
+  for (const bottle of listBottles(db, { status: "in_cellar" }).sort((a, b) => a.id - b.id)) {
+    const wine = names.get(bottle.wineId);
+    if (!wine || placed.has(bottle.id)) continue;
+    const { producer, name, vintage } = wine;
+    const one = wines.get(wine.id) ?? { wineId: wine.id, producer, name, vintage, wine: describeWine(wine), bottles: [] };
+    const added = new Date(bottle.addedAt);
+    one.bottles.push({ bottleId: bottle.id, addedDay: Number.isNaN(added.getTime()) ? "" : ADDED_DAY.format(added) });
+    wines.set(wine.id, one);
+  }
+  return { hasRacks, wines: [...wines.values()].sort((a, b) => a.wine.localeCompare(b.wine, "en") || a.wineId - b.wineId) };
 }
 
 /** Row by row: how full it is. For the setup screen and the checks below. */

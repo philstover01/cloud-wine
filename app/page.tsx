@@ -2,6 +2,9 @@ import Link from "next/link";
 import { AddBottle } from "@/components/AddBottle";
 import { Cellar } from "@/components/Cellar";
 import { ResearchProgress } from "@/components/ResearchProgress";
+import { UnplacedLink } from "@/components/UnplacedLink";
+import { unplacedBottles } from "@/lib/cabinet/places";
+import { unplacedTotal } from "@/lib/cabinet/unplaced";
 import { cellarInventory } from "@/lib/cellar/inventory";
 import { parseCellarFilters } from "@/lib/cellar/list";
 import { getDb, listLog } from "@/lib/db";
@@ -57,6 +60,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-3 px-3 pt-3 pb-24">
       <h1 className="sr-only">Your cellar</h1>
       <ResearchProgress />
+      <UnplacedLink count={unplacedTotal(unplacedBottles(db).wines)} />
       <Cellar
         wines={wines}
         year={today.getFullYear()}

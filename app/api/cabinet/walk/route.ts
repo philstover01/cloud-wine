@@ -13,7 +13,8 @@ import { type WineFieldErrors, parseWineDetails } from "@/lib/wines/details";
  * with its confirmed details and the place it was found. JSON body:
  * `{ "bottles": [{ "photoId": "2026/….jpg" | null, "wine": { … }, "rowId": 12, "across": 1, "depth": 2 }, …] }`
  * (`photoId` null for "Same wine as the last one"; across and depth null for a
- * bin). Saved together or not at all; problems are reported by position.
+ * bin). `"existing": true` says the bottle is one already in the cellar with no
+ * place: it is put there and none is added. Saved together or not at all; problems are reported by position.
  */
 export async function POST(request: Request): Promise<Response> {
   const account = await getSignedInAccount(request);
@@ -72,6 +73,7 @@ export async function POST(request: Request): Promise<Response> {
       photoPath: photoIds[index] === null ? null : `photos/${photoIds[index]}`,
       rowId: positions[index].rowId,
       slot: positions[index].slot,
+      useUnplaced: (list[index] as { existing?: unknown }).existing === true,
     })),
   );
   if (!result.ok) {
@@ -89,6 +91,7 @@ export async function POST(request: Request): Promise<Response> {
         bottleId: one.bottle.id,
         wineId: one.wine.id,
         matched: one.matched,
+        found: one.found > 0,
         address: one.address,
       })),
     },

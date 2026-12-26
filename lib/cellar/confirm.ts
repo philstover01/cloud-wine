@@ -10,10 +10,12 @@ import {
   getBottle,
   listPhotosByPath,
   getWine,
+  listBottlePlaces,
   listBottles,
   listWines,
   systemClock,
   transaction,
+  updateBottle,
 } from "@/lib/db";
 import { originColumns } from "@/lib/origins/place";
 import { wineIdentityKey } from "@/lib/wines/identity";
@@ -39,14 +41,21 @@ export type ConfirmedBottleInput = {
    * one label photo (each bottle has its own record of the same file).
    */
   quantity?: number;
+  /**
+   * The person said these are bottles already in the cellar that have no place
+   * yet: those are used first, oldest first, and only the rest are added.
+   */
+  useUnplaced?: boolean;
 };
 
 export type ConfirmedBottle = {
   wine: Wine;
   /** The first of `bottles`. */
   bottle: Bottle;
-  /** Every bottle this label made (or, when `alreadySaved`, had made), oldest first. */
+  /** Every bottle this label stands for (or, when `alreadySaved`, had stood for), oldest first. */
   bottles: Bottle[];
+  /** How many of `bottles` were already in the cellar, so were not added (`useUnplaced`). They come first. */
+  found: number;
   /** True when the wine was already on the list and only a bottle was added. */
   matched: boolean;
   /** True when this photo had already been saved, so nothing was added this time. */
@@ -63,7 +72,7 @@ export type ConfirmedBottle = {
  * tap, a retry on a bad connection) returns the bottle it already made.
  */
 export function saveConfirmedBottle(db: Db, input: ConfirmedBottleInput, clock: Clock = systemClock): ConfirmedBottle {
-  return transaction(db, (tx) => saveOne(tx, input, clock));
+  return transaction(db, (tx) => saveOne(tx, input, clock, new Set()));
 }
 
 /**
@@ -77,7 +86,9 @@ export function saveConfirmedBottles(
   clock: Clock = systemClock,
 ): ConfirmedBottle[] {
   return transaction(db, (tx) => {
-    const saved = inputs.map((input) => saveOne(tx, input, clock));
+    // The bottles this batch has used or added, so no bottle stands for two labels.
+    const claimed = new Set<number>();
+    const saved = inputs.map((input) => saveOne(tx, input, clock, claimed));
     // Report each wine's count as it is once the whole batch is in.
     const counts = new Map<number, number>();
     for (const { wine } of saved) {
@@ -87,7 +98,15 @@ export function saveConfirmedBottles(
   });
 }
 
-function saveOne(tx: Db, input: ConfirmedBottleInput, clock: Clock): ConfirmedBottle {
+/** A wine's bottles in the cellar with no place, oldest first, leaving out the ones already spoken for. */
+function unplacedOf(tx: Db, wineId: number, claimed: ReadonlySet<number>): Bottle[] {
+  const placed = new Set(listBottlePlaces(tx).map((place) => place.bottleId));
+  return listBottles(tx, { wineId, status: "in_cellar" })
+    .filter((bottle) => !placed.has(bottle.id) && !claimed.has(bottle.id))
+    .sort((a, b) => a.id - b.id);
+}
+
+function saveOne(tx: Db, input: ConfirmedBottleInput, clock: Clock, claimed: Set<number>): ConfirmedBottle {
   const count = (wineId: number) => listBottles(tx, { wineId, status: "in_cellar" }).length;
   const quantity = input.quantity ?? 1;
   if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("Add at least one bottle.");
@@ -101,18 +120,25 @@ function saveOne(tx: Db, input: ConfirmedBottleInput, clock: Clock): ConfirmedBo
     if (wine) {
       // Answer as the first save did, near enough: the wine was a match if it has bottles from other labels.
       const matched = listBottles(tx, { wineId: wine.id }).length > owners.length;
-      return { wine, bottle: owners[0], bottles: owners, matched, alreadySaved: true, bottlesInCellar: count(wine.id) };
+      return { wine, bottle: owners[0], bottles: owners, found: 0, matched, alreadySaved: true, bottlesInCellar: count(wine.id) };
     }
   }
 
   const existing = findMatchingWine(tx, input.wine);
   // A new wine gets its point on the map from the bundled table, when the table has its place.
   const wine = existing ?? createWine(tx, { ...input.wine, ...originColumns(input.wine) }, clock);
-  const bottles = Array.from({ length: quantity }, () => {
-    const bottle = addBottle(tx, { wineId: wine.id, paidCents: input.paidCents ?? null }, clock);
+  const found = (input.useUnplaced && existing ? unplacedOf(tx, existing.id, claimed).slice(0, quantity) : []).map((bottle) =>
+    // What was paid is filled in, never written over.
+    bottle.paidCents === null && input.paidCents != null ? (updateBottle(tx, bottle.id, { paidCents: input.paidCents }) ?? bottle) : bottle,
+  );
+  const added = Array.from({ length: quantity - found.length }, () =>
+    addBottle(tx, { wineId: wine.id, paidCents: input.paidCents ?? null }, clock),
+  );
+  const bottles = [...found, ...added];
+  for (const bottle of bottles) {
+    claimed.add(bottle.id);
     if (input.photoPath) addPhoto(tx, { bottleId: bottle.id, path: input.photoPath }, clock);
-    return bottle;
-  });
+  }
 
-  return { wine, bottle: bottles[0], bottles, matched: existing !== undefined, alreadySaved: false, bottlesInCellar: count(wine.id) };
+  return { wine, bottle: bottles[0], bottles, found: found.length, matched: existing !== undefined, alreadySaved: false, bottlesInCellar: count(wine.id) };
 }

@@ -11,7 +11,8 @@ import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
 /**
  * Adds several bottles at once from confirmed labels (rapid add). JSON body:
  * `{ "bottles": [{ "photoId": "2026/….jpg", "wine": { producer, name, vintage, … }, "quantity": 3 }, …] }`
- * (`quantity`, how many bottles one photo stands for, is 1 when left out).
+ * (`quantity`, how many bottles one photo stands for, is 1 when left out;
+ * `"existing": true` uses bottles already in the cellar with no place first).
  * Every bottle is checked before anything is saved, and they are saved together
  * or not at all. Problems are reported by position in the list.
  */
@@ -69,13 +70,13 @@ export async function POST(request: Request): Promise<Response> {
   const db = getDb();
   const saved = saveConfirmedBottles(
     db,
-    wines.map((wine, index) => ({ wine, photoPath: `photos/${photoIds[index]}`, quantity: quantities[index] })),
+    wines.map((wine, index) => ({ wine, photoPath: `photos/${photoIds[index]}`, quantity: quantities[index], useUnplaced: (list[index] as { existing?: unknown }).existing === true })),
   );
   // Each wine new to the list gets its drinking window researched in the background.
   queueResearchForNewWines(db, saved, { createdBy: account.id });
 
   // One line per wine for the "added" screen, in the order first photographed.
-  const summary = new Map<number, { wineId: number; producer: string; name: string; vintage: number | null; added: number; bottlesInCellar: number }>();
+  const summary = new Map<number, { wineId: number; producer: string; name: string; vintage: number | null; added: number; found: number; bottlesInCellar: number }>();
   for (const one of saved) {
     const line = summary.get(one.wine.id) ?? {
       wineId: one.wine.id,
@@ -83,9 +84,11 @@ export async function POST(request: Request): Promise<Response> {
       name: one.wine.name,
       vintage: one.wine.vintage,
       added: 0,
+      found: 0,
       bottlesInCellar: one.bottlesInCellar,
     };
-    if (!one.alreadySaved) line.added += one.bottles.length;
+    if (!one.alreadySaved) line.added += one.bottles.length - one.found;
+    line.found += one.found;
     summary.set(one.wine.id, line);
   }
 

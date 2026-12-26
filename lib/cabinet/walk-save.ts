@@ -6,7 +6,7 @@ import { type Slot, placeAddress, placeIsFree, slotFits } from "./layout";
 
 /**
  * Saving a stretch of "Walk the rack": each bottle confirmed, put in the
- * cellar and in the place it was found, all together or not at all.
+ * cellar (unless it is one already there with no place) and in the place it was found, all together or not at all.
  */
 
 export { MAX_WALK_SAVE } from "./walk";
@@ -15,6 +15,8 @@ export type WalkBottleInput = {
   wine: WineDetails;
   /** The label photo, relative to DATA_DIR ("photos/2026/….jpg"); null for "Same wine as the last one". */
   photoPath: string | null;
+  /** The person said this is a bottle already in the cellar with no place: it is given this one, and none is added. */
+  useUnplaced?: boolean;
   rowId: number;
   slot: Slot;
 };
@@ -50,7 +52,7 @@ export function saveWalkBottles(db: Db, inputs: readonly WalkBottleInput[], cloc
       }
       const saved = saveConfirmedBottles(
         tx,
-        inputs.map((input) => ({ wine: input.wine, photoPath: input.photoPath })),
+        inputs.map((input) => ({ wine: input.wine, photoPath: input.photoPath, useUnplaced: input.useUnplaced })),
         clock,
       );
       return {
