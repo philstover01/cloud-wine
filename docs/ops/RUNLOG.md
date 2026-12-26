@@ -508,3 +508,9 @@
 - Branch `cw-84-walk-skips`, from CW-83. "Skip this place", "Skip to the other side", "Skip to the next row" and "Go to a row…", none of which records anything; the row as dots and the rack's rows as a column, both tappable; a two-line heading whose changed words flash once; a walk can start at any free place. 13 new tests, 1746 in total.
 - Verified locally: `npm ci`, lint, typecheck, test, build all pass; walked a rack of 19 rows of 2 by 3 and 2 rows of 1 by 3 in demo mode at 393 by 852, and measured the layout at 375 by 812 (fits with 77px to spare).
 - Decisions (details in the PR): leaving a row with unsaved bottles offers its check first; skipped places are shown by the dots, not listed; a "1 photo needs a look" link keeps a failed read in reach.
+
+## 2026-12-25 — CW-85 Bottles already in the cellar that have no place yet → done (PR #48, attended run)
+- Branch `cw-85-already-in-cellar`, from CW-84. "3 bottles not placed yet" on the home and the Cabinet screen opens `/cabinet/unplaced`; a bottle is placed in two taps from either side, with Undo; the confirm screen, "Add several bottles" and the walk ask "Which bottle is this?" and default to the one already here; the wine page says "Not placed yet"; the export has a `place` column. 22 new tests, 1768 in total.
+- Verified locally: `npm ci`, lint, typecheck, test, build all pass; in demo mode at 393 by 852, placed both ways, saved a count of 3 with 1 not placed (2 added), and walked a bottle of the same wine (38 bottles before and after).
+- Decisions (details in the PR): all of this applies only once a cabinet has a rack; two photos never claim the same bottle; "Add by hand" and "Add more of this wine" still always add.
+- Seen: `tests/american-english.test.ts` can pass its 5-second limit when the build runs beside the tests on a busy machine; it passes alone and in CI.
