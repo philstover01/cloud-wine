@@ -497,3 +497,9 @@
 
 ## 2026-12-07 — no ready work
 - No worker PRs are open, so there was nothing to repair. Every ticket in QUEUE.md is `done`; none is `ready`. Stopped.
+
+## 2026-12-25 — CW-83 A label that will not read → done (PR #46, attended run)
+- Phil asked for CW-83 to CW-85 in an attended session, merged one by one as CI goes green. Branch `cw-83-failed-reads`; merged with a merge commit.
+- Retake, Read again and Remove on the confirm screen, in "Add several bottles" and in "Walk the rack"; a `reason` from `POST /api/labels/read` with plain words for each; one automatic retry, made by the phone; a log line with the provider's code and request ID and never its message; removed and replaced photos deleted. 71 new tests, 1733 in total.
+- Verified locally: `npm ci`, lint, typecheck, test, build all pass; the three screens checked in demo mode at 393 by 852 with forced failures. Not verified: a real provider's failures.
+- Decisions (details in the PR): 45 seconds per label read instead of 180; four reasons beyond the ticket's five; removing a photo in the walk also removes the bottles marked "Same wine" from it.
