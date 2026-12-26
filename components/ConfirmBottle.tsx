@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useState } from "react";
+import { AlreadyInCellar, identityOf, useUnplaced } from "@/components/AlreadyInCellar";
 import { AddedResearch } from "@/components/ResearchNote";
 import { PhotoActions } from "@/components/PhotoActions";
 import { PlaceStep } from "@/components/PlaceStep";
@@ -16,6 +17,7 @@ import {
   toForm,
   toPayload,
 } from "@/components/WineFields";
+import { type ExistingChoice, allotUnplaced, saveWords } from "@/lib/cabinet/unplaced";
 import { readLabel } from "@/lib/labels/read";
 import { type ReadFailure, TYPE_IT_IN, readFailedWords } from "@/lib/labels/reasons";
 import { downscalePhoto } from "@/lib/photos/downscale";
@@ -40,9 +42,10 @@ type ConfirmBottleProps = {
 type Phase = "reading" | "editing" | "saving" | "saved";
 /** What is under way besides reading and saving: a retake, or a cancel (or Remove, which is the same thing said beside the photo). */
 type Busy = "retaking" | "cancelling" | "removing" | null;
-type Saved = { wineId: number | null; bottleIds: number[]; added: number; matched: boolean; bottlesInCellar: number };
+type Saved = { wineId: number | null; bottleIds: number[]; added: number; found: number; matched: boolean; bottlesInCellar: number };
 
 const SAVE_FAILED = "That did not save. Try again.";
+const LOOK_FIRST = "This wine may already be in the cellar. Choose which bottle it is, then save.";
 const RETAKE_FAILED = "That photo did not save. Try again.";
 const CANCEL_FAILED = "That did not cancel. Try again.";
 const REMOVE_FAILED = "That photo was not removed. Try again.";
@@ -76,6 +79,9 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
   const [quantity, setQuantity] = useState("1");
   const [quantityError, setQuantityError] = useState<string | undefined>();
   const [saved, setSaved] = useState<Saved | null>(null);
+  // Bottles of this wine already in the cellar with no place: this may be one of them.
+  const unplaced = useUnplaced();
+  const [choice, setChoice] = useState<ExistingChoice>("existing");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,6 +102,10 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
     setAttempt((count) => count + 1);
   }
 
+  const typedCount = parseQuantity(quantity, ADD_RANGE);
+  const total = typedCount.ok ? typedCount.quantity : 1;
+  const [here] = allotUnplaced(unplaced.wines, [{ wine: identityOf(values), count: total, choice }]);
+
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((previous) => ({ ...previous, [key]: value }));
 
@@ -114,6 +124,15 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
     setErrors({});
     setNotice(null);
     setPhase("saving");
+    if (!unplaced.known) {
+      // The list had not arrived, so the choice was never on the screen. Show it before saving, not after.
+      const late = await unplaced.load();
+      if (late && allotUnplaced(late, [{ wine: parsed.wine, count: count.quantity, choice }])[0].offer > 0) {
+        setNotice(LOOK_FIRST);
+        setPhase("editing");
+        return;
+      }
+    }
     try {
       const response = await fetch("/api/bottles", {
         method: "POST",
@@ -122,6 +141,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
           photoId,
           wine: parsed.wine,
           quantity: count.quantity,
+          ...(here.use > 0 ? { existing: true } : {}),
           ...(cost.cents === null ? {} : { paid: cost.cents / 100 }),
         }),
       });
@@ -142,6 +162,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
             ? [result.bottleId]
             : [],
         added: typeof result.added === "number" ? result.added : count.quantity,
+        found: typeof result.found === "number" ? result.found : 0,
         matched: Boolean(result.matched),
         bottlesInCellar: result.bottlesInCellar,
       });
@@ -246,7 +267,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
       .join(" ");
     return (
       <section className="flex flex-col gap-5 pb-10" aria-live="polite">
-        <PageHeading>Added to the cellar</PageHeading>
+        <PageHeading>{saved.added === 0 && saved.found > 0 ? "Already in your cellar" : "Added to the cellar"}</PageHeading>
         {photo}
         <p className="text-base text-ink">{wine}</p>
         <p className="text-base text-ink/80">{addedWords(saved)}</p>
@@ -327,6 +348,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
         </p>
       )}
 
+      <AlreadyInCellar offer={here.offer} count={total} choice={choice} onChange={setChoice} />
       <WineMainFields values={values} errors={errors} set={set} />
       <WineMoreFields values={values} errors={errors} set={set} />
       <PaidField
@@ -356,7 +378,7 @@ export function ConfirmBottle({ photoId, prepare = downscalePhoto, researchPollM
           disabled={waiting}
           className="flex min-h-14 w-full items-center justify-center rounded-card bg-burgundy px-6 text-base font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky active:opacity-90 disabled:opacity-60"
         >
-          Add to the cellar
+          {here.use > 0 ? saveWords(total, here.use) : "Add to the cellar"}
         </button>
         {/* With a label that did not read, the same two are beside the photo at the top. */}
         {readProblem ? null : otherWays}

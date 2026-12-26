@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { capitalize, sectionsOf } from "@/components/PlacePicker";
+import { PlacedNotice, usePlacing } from "@/components/UnplacedBottles";
 import { STATUS_WORDS, StatusChip, StatusDot } from "@/components/StatusChip";
 import { DRINK_STATUSES } from "@/lib/ai/types";
+import type { UnplacedWine } from "@/lib/cabinet/unplaced";
 import {
   type CabinetPicture,
   type LayoutRow,
   type PlacedBottle,
+  type Position,
   acrossWord,
   depthWord,
   mostUrgent,
@@ -27,7 +30,11 @@ type CabinetViewProps = {
   picture: CabinetPicture;
   /** Set when the screen was opened to find a wine. */
   found?: FoundView | null;
+  /** The bottles in the cellar with no place yet, to put in a free place that is tapped. */
+  unplaced?: UnplacedWine[];
 };
+
+const NONE: UnplacedWine[] = [];
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky";
 
@@ -60,9 +67,13 @@ export function behindWords(inFront: string[]): string | null {
  * is a tall column of rows, top row first; a row shows how many of its places
  * are filled and is tinted by the most urgent status in it, with the word. Tap
  * a row to see its bottles front to back. Opened to find a wine, the rows it
- * is in are marked and each bottle says what is in front of it.
+ * is in are marked and each bottle says what is in front of it. Tap a free
+ * place to put a bottle already in the cellar there.
  */
-export function CabinetView({ picture, found }: CabinetViewProps) {
+export function CabinetView({ picture, found, unplaced = NONE }: CabinetViewProps) {
+  const placing = usePlacing();
+  // The free place that was tapped.
+  const [free, setFree] = useState<Position | null>(null);
   const sections = useMemo(() => sectionsOf(picture), [picture]);
   const findRows = useMemo(() => new Set(found?.placed.map((one) => one.rowId) ?? []), [found]);
   const firstWithWine = sections.find(({ section }) => section.rows.some((row) => findRows.has(row.id)));
@@ -125,6 +136,7 @@ export function CabinetView({ picture, found }: CabinetViewProps) {
                 onClick={() => {
                   setSectionId(section.id);
                   setOpenRow(null);
+                  setFree(null);
                 }}
                 className={`min-h-11 shrink-0 rounded-full border px-3 text-sm font-medium ${FOCUS} ${
                   chosen ? "border-sky bg-sky text-white" : "border-mist bg-white text-ink"
@@ -154,7 +166,10 @@ export function CabinetView({ picture, found }: CabinetViewProps) {
                   <button
                     type="button"
                     aria-expanded={open}
-                    onClick={() => setOpenRow(open ? null : row.id)}
+                    onClick={() => {
+                      setOpenRow(open ? null : row.id);
+                      setFree(null);
+                    }}
                     className={`flex min-h-12 w-full items-center gap-3 px-3 text-left ${status ? TINT[status] : ""} ${FOCUS}`}
                   >
                     <span className="w-16 shrink-0 text-base font-medium text-ink tabular-nums">Row {row.number}</span>
@@ -174,21 +189,101 @@ export function CabinetView({ picture, found }: CabinetViewProps) {
                       {row.bin !== null && " in the bin"}
                     </span>
                   </button>
-                  {open && <RowBottles row={row} here={here} findWine={found?.wineId ?? null} />}
+                  {open && (
+                    <RowBottles
+                      row={row}
+                      here={here}
+                      findWine={found?.wineId ?? null}
+                      free={free}
+                      onFree={setFree}
+                      sheet={
+                        <AlreadyHere
+                          wines={unplaced}
+                          busy={placing.busy}
+                          onPick={async (wine) => {
+                            if (free && (await placing.place({ bottleId: wine.bottles[0].bottleId, wine: wine.wine }, free))) setFree(null);
+                          }}
+                          onClose={() => setFree(null)}
+                        />
+                      }
+                    />
+                  )}
                 </li>
               );
             })}
           </ol>
         </section>
       )}
+      <PlacedNotice placing={placing} />
     </div>
   );
 }
 
+/** Opened by tapping a free place: the bottles already in the cellar with no place, by wine. One tap puts it there. */
+function AlreadyHere({ wines, busy, onPick, onClose }: { wines: UnplacedWine[]; busy: boolean; onPick: (wine: UnplacedWine) => void; onClose: () => void }) {
+  return (
+    <section aria-label="A bottle already in the cellar" className="my-1 flex flex-col rounded-card border border-sky bg-white p-3">
+      <h3 className="text-base font-semibold text-ink">A bottle already in the cellar</h3>
+      {wines.length === 0 ? (
+        <p className="text-sm text-ink/80">Every bottle in the cellar has a place.</p>
+      ) : (
+        <ul className="flex flex-col">
+          {wines.map((wine) => (
+            <li key={wine.wineId} className="border-b border-mist last:border-b-0">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onPick(wine)}
+                className={`flex min-h-12 w-full items-center justify-between gap-2 text-left text-base text-ink active:bg-mist/30 disabled:opacity-60 ${FOCUS}`}
+              >
+                <span className="min-w-0">{wine.wine}</span>
+                <span className="shrink-0 text-sm text-ink/80">{wine.bottles.length} not placed</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" onClick={onClose} className={`flex min-h-11 items-center self-start text-sm text-sky underline underline-offset-2 ${FOCUS}`}>
+        Not now
+      </button>
+    </section>
+  );
+}
+
 /** A row's bottles, front to back on each side. */
-function RowBottles({ row, here, findWine }: { row: LayoutRow; here: PlacedBottle[]; findWine: number | null }) {
-  const line = (bottle: PlacedBottle | undefined, label: string | null, key: string) => (
-    <li key={key} className="flex min-h-11 items-center gap-2 py-1">
+function RowBottles({
+  row,
+  here,
+  findWine,
+  free,
+  onFree,
+  sheet,
+}: {
+  row: LayoutRow;
+  here: PlacedBottle[];
+  findWine: number | null;
+  /** The free place that was tapped, if it is in this row. */
+  free: Position | null;
+  onFree: (place: Position) => void;
+  /** Shown under the tapped place. */
+  sheet: ReactNode;
+}) {
+  const isTapped = (across: number | null, depth: number | null) =>
+    free !== null && free.rowId === row.id && free.across === across && free.depth === depth;
+  const emptyPlace = (across: number | null, depth: number | null, words: string) => (
+    <button
+      type="button"
+      aria-expanded={isTapped(across, depth)}
+      aria-label={`Empty, ${words}. Put a bottle here`}
+      onClick={() => onFree({ rowId: row.id, across, depth })}
+      className={`flex min-h-11 flex-1 items-center justify-between text-left text-sm text-ink/80 ${FOCUS}`}
+    >
+      <span>Empty</span>
+      <span className="text-sky underline underline-offset-2">Put a bottle here</span>
+    </button>
+  );
+  const line = (bottle: PlacedBottle | undefined, label: string | null, key: string, across: number, depth: number) => (
+    <li key={key} className="flex min-h-11 flex-wrap items-center gap-2 py-1">
       {label && <span className="w-24 shrink-0 text-sm text-ink/80">{capitalize(label)}</span>}
       {bottle ? (
         <Link
@@ -199,15 +294,22 @@ function RowBottles({ row, here, findWine }: { row: LayoutRow; here: PlacedBottl
           <StatusChip status={bottle.status} size="small" />
         </Link>
       ) : (
-        <span className="text-sm text-ink/60">Empty</span>
+        emptyPlace(across, depth, [acrossWord(across, row.across), depthWord(depth, row.depth)].filter(Boolean).join(", ") || `row ${row.number}`)
       )}
+      {isTapped(across, depth) && <div className="w-full">{sheet}</div>}
     </li>
   );
 
   if (row.bin !== null) {
     return (
       <ul aria-label={`Row ${row.number}`} className="flex flex-col border-t border-mist bg-canvas px-3">
-        {here.length === 0 ? <li className="py-2 text-sm text-ink/60">The bin is empty.</li> : here.map((bottle) => line(bottle, null, String(bottle.bottleId)))}
+        {here.length === 0 ? <li className="py-2 text-sm text-ink/60">The bin is empty.</li> : here.map((bottle) => line(bottle, null, String(bottle.bottleId), 0, 0))}
+        {here.length < row.bin && (
+          <li className="flex min-h-11 flex-wrap items-center">
+            {emptyPlace(null, null, "bin")}
+            {isTapped(null, null) && <div className="w-full">{sheet}</div>}
+          </li>
+        )}
       </ul>
     );
   }
@@ -223,6 +325,8 @@ function RowBottles({ row, here, findWine }: { row: LayoutRow; here: PlacedBottl
                 here.find((one) => one.across === across && one.depth === depth),
                 depthWord(depth, row.depth),
                 `${across}-${depth}`,
+                across,
+                depth,
               ),
             )}
           </ul>

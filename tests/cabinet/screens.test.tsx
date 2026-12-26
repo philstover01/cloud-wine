@@ -109,7 +109,11 @@ describe("the cabinet view", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Row 1,/ }));
     const right = screen.getByRole("list", { name: "Row 1, right side" });
     const items = within(right).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["FrontEmpty", "Second backClos des Grives 2018Ready", "Third backEmpty"]);
+    expect(items.map((item) => item.textContent)).toEqual([
+      "FrontEmptyPut a bottle here",
+      "Second backClos des Grives 2018Ready",
+      "Third backEmptyPut a bottle here",
+    ]);
   });
 
   it("finds a wine: marks its rows and says what is in front of each bottle", () => {
@@ -238,9 +242,9 @@ describe("where they are, on the wine page", () => {
       />,
     );
     expect(screen.getByText("Left rack, row 1, left side, front")).toBeInTheDocument();
-    expect(screen.getByText("No place noted")).toBeInTheDocument();
+    expect(screen.getByText("Not placed yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Find in the cabinet" })).toHaveAttribute("href", "/cabinet?wine=4");
     expect(screen.getByRole("button", { name: "Move for bottle 1" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Set place for bottle 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose a place for bottle 2" })).toBeInTheDocument();
   });
 });

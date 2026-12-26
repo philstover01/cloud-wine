@@ -21,6 +21,8 @@ function stubApi(replies: Record<string, Reply>) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
+      // Read in the background when the screen opens: no bottle here is waiting for a place.
+      if (url === "/api/cabinet/unplaced") return { ok: true, status: 200, json: async () => ({ hasRacks: false, wines: [] }) };
       calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });
       const reply = replies[url];
       if (!reply) throw new Error(`Unexpected request to ${url}`);

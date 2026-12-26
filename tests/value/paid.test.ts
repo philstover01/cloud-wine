@@ -130,7 +130,7 @@ describe("the export", () => {
     expect(entries.find((e) => e.bottleId === unpriced.id)?.paidCents).toBeUndefined();
 
     const csv = logToCsv(entries);
-    expect(csv.split("\r\n")[1].endsWith(",24.50,40,55")).toBe(true);
+    expect(csv.split("\r\n")[1].endsWith(",24.50,40,55,")).toBe(true);
     expect(parseCsvExport(csv)).toEqual({ ok: true, entries });
     expect(parseJsonExport(logToJson(entries))).toEqual({ ok: true, entries });
     expect(JSON.parse(logToJson(entries)).bottles[0]).toMatchObject({ paid: 24.5, estimate_low: 40, estimate_high: 55 });

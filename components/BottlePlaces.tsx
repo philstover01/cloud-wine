@@ -90,11 +90,11 @@ export function BottlePlaces({ wineId, bottles, hasCabinet }: BottlePlacesProps)
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0 text-base text-ink">
                 <span className="sr-only">Bottle {index + 1}: </span>
-                {bottle.place ? bottle.place.address : <span className="text-ink/70">No place noted</span>}
+                {bottle.place ? bottle.place.address : <span className="text-ink/70">Not placed yet</span>}
               </span>
               <span className="flex shrink-0 gap-1">
                 <button type="button" disabled={busy} onClick={() => setPicking(picking === bottle.id ? null : bottle.id)} className={SMALL}>
-                  {bottle.place ? "Move " : "Set place "}
+                  {bottle.place ? "Move " : "Choose a place "}
                   <span className="sr-only">for bottle {index + 1}</span>
                 </button>
                 {bottle.place && (

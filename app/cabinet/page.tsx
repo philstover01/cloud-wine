@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { CabinetView } from "@/components/CabinetView";
 import { PageHeading } from "@/components/PageHeading";
-import { cabinetPicture, cabinetTotals, findWine } from "@/lib/cabinet/places";
+import { UnplacedLink } from "@/components/UnplacedLink";
+import { cabinetPicture, cabinetTotals, findWine, unplacedBottles } from "@/lib/cabinet/places";
+import { unplacedTotal } from "@/lib/cabinet/unplaced";
 import { countOf } from "@/lib/cellar/list";
 import { getDb } from "@/lib/db";
 
@@ -26,6 +28,7 @@ export default async function CabinetPage({ searchParams }: CabinetPageProps) {
   const wineId = typeof wineParam === "string" && /^[1-9]\d{0,14}$/.test(wineParam) ? Number(wineParam) : null;
   const found = wineId !== null ? (findWine(db, wineId, today) ?? null) : null;
   const totals = cabinetTotals(picture);
+  const unplaced = unplacedBottles(db).wines;
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pt-6 pb-10">
@@ -45,7 +48,8 @@ export default async function CabinetPage({ searchParams }: CabinetPageProps) {
           <p className="text-sm text-ink/80 tabular-nums">
             {countOf(totals.placed, "bottle")} in place, room for {totals.capacity}.
           </p>
-          <CabinetView picture={picture} found={found} />
+          <UnplacedLink count={unplacedTotal(unplaced)} />
+          <CabinetView picture={picture} found={found} unplaced={unplaced} />
           <nav aria-label="Cabinet" className="flex flex-wrap gap-x-6">
             <Link href="/cabinet/walk" className={QUIET_LINK}>
               Walk the rack

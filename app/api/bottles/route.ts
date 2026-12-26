@@ -12,14 +12,16 @@ import { ADD_RANGE, parseQuantity } from "@/lib/wines/quantity";
  * `{ "photoId": "2026/….jpg", "wine": { producer, name, vintage, … } }`,
  * and optionally `"paid": 24.5`, what each bottle cost in US dollars, and
  * `"quantity": 3`, how many bottles of it this one photo stands for (1 to 99,
- * 1 when left out). The wine is matched to one already on the list, or
+ * 1 when left out). `"existing": true` says these are bottles already in the
+ * cellar with no place: those are used first and only the rest are added
+ * (`found` and `added` in the answer say how many of each). The wine is matched to one already on the list, or
  * created; a new wine is queued for research once, however many bottles.
  */
 export async function POST(request: Request): Promise<Response> {
   const account = await getSignedInAccount(request);
   if (!account) return notSignedInResponse();
 
-  const body = (await request.json().catch(() => null)) as { photoId?: unknown; wine?: unknown; paid?: unknown; quantity?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { photoId?: unknown; wine?: unknown; paid?: unknown; quantity?: unknown; existing?: unknown } | null;
   if (!body || typeof body !== "object") {
     return Response.json({ error: "Send the bottle as JSON." }, { status: 400 });
   }
@@ -48,7 +50,13 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const db = getDb();
-  const saved = saveConfirmedBottle(db, { wine: parsed.wine, photoPath: `photos/${photoId}`, paidCents: paid.cents, quantity: count.quantity });
+  const saved = saveConfirmedBottle(db, {
+    wine: parsed.wine,
+    photoPath: `photos/${photoId}`,
+    paidCents: paid.cents,
+    quantity: count.quantity,
+    useUnplaced: body.existing === true,
+  });
   // A wine new to the list gets its drinking window researched in the background.
   queueResearchForNewWines(db, saved, { createdBy: account.id });
   return Response.json(
@@ -56,7 +64,8 @@ export async function POST(request: Request): Promise<Response> {
       wineId: saved.wine.id,
       bottleId: saved.bottle.id,
       bottleIds: saved.bottles.map((bottle) => bottle.id),
-      added: saved.alreadySaved ? 0 : saved.bottles.length,
+      added: saved.alreadySaved ? 0 : saved.bottles.length - saved.found,
+      found: saved.found,
       matched: saved.matched,
       bottlesInCellar: saved.bottlesInCellar,
     },

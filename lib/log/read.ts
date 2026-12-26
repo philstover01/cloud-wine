@@ -1,4 +1,5 @@
 import { priceFrom } from "@/lib/ai/price";
+import { placesByBottle } from "@/lib/cabinet/addresses";
 import { type Db, listEventLinks, listLatestPrices, listLog, listWines } from "@/lib/db";
 import { isPaidCents } from "@/lib/value/money";
 import type { LogBottle, LogEntry, LogEvent } from "./log";
@@ -6,8 +7,10 @@ import type { LogBottle, LogEntry, LogEvent } from "./log";
 /** Every bottle ever logged, in the cellar or drunk, in the order they were logged. This is what an export holds. */
 export function logEntries(db: Db): LogEntry[] {
   const prices = listLatestPrices(db);
+  const places = placesByBottle(db);
   return listLog(db).map(({ bottle, wine }) => {
     const price = priceFrom(prices.get(wine.id));
+    const place = bottle.status === "in_cellar" ? places.get(bottle.id)?.address : undefined;
     return {
       bottleId: bottle.id,
       wineId: wine.id,
@@ -27,6 +30,7 @@ export function logEntries(db: Db): LogEntry[] {
       note: bottle.note,
       ...(isPaidCents(bottle.paidCents) ? { paidCents: bottle.paidCents } : {}),
       ...(price ? { estimate: { low: price.low, high: price.high } } : {}),
+      ...(place ? { place } : {}),
     };
   });
 }

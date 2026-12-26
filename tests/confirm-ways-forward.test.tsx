@@ -20,6 +20,8 @@ function stubApi(replies: Record<string, Reply | (() => Promise<Reply>)>) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
+      // Read in the background when the screen opens: no bottle here is waiting for a place.
+      if (url === "/api/cabinet/unplaced") return { ok: true, status: 200, json: async () => ({ hasRacks: false, wines: [] }) };
       const method = init?.method ?? "GET";
       calls.push({ method, url, body: init?.body });
       const found = replies[`${method} ${url}`];

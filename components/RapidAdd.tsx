@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { WineDetails } from "@/lib/ai/types";
+import { AlreadyInCellar, identityOf, useUnplaced } from "@/components/AlreadyInCellar";
 import { PhotoActions } from "@/components/PhotoActions";
 import { EMPTY_FORM, type FormValues, WineMainFields, WineMoreFields, toForm, toPayload } from "@/components/WineFields";
+import { type ExistingChoice, allotUnplaced, saveWords } from "@/lib/cabinet/unplaced";
 import { MAX_RAPID_ADD } from "@/lib/cellar/limits";
 import { readLabel } from "@/lib/labels/read";
 import { type ReadFailure, TYPE_IT_IN, readFailedWords } from "@/lib/labels/reasons";
@@ -43,6 +45,8 @@ type Shot = {
   /** How many bottles this one photo stands for, as typed. */
   count: string;
   countError?: string;
+  /** Whether these are bottles already in the cellar with no place, when there are some of the wine. */
+  choice: ExistingChoice;
 };
 
 type Phase = "shooting" | "checking" | "saving" | "done";
@@ -53,12 +57,15 @@ type AddedWine = {
   name: string;
   vintage: number | null;
   added: number;
+  /** How many were already in the cellar, so were not added. */
+  found?: number;
   bottlesInCellar: number;
 };
 
 const STORAGE_KEY = "cloud-wine:rapid-add";
 const UPLOAD_FAILED = "That photo did not save. Take it again.";
 const SAVE_FAILED = "That did not save. Try again.";
+const LOOK_FIRST = "Some of these may already be in the cellar. Check which bottles they are, then save.";
 
 const STEP_WORDS: Record<Step, string> = {
   saving: "Saving…",
@@ -88,7 +95,7 @@ function remember(shots: Shot[]) {
   try {
     const kept = shots
       .filter((shot) => shot.photoId)
-      .map(({ key, photoId, step, values, edited, showMore, count, failure }) => ({ key, photoId, step, values, edited, showMore, count, failure }));
+      .map(({ key, photoId, step, values, edited, showMore, count, failure, choice }) => ({ key, photoId, step, values, edited, showMore, count, failure, choice }));
     if (kept.length === 0) window.sessionStorage.removeItem(STORAGE_KEY);
     else window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
   } catch {
@@ -115,6 +122,7 @@ function recall(): Shot[] {
         notice: null,
         showMore: Boolean(one.showMore),
         count: typeof one.count === "string" ? one.count : "1",
+        choice: one.choice === "new" ? "new" : "existing",
       }));
   } catch {
     return [];
@@ -132,6 +140,8 @@ export function RapidAdd({ prepare = downscalePhoto, retryMs }: RapidAddProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [added, setAdded] = useState<AddedWine[]>([]);
   const [newBottles, setNewBottles] = useState<{ bottleId: number; wineId: number; label: string; group: string }[]>([]);
+  // Bottles already in the cellar with no place: some of these may be them.
+  const unplaced = useUnplaced();
   const nextKey = useRef(0);
   const restored = useRef(false);
   // Labels are read one at a time, in the order photographed, so a real provider is not flooded.
@@ -214,7 +224,7 @@ export function RapidAdd({ prepare = downscalePhoto, retryMs }: RapidAddProps) {
     setNotice(null);
     setShots((all) => [
       ...all,
-      { key, photoId: null, step: "saving", values: EMPTY_FORM, edited: false, errors: {}, notice: null, failure: null, showMore: false, count: "1" },
+      { key, photoId: null, step: "saving", values: EMPTY_FORM, edited: false, errors: {}, notice: null, failure: null, showMore: false, count: "1", choice: "existing" },
     ]);
     void store(key, file);
   }
@@ -257,10 +267,16 @@ export function RapidAdd({ prepare = downscalePhoto, retryMs }: RapidAddProps) {
   const stillReading = kept.filter((shot) => shot.step === "reading").length;
   const full = shots.length >= MAX_RAPID_ADD;
   // Bottles, not photos: one photo can stand for several of the same wine.
-  const bottleTotal = kept.reduce((sum, shot) => {
+  const countOfShot = (shot: Shot) => {
     const count = parseQuantity(shot.count, ADD_RANGE);
-    return sum + (count.ok ? count.quantity : 1);
-  }, 0);
+    return count.ok ? count.quantity : 1;
+  };
+  const bottleTotal = kept.reduce((sum, shot) => sum + countOfShot(shot), 0);
+  // Which of them are bottles already here: in order, so two photos never claim the same one.
+  const shares = (wines = unplaced.wines) =>
+    allotUnplaced(wines, kept.map((shot) => ({ wine: identityOf(shot.values), count: countOfShot(shot), choice: shot.choice })));
+  const allotted = phase === "checking" || phase === "saving" ? shares() : [];
+  const usedTotal = allotted.reduce((sum, one) => sum + one.use, 0);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -287,12 +303,26 @@ export function RapidAdd({ prepare = downscalePhoto, retryMs }: RapidAddProps) {
 
     setNotice(null);
     setPhase("saving");
+    if (!unplaced.known) {
+      // The list had not arrived, so the choices were never on the screen. Show them before saving, not after.
+      const late = await unplaced.load();
+      if (late && shares(late).some((one) => one.offer > 0)) {
+        setNotice(LOOK_FIRST);
+        setPhase("checking");
+        return;
+      }
+    }
     try {
       const response = await fetch("/api/bottles/batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bottles: kept.map((shot, index) => ({ photoId: shot.photoId, wine: wines[index], quantity: quantities[index] })),
+          bottles: kept.map((shot, index) => ({
+            photoId: shot.photoId,
+            wine: wines[index],
+            quantity: quantities[index],
+            ...(allotted[index]?.use ? { existing: true } : {}),
+          })),
         }),
       });
       const result = (await response.json().catch(() => null)) as {
@@ -330,6 +360,7 @@ export function RapidAdd({ prepare = downscalePhoto, retryMs }: RapidAddProps) {
         }),
       );
       setPhase("done");
+      void unplaced.load();
       // These photos belong to bottles now.
       current.current.clear();
       setShots([]);
@@ -367,7 +398,8 @@ export function RapidAdd({ prepare = downscalePhoto, retryMs }: RapidAddProps) {
               >
                 <span className="block text-base font-medium text-ink">{describeAdded(wine)}</span>
                 <span className="block text-sm text-ink/80">
-                  {wine.added > 0 ? `${bottles(wine.added)} added` : "Added earlier"}
+                  {[wine.found ? `${bottles(wine.found)} already here` : null, wine.added > 0 ? `${bottles(wine.added)} added` : null].filter(Boolean).join(", ") ||
+                    "Added earlier"}
                   {" · "}
                   {wine.bottlesInCellar} in the cellar
                 </span>
@@ -500,6 +532,14 @@ export function RapidAdd({ prepare = downscalePhoto, retryMs }: RapidAddProps) {
               </div>
             </div>
 
+            {shot.step !== "reading" && shot.step !== "saving" && (
+              <AlreadyInCellar
+                offer={allotted[index]?.offer ?? 0}
+                count={countOfShot(shot)}
+                choice={shot.choice}
+                onChange={(choice) => change(shot.key, (one) => ({ ...one, choice }))}
+              />
+            )}
             <WineMainFields values={shot.values} errors={shot.errors} set={set} />
             <QuantityField
               inline
@@ -546,7 +586,7 @@ export function RapidAdd({ prepare = downscalePhoto, retryMs }: RapidAddProps) {
             : notice ?? (stillReading > 0 ? `Still reading ${stillReading === 1 ? "1 label" : `${stillReading} labels`}…` : null)}
         </p>
         <button type="submit" disabled={saving || uploading || kept.length === 0} className={PRIMARY}>
-          {kept.length === 0 ? "Add to the cellar" : `Add ${bottles(bottleTotal)} to the cellar`}
+          {kept.length === 0 ? "Add to the cellar" : saveWords(bottleTotal, usedTotal)}
         </button>
       </div>
     </form>

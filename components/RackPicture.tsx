@@ -1,7 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { type LayoutRow, type Position, acrossWord, depthWord, rowCapacity, slotWords } from "@/lib/cabinet/layout";
+import { useEffect, useRef, useState } from "react";
+import {
+  type LayoutRow,
+  type LayoutSection,
+  type Occupant,
+  type Position,
+  acrossWord,
+  depthWord,
+  placeIsFree,
+  rowCapacity,
+  slotWords,
+} from "@/lib/cabinet/layout";
 import type { PlaceLook } from "@/lib/cabinet/walk";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky";
@@ -148,6 +158,74 @@ export function RowColumn({ rows, currentRowId, heldIn, onPick }: RowColumnProps
                 {held}/{rowCapacity(row)}
               </span>
             </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+type RackPlacesProps = {
+  section: LayoutSection;
+  occupants: readonly Occupant[];
+  busy?: boolean;
+  /** Called with the free place that was tapped. */
+  onPick: (place: Position) => void;
+};
+
+/**
+ * A whole rack, a line for each row, with a dot for every place: each side
+ * front to back. A free place is one tap; a filled one cannot be tapped.
+ */
+export function RackPlaces({ section, occupants, busy, onPick }: RackPlacesProps) {
+  // Marked at once, so a tap is seen to land while it is being saved.
+  const [tapped, setTapped] = useState<Position | null>(null);
+  return (
+    <ol aria-label={`Places in ${section.name}`} className="flex flex-col overflow-hidden rounded-card border border-mist bg-white">
+      {section.rows.map((row) => {
+        const held = occupants.filter((one) => one.rowId === row.id).length;
+        return (
+          <li key={row.id} className="flex items-center gap-1 border-b border-mist py-0.5 pl-2 last:border-b-0">
+            <span className="w-13 shrink-0 text-sm font-medium text-ink tabular-nums">Row {row.number}</span>
+            {row.bin !== null ? (
+              <button
+                type="button"
+                disabled={busy || held >= row.bin}
+                aria-label={`Row ${row.number}, bin: ${held} of ${row.bin} bottles`}
+                onClick={() => onPick({ rowId: row.id, across: null, depth: null })}
+                className={`flex min-h-11 flex-1 items-center px-2 text-left text-sm text-ink disabled:text-ink/60 ${FOCUS}`}
+              >
+                Bin, {held} of {row.bin}
+              </button>
+            ) : (
+              <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+                {Array.from({ length: row.across }, (_, a) => (
+                  <div key={a} className={`flex ${a > 0 ? "border-l border-mist" : ""}`}>
+                    {Array.from({ length: row.depth }, (_, d) => {
+                      const place: Position = { rowId: row.id, across: a + 1, depth: d + 1 };
+                      const free = placeIsFree(row, place, occupants);
+                      const words = slotWords(row, place);
+                      const saving = busy && tapped?.rowId === row.id && tapped.across === place.across && tapped.depth === place.depth;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          disabled={busy || !free}
+                          aria-label={`Row ${row.number}${words ? `, ${words}` : ""}: ${free ? "free" : "holds a bottle"}`}
+                          onClick={() => {
+                            setTapped(place);
+                            onPick(place);
+                          }}
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-card active:bg-mist/40 ${FOCUS}`}
+                        >
+                          <Dot look={!free ? "filled" : saving ? "current" : "skipped"} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
           </li>
         );
       })}
